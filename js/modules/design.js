@@ -1,4 +1,4 @@
-﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=8";
+﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=9";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 
@@ -662,3 +662,4 @@ export function renderDesign(root) {
   updateOrganizer();
   switchSub(activeSub);
 }
+
