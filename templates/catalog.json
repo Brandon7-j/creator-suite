@@ -1,0 +1,128 @@
+﻿[
+  {
+    "id": "tpl_laundry_flyer",
+    "name": "Local Service Promo Flyer",
+    "category": "flyer",
+    "width": 1080,
+    "height": 1350,
+    "bg": "#eff6ff",
+    "layers": [
+      { "type": "shape", "name": "Top Banner", "shape": "rect", "x": 0, "y": 0, "w": 1080, "h": 270, "fill": "#1d4ed8", "radius": 0 },
+      { "type": "text", "name": "Brand Title", "text": "AQUALINE LAUNDRY SERVICES", "x": 540, "y": 115, "fontSize": 60, "font": "Impact, sans-serif", "color": "#ffffff", "align": "center", "effect": "lift" },
+      { "type": "text", "name": "Tagline", "text": "FAST PICKUP • FRESH PRESS • SAME-DAY DELIVERY", "x": 540, "y": 195, "fontSize": 28, "font": "system-ui, sans-serif", "color": "#bfdbfe", "align": "center", "effect": "none" },
+      { "type": "shape", "name": "Photo Frame", "shape": "rect", "x": 90, "y": 330, "w": 900, "h": 540, "fill": "#dbeafe", "radius": 24 },
+      { "type": "text", "name": "Upload Hint", "text": "UPLOAD YOUR PHOTO & PLACE HERE", "x": 540, "y": 600, "fontSize": 34, "font": "system-ui, sans-serif", "color": "#1e40af", "align": "center", "effect": "none" },
+      { "type": "text", "name": "Offer Headline", "text": "20% OFF FIRST WASH & FOLD", "x": 540, "y": 975, "fontSize": 56, "font": "system-ui, sans-serif", "color": "#0f172a", "align": "center", "effect": "none" },
+      { "type": "shape", "name": "CTA Pill", "shape": "rect", "x": 240, "y": 1080, "w": 600, "h": 110, "fill": "#2563eb", "radius": 55 },
+      { "type": "text", "name": "CTA Text", "text": "CALL / WHATSAPP: 0700 000 000", "x": 540, "y": 1148, "fontSize": 34, "font": "system-ui, sans-serif", "color": "#ffffff", "align": "center", "effect": "none" }
+    ]
+  },
+  {
+    "id": "tpl_biz_card",
+    "name": "Executive Business Card",
+    "category": "business_card",
+    "width": 1050,
+    "height": 600,
+    "bg": "#0f172a",
+    "layers": [
+      { "type": "shape", "name": "Accent Bar", "shape": "rect", "x": 0, "y": 0, "w": 28, "h": 600, "fill": "#38bdf8", "radius": 0 },
+      { "type": "shape", "name": "Glow Circle", "shape": "circle", "x": 760, "y": -90, "w": 420, "h": 420, "fill": "#1e293b", "radius": 0 },
+      { "type": "text", "name": "Full Name", "text": "BRANDON OCHIENG", "x": 90, "y": 180, "fontSize": 64, "font": "system-ui, sans-serif", "color": "#f8fafc", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Role", "text": "DIGITAL MARKETING & FULL-STACK DEV", "x": 90, "y": 245, "fontSize": 26, "font": "system-ui, sans-serif", "color": "#38bdf8", "align": "left", "effect": "none" },
+      { "type": "shape", "name": "Divider", "shape": "rect", "x": 90, "y": 310, "w": 240, "h": 5, "fill": "#38bdf8", "radius": 3 },
+      { "type": "text", "name": "Contact", "text": "+254 700 000 000   |   hello@brand.com", "x": 90, "y": 420, "fontSize": 28, "font": "system-ui, sans-serif", "color": "#cbd5e1", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Website", "text": "brandon7-j.github.io/creator-suite", "x": 90, "y": 475, "fontSize": 26, "font": "monospace", "color": "#94a3b8", "align": "left", "effect": "none" }
+    ]
+  },
+  {
+    "id": "tpl_ig_promo",
+    "name": "Instagram Bold Product Post",
+    "category": "instagram",
+    "width": 1080,
+    "height": 1080,
+    "bg": "#18181b",
+    "layers": [
+      { "type": "shape", "name": "Top Tag", "shape": "rect", "x": 360, "y": 75, "w": 360, "h": 60, "fill": "#f59e0b", "radius": 30 },
+      { "type": "text", "name": "Tag Label", "text": "LIMITED WEEKEND DROP", "x": 540, "y": 115, "fontSize": 26, "font": "system-ui, sans-serif", "color": "#18181b", "align": "center", "effect": "none" },
+      { "type": "text", "name": "Headline", "text": "{{TITLE}}", "x": 540, "y": 340, "fontSize": 88, "font": "Impact, sans-serif", "color": "#ffffff", "align": "center", "effect": "neon" },
+      { "type": "text", "name": "Subtitle", "text": "{{SUBTITLE}}", "x": 540, "y": 540, "fontSize": 40, "font": "system-ui, sans-serif", "color": "#d4d4d8", "align": "center", "effect": "none" },
+      { "type": "shape", "name": "CTA Box", "shape": "rect", "x": 290, "y": 820, "w": 500, "h": 105, "fill": "#f59e0b", "radius": 18 },
+      { "type": "text", "name": "CTA Copy", "text": "SHOP VIA LINK IN BIO →", "x": 540, "y": 885, "fontSize": 34, "font": "system-ui, sans-serif", "color": "#18181b", "align": "center", "effect": "none" }
+    ]
+  },
+  {
+    "id": "tpl_presentation",
+    "name": "Pitch Deck Hero Slide (16:9)",
+    "category": "presentation",
+    "width": 1280,
+    "height": 720,
+    "bg": "#0b1120",
+    "layers": [
+      { "type": "shape", "name": "Right Panel", "shape": "rect", "x": 820, "y": 0, "w": 460, "h": 720, "fill": "#131c31", "radius": 0 },
+      { "type": "shape", "name": "Accent Pill", "shape": "rect", "x": 80, "y": 95, "w": 180, "h": 14, "fill": "#22c55e", "radius": 7 },
+      { "type": "text", "name": "Deck Title", "text": "Q1 GROWTH STRATEGY", "x": 80, "y": 240, "fontSize": 72, "font": "system-ui, sans-serif", "color": "#f8fafc", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Deck Sub", "text": "How we scale qualified leads with zero-waste creatives", "x": 80, "y": 340, "fontSize": 32, "font": "system-ui, sans-serif", "color": "#94a3b8", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Stat Value", "text": "3.4×", "x": 1050, "y": 350, "fontSize": 120, "font": "Impact, sans-serif", "color": "#22c55e", "align": "center", "effect": "lift" },
+      { "type": "text", "name": "Stat Label", "text": "TARGET ROAS", "x": 1050, "y": 430, "fontSize": 30, "font": "system-ui, sans-serif", "color": "#f8fafc", "align": "center", "effect": "none" }
+    ]
+  },
+  {
+    "id": "tpl_logo",
+    "name": "Minimal Tech Emblem Logo",
+    "category": "logo",
+    "width": 1000,
+    "height": 1000,
+    "bg": "#090d16",
+    "layers": [
+      { "type": "shape", "name": "Outer Ring", "shape": "circle", "x": 170, "y": 170, "w": 660, "h": 660, "fill": "#1e293b", "radius": 0 },
+      { "type": "shape", "name": "Inner Badge", "shape": "circle", "x": 225, "y": 225, "w": 550, "h": 550, "fill": "#38bdf8", "radius": 0 },
+      { "type": "text", "name": "Monogram", "text": "OD", "x": 500, "y": 575, "fontSize": 230, "font": "Impact, sans-serif", "color": "#090d16", "align": "center", "effect": "none" },
+      { "type": "text", "name": "Curved Brand", "text": "OCHIENG DIGITAL STUDIO", "x": 500, "y": 890, "fontSize": 44, "font": "system-ui, sans-serif", "color": "#f8fafc", "align": "center", "effect": "curve" }
+    ]
+  },
+  {
+    "id": "tpl_linkedin_banner",
+    "name": "LinkedIn Profile Cover Banner",
+    "category": "banner",
+    "width": 1584,
+    "height": 396,
+    "bg": "#0f172a",
+    "layers": [
+      { "type": "shape", "name": "Left Accent", "shape": "rect", "x": 0, "y": 0, "w": 22, "h": 396, "fill": "#38bdf8", "radius": 0 },
+      { "type": "text", "name": "Value Prop", "text": "BUILDING ZERO-COST TOOLS & HIGH-ROI CAMPAIGNS", "x": 470, "y": 165, "fontSize": 44, "font": "system-ui, sans-serif", "color": "#ffffff", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Skills Line", "text": "SEO  •  GA4  •  META ADS  •  CAROUSEL SYSTEMS  •  WEB APPS", "x": 470, "y": 235, "fontSize": 25, "font": "system-ui, sans-serif", "color": "#38bdf8", "align": "left", "effect": "none" },
+      { "type": "text", "name": "CTA", "text": "DM 'AUDIT' FOR A FREE 10-SECOND REVIEW →", "x": 470, "y": 310, "fontSize": 24, "font": "system-ui, sans-serif", "color": "#94a3b8", "align": "left", "effect": "none" }
+    ]
+  },
+  {
+    "id": "tpl_doc_cover",
+    "name": "Client Proposal & Doc Cover",
+    "category": "doc",
+    "width": 1080,
+    "height": 1350,
+    "bg": "#f8fafc",
+    "layers": [
+      { "type": "shape", "name": "Header Band", "shape": "rect", "x": 0, "y": 0, "w": 1080, "h": 420, "fill": "#0f172a", "radius": 0 },
+      { "type": "text", "name": "Doc Label", "text": "STRATEGIC GROWTH PROPOSAL", "x": 90, "y": 140, "fontSize": 30, "font": "system-ui, sans-serif", "color": "#38bdf8", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Doc Title", "text": "2026 DIGITAL MARKETING ROADMAP", "x": 90, "y": 270, "fontSize": 66, "font": "Georgia, serif", "color": "#ffffff", "align": "left", "effect": "none" },
+      { "type": "shape", "name": "Accent Line", "shape": "rect", "x": 90, "y": 520, "w": 180, "h": 10, "fill": "#2563eb", "radius": 5 },
+      { "type": "text", "name": "Prepared For", "text": "Prepared for: Valued Client Partner", "x": 90, "y": 640, "fontSize": 40, "font": "system-ui, sans-serif", "color": "#0f172a", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Agency Footer", "text": "OCHIENG@01 DIGITAL   |   NAIROBI, KENYA", "x": 90, "y": 1240, "fontSize": 28, "font": "system-ui, sans-serif", "color": "#64748b", "align": "left", "effect": "none" }
+    ]
+  },
+  {
+    "id": "tpl_quote_bulk",
+    "name": "Bulk-Create Quote Card (1:1)",
+    "category": "instagram",
+    "width": 1080,
+    "height": 1080,
+    "bg": "#052e16",
+    "layers": [
+      { "type": "shape", "name": "Border Frame", "shape": "rect", "x": 60, "y": 60, "w": 960, "h": 960, "fill": "#064e3b", "radius": 36 },
+      { "type": "text", "name": "Quote Mark", "text": "“", "x": 140, "y": 240, "fontSize": 180, "font": "Georgia, serif", "color": "#4ade80", "align": "left", "effect": "none" },
+      { "type": "text", "name": "Main Quote", "text": "{{TITLE}}", "x": 540, "y": 480, "fontSize": 64, "font": "Georgia, serif", "color": "#ecfdf5", "align": "center", "effect": "none" },
+      { "type": "text", "name": "Author", "text": "{{SUBTITLE}}", "x": 540, "y": 760, "fontSize": 34, "font": "system-ui, sans-serif", "color": "#86efac", "align": "center", "effect": "none" },
+      { "type": "text", "name": "Handle", "text": "@OchiengDev", "x": 540, "y": 930, "fontSize": 28, "font": "system-ui, sans-serif", "color": "#4ade80", "align": "center", "effect": "none" }
+    ]
+  }
+]

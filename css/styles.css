@@ -65,3 +65,11 @@ canvas { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); 
 .ats-paper .ats-sec-title { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #0f172a; border-bottom: 1.5px solid #0f172a; padding-bottom: 2px; margin: 14px 0 6px; }
 .ats-paper ul { margin-left: 18px; }
 .ats-paper li { margin-bottom: 4px; }
+
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+.tpl-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; cursor: pointer; text-align: left; transition: border-color 0.15s, transform 0.12s; }
+.tpl-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.tpl-swatch { height: 54px; border-radius: 6px; margin-bottom: 7px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.04em; border: 1px solid rgba(255,255,255,0.12); }
+.align-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.studio-wrap { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+@media (max-width: 980px) { .studio-wrap { grid-template-columns: 1fr; } }
