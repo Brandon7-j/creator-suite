@@ -1,4 +1,5 @@
-﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=16";
+﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=17";
+import { exportByFormat } from "../utils/noteExporters.js?v=17";
 
 const DOC_PALETTES = [
   { name: "Executive Navy", primary: "#1B365D", accent: "#2563EB", body: "#222222" },
@@ -323,16 +324,43 @@ export function renderOchiengsNotes(root) {
           </div>
         </div>
 
-        <!-- 3. EXPORT SUITE -->
+        <!-- 3. MULTI-FORMAT EXPORT SUITE -->
         <div class="card">
-          <h3>3. Export 10/10 True-Text Document</h3>
+          <h3>3. Multi-Format Downloader (14 Browser-Native Formats)</h3>
           <div class="row" style="margin-top:0;">
-            <button id="expPdfBtn">Download True-Text PDF (Clickable Links)</button>
-            <button id="expDocBtn" class="btn-outline">Download Word (.doc)</button>
-            <button id="copyCleanBtn" class="btn-outline">Copy Clean Text</button>
+            <select id="expFormatSel" style="flex:2;">
+              <optgroup label="Fixed-Layout & Print">
+                <option value="pdf">.PDF — True-Text Searchable PDF (Clickable Links)</option>
+                <option value="svg">.SVG — Scalable Vector Document Graphic</option>
+              </optgroup>
+              <optgroup label="Word Processing & Editable Text">
+                <option value="doc">.DOC — Microsoft Word / Google Docs / Pages</option>
+                <option value="rtf">.RTF — Rich Text Format (Universal Word Processor)</option>
+                <option value="txt">.TXT — Clean Plain Text</option>
+                <option value="md">.MD — Markdown (GitHub / Notion)</option>
+              </optgroup>
+              <optgroup label="Spreadsheets & Tabular Data">
+                <option value="xls">.XLS — Microsoft Excel / Calc Workbook</option>
+                <option value="csv">.CSV — Comma-Separated Values (Excel / Bulk Create)</option>
+                <option value="tsv">.TSV — Tab-Separated Values</option>
+              </optgroup>
+              <optgroup label="Presentations & Web / Structured Data">
+                <option value="slides">.HTML Slides — Interactive Presentation Deck</option>
+                <option value="html">.HTML — Styled Web Page / Newsletter</option>
+                <option value="xml">.XML — Structured XML Document</option>
+                <option value="json">.JSON — Structured JSON Data</option>
+                <option value="yaml">.YAML — Clean Configuration / Notes YAML</option>
+              </optgroup>
+            </select>
+            <button id="expAnyBtn">Download Format</button>
           </div>
-          <p style="font-size:0.78rem;color:var(--muted);margin-top:8px;">
-            PDF exports real selectable text (Ctrl+F searchable), live clickable URLs/emails, crisp tables, callout boxes, and automatic Page X of Y footers.
+          <div class="row">
+            <button id="expPdfBtn" class="btn-outline btn-sm">Quick PDF</button>
+            <button id="expDocBtn" class="btn-outline btn-sm">Quick Word (.doc)</button>
+            <button id="copyCleanBtn" class="btn-outline btn-sm">Copy Clean Text</button>
+          </div>
+          <p style="font-size:0.76rem;color:var(--muted);margin-top:8px;">
+            Tip: Proprietary formats (.PAGES, .KEY, .PSD, .AI, .INDD, .MOBI) require native desktop apps—export .DOC, .XLS, .HTML, or .SVG here and open directly in those tools.
           </p>
         </div>
       </div>
@@ -641,3 +669,4 @@ export function renderOchiengsNotes(root) {
 
   saveAndRender();
 }
+
