@@ -81,3 +81,8 @@ canvas { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); 
 .theme-row input[type="color"] { height: 30px; padding: 2px; }
 .theme-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .theme-presets button { padding: 5px 4px; font-size: 0.72rem; }
+
+.swatch-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.swatch-dot { width: 26px; height: 26px; border-radius: 7px; border: 2px solid rgba(255,255,255,0.22); cursor: pointer; padding: 0; transition: transform 0.12s, border-color 0.12s; }
+.swatch-dot:hover { transform: scale(1.14); border-color: var(--accent); }
+.swatch-dot.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.45); }
