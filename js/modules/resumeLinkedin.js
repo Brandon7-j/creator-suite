@@ -1,4 +1,4 @@
-﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=13";
+﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=14";
 
 const STOP = new Set([
   "the","and","for","with","that","this","from","your","will","have","are","you","our","not","but","can",
@@ -765,6 +765,7 @@ export function renderResumeLinkedin(root) {
   renderCal();
   switchSub(activeSub);
 }
+
 
 
 
