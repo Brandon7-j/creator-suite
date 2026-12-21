@@ -1,4 +1,4 @@
-﻿import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=6";
+﻿import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=7";
 
 const DEFAULT_SLIDES = [
   { title: "5 Design Rules That Double LinkedIn Saves", body: "Stop shipping generic templates. Swipe for the exact 4:5 carousel blueprint →" },
@@ -303,4 +303,5 @@ export function renderCarousel(root) {
 
   syncUI();
 }
+
 

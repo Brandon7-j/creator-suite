@@ -55,3 +55,13 @@ canvas { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); 
   .nav-btn { white-space: nowrap; }
   .main { padding: 18px; }
 }
+
+.subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.subtab-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 9px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+.subtab-btn:hover { color: var(--text); border-color: var(--accent); }
+.subtab-btn.active { background: var(--accent); color: #081226; border-color: var(--accent); }
+.ats-paper { background: #ffffff; color: #111827; padding: 26px 28px; border-radius: 10px; font-family: Arial, Helvetica, sans-serif; font-size: 0.86rem; line-height: 1.45; border: 1px solid #cbd5e1; max-height: 760px; overflow-y: auto; }
+.ats-paper h4 { font-size: 1.25rem; color: #0f172a; margin-bottom: 2px; }
+.ats-paper .ats-sec-title { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #0f172a; border-bottom: 1.5px solid #0f172a; padding-bottom: 2px; margin: 14px 0 6px; }
+.ats-paper ul { margin-left: 18px; }
+.ats-paper li { margin-bottom: 4px; }

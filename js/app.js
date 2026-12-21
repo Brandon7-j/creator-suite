@@ -1,8 +1,8 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=6";
-import { renderResumeLinkedin } from "./modules/resumeLinkedin.js?v=6";
-import { renderCarousel } from "./modules/carousel.js?v=6";
-import { renderDesign } from "./modules/design.js?v=6";
-import { renderMarketing } from "./modules/marketing.js?v=6";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=7";
+import { renderResumeLinkedin } from "./modules/resumeLinkedin.js?v=7";
+import { renderCarousel } from "./modules/carousel.js?v=7";
+import { renderDesign } from "./modules/design.js?v=7";
+import { renderMarketing } from "./modules/marketing.js?v=7";
 
 const modules = {
   resumeLinkedin: renderResumeLinkedin,
@@ -50,3 +50,4 @@ impFile?.addEventListener("change", async (e) => {
 });
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
+

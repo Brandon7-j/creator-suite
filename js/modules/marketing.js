@@ -1,4 +1,4 @@
-﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=6";
+﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=7";
 
 const AUDIT_ITEMS = [
   "Google Business Profile claimed, verified & recent photos added",
@@ -248,4 +248,5 @@ export function renderMarketing(root) {
   updateCalc();
   updateAuditScore();
 }
+
 
