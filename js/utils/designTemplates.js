@@ -18,7 +18,9 @@
   { name: "DM Sans", category: "Marketing Sans", weights: "400;500;700;900" },
   { name: "Space Grotesk", category: "Tech / Futuristic", weights: "300;400;600;700" },
   { name: "Pacifico", category: "Brush Script", weights: "400" },
-  { name: "Lobster", category: "Bold Event Script", weights: "400" }
+  { name: "Lobster", category: "Bold Event Script", weights: "400" },
+  { name: "JetBrains Mono", category: "Developer Code Mono", weights: "400;600;700" },
+  { name: "League Spartan", category: "Heavy Promo Sans", weights: "600;700;800;900" }
 ];
 
 const loadedFonts = new Set();
@@ -259,5 +261,6 @@ export function drawChartLayer(ctx, el) {
   }
   ctx.restore();
 }
+
 
 

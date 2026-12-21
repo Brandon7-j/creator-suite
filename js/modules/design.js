@@ -1,6 +1,7 @@
-﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=17";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg } from "../utils/designProTricks.js?v=17";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=17";
+﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=20";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=20";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg } from "../utils/designProTricks.js?v=20";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=20";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -44,7 +45,7 @@ export function renderDesign(root) {
   let activeSub = safeLoad("designSubTab", "studio");
   let templates = [];
   let activeCat = "all";
-  let docW = 1080, docH = 1350, docBg = "#120926", docName = "crusade-campaign";
+  let docW = 1080, docH = 1350, docBg = "#120926", docBgStyle = "soft_mesh", docName = "crusade-campaign";
   let layers = [];
   let selectedId = null;
   let showGuides = true, showBleed = false, snapGrid = true, grainOverlay = false, copiedStyle = null, savedVersions = safeLoad("designVersions", []);
@@ -92,7 +93,7 @@ export function renderDesign(root) {
           <button class="btn-outline btn-sm qgen-btn" data-t="event" data-label="Live Worship & Music Night">Event / Concert</button>
           <button class="btn-outline btn-sm qgen-btn" data-t="realestate" data-label="Prime Plots For Sale">Real Estate</button>
           <button class="btn-outline btn-sm qgen-btn" data-t="others" data-label="Custom Brand Announcement">Others (Custom)</button>
-          <button id="shuffleStyleBtn" class="btn-outline btn-sm">🎨 Shuffle Style</button>
+          <button id="shuffleStyleBtn" class="btn-outline btn-sm">🎨 Shuffle Style</button><select id="masterPresetSel" style="width:auto;padding:5px 8px;font-size:0.78rem;"><option value="">★ Master Font & Color Guide...</option>${MASTER_STYLE_PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join("")}</select>
         </div>
 
         <details style="margin-top:10px;">
@@ -176,7 +177,7 @@ export function renderDesign(root) {
             </div>
             <div class="row">
               <div style="flex:1;"><label>Canvas Bg</label><input type="color" id="canvasBgIn" value="#120926" /></div>
-              <div style="flex:1;"><label>All Text Color</label><input type="color" id="canvasTextIn" value="#ffffff" /></div>
+              <div style="flex:1;"><label>All Text Color</label><input type="color" id="canvasTextIn" value="#ffffff" /></div></div><div class="row"><div style="flex:1;"><label>Canvas Background Style</label><select id="canvasBgStyleSel">${CANVAS_BG_STYLES.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select></div>
             </div>
           </div>
 
@@ -341,7 +342,7 @@ export function renderDesign(root) {
         <div class="card" style="position:sticky;top:16px;">
           <h3>
             Interactive Canvas
-            <span id="studioDimPill" class="pill pill-ok">1080×1350</span>
+            <span><button id="studioMobileZoomBtn" class="btn-outline btn-sm" style="margin-right:6px;">25% Mobile Check</button><span id="studioDimPill" class="pill pill-ok">1080×1350</span></span>
           </h3>
           <div class="row" style="margin-top:0;margin-bottom:8px;">
             <button id="undoBtn" class="btn-outline btn-sm" title="Ctrl+Z">↶ Undo</button>
@@ -559,7 +560,7 @@ export function renderDesign(root) {
   function renderStudio(exporting = false, transparentBg = false, overrideVars = null) {
     if (canvas.width !== docW || canvas.height !== docH) { canvas.width = docW; canvas.height = docH; }
     ctx.clearRect(0, 0, docW, docH);
-    if (!transparentBg) { ctx.fillStyle = docBg; ctx.fillRect(0, 0, docW, docH); if (grainOverlay) { ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = getGrainPattern(ctx); ctx.fillRect(0, 0, docW, docH); ctx.restore(); } }
+    if (!transparentBg) { drawCanvasBackground(ctx, docW, docH, docBg, "#06B6D4", docBgStyle); if (grainOverlay) { ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = getGrainPattern(ctx); ctx.fillRect(0, 0, docW, docH); ctx.restore(); } }
 
     layers.forEach((el) => {
       if (el.hidden) return;
@@ -1161,7 +1162,7 @@ export function renderDesign(root) {
     showToast(`Resized canvas to ${docW}×${docH}px`);
   });
 
-  root.querySelector("#canvasBgIn").addEventListener("input", (e) => { docBg = e.target.value; renderStudio(); });
+  root.querySelector("#canvasBgIn").addEventListener("input", (e) => { docBg = e.target.value; renderStudio(); }); root.querySelector("#canvasBgStyleSel")?.addEventListener("change", (e) => { docBgStyle = e.target.value; renderStudio(); }); root.querySelector("#studioMobileZoomBtn")?.addEventListener("click", (e) => { const on = canvas.classList.toggle("mobile-zoom-25"); e.target.textContent = on ? "100% Full Size" : "25% Mobile Check"; }); root.querySelector("#masterPresetSel")?.addEventListener("change", (e) => { const p = MASTER_STYLE_PRESETS.find((x) => x.id === e.target.value); if (!p) return; pushHistory(); docBg = p.bg; docBgStyle = p.bgStyle; root.querySelector("#canvasBgIn").value = p.bg; if (root.querySelector("#canvasBgStyleSel")) root.querySelector("#canvasBgStyleSel").value = p.bgStyle; layers.forEach((el, i) => { if (el.type === "text") { el.color = i === 0 ? p.accent : p.text; el.font = i < 2 ? p.headFont : p.bodyFont; loadGoogleFontOnDemand(el.font, () => renderStudio()); } else if (el.type === "shape") { el.fill = i % 2 === 0 ? p.card : p.accent; } }); syncInspector(); renderStudio(); showToast(`Applied Master Guide: ${p.name}`); e.target.value = ""; });
   root.querySelector("#canvasTextIn").addEventListener("input", (e) => {
     const col = e.target.value;
     layers.forEach((el) => { if (el.type === "text" && !el.locked) el.color = col; });
@@ -1524,10 +1525,11 @@ export function renderDesign(root) {
 
   // Initialize Studio with Crusade Campaign ready to edit + load saved catalog
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=17", false);
+  loadCatalog("./templates/catalog.json?v=20", false);
   applyTemplate(buildPromptTemplate("Crusade Campaign", 1080, 1350, "crusade"), false);
   switchSub(activeSub);
 }
+
 
 
 

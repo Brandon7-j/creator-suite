@@ -1,5 +1,7 @@
-﻿import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=17";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=17";
+﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=20";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=20";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=20";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=20";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →" },
@@ -43,7 +45,7 @@ export function renderCarousel(root) {
   let brand = {
     bg: "#121212", card: "#1E293B", fg: "#F8FAFC", acc: "#06B6D4", font: "system-ui, sans-serif",
     author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "",
-    aspect: "1080x1350", flow: "bridge", pad: 80, grain: true,
+    aspect: "1080x1350", flow: "bridge", bgStyle: "dark_tech_grid", pad: 80, grain: true,
     ...safeLoad("carouselBrand", {})
   };
   let savedKits = safeLoad("carouselBrandKits", BUILTIN_KITS);
@@ -79,7 +81,7 @@ export function renderCarousel(root) {
               <div style="flex:1;"><label>Padding: <span id="cPadVal">80px</span></label><input type="range" id="cPad" min="56" max="120" step="4" value="80" /></div>
               <label style="display:flex;align-items:center;gap:6px;margin:14px 0 0;cursor:pointer;"><input type="checkbox" id="cGrainChk" checked style="width:auto;" /> Tactile Grain (12%)</label>
             </div>
-            <label>60% Backgrounds (Click to Apply)</label><div id="liBgSwatches" class="swatch-row"></div>
+            <label>Recommended Canvas Background Style</label><select id="cBgStyle">${CANVAS_BG_STYLES.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select><label>60% Backgrounds (Click to Apply)</label><div id="liBgSwatches" class="swatch-row"></div>
             <label>10% Scroll-Stopping Accents</label><div id="liAccSwatches" class="swatch-row"></div>
             <label>30% Supporting Card / Border Tones</label><div id="liCardSwatches" class="swatch-row"></div>
             <div class="row" style="margin-top:10px;"><div id="quickKitBtns" style="display:flex;gap:6px;flex-wrap:wrap;"></div></div>
@@ -111,7 +113,7 @@ export function renderCarousel(root) {
         </div>
 
         <div class="card" style="position:sticky;top:20px;">
-          <h3>Live Preview <span id="dimBadge" class="pill pill-ok">1080×1350</span></h3>
+          <h3>Live Preview <span><button id="cMobileZoomBtn" class="btn-outline btn-sm" style="margin-right:6px;">25% Mobile Check</button><span id="dimBadge" class="pill pill-ok">1080×1350</span></span></h3>
           <canvas id="slideCanvas" width="1080" height="1350" style="max-width:390px;"></canvas>
           <p style="font-size:0.76rem;color:var(--muted);margin:10px 0 4px;text-align:center;"><strong>Seamless Bridge Seam Check</strong> (Slide → Next Slide)</p>
           <canvas id="seamCanvas" width="760" height="475" style="max-width:390px;border-radius:8px;"></canvas>
@@ -149,7 +151,7 @@ export function renderCarousel(root) {
             <div style="flex:1;"><label>Text</label><input type="color" id="cText" /></div>
             <div style="flex:1;"><label>10% Accent</label><input type="color" id="cAcc" /></div>
           </div>
-          <label>Font</label><select id="cFont"><option value="system-ui, sans-serif">Modern Clean Sans</option><option value="Georgia, serif">Executive Serif</option><option value="'Trebuchet MS', sans-serif">Tech Sans</option></select>
+          <label>Font</label><select id="cFont"><option value="Poppins">Poppins (LinkedIn Recommended)</option><option value="Plus Jakarta Sans">Plus Jakarta Sans (Modern B2B)</option><option value="Space Grotesk">Space Grotesk (Ochieng Dev Tech)</option><option value="Inter">Inter (Clean Mobile Sans)</option><option value="Montserrat">Montserrat (Bold Authority)</option><option value="Georgia, serif">Executive Serif</option></select>
           <div class="row">
             <div style="flex:1;"><label>Creator Name</label><input id="cAuthor" /></div>
             <div style="flex:1;"><label>@Handle</label><input id="cBrand" /></div>
@@ -233,7 +235,7 @@ export function renderCarousel(root) {
     const ctx = target.getContext("2d"), s = slides[i], pad = Number(brand.pad) || 80, maxW = W - pad * 2;
     const { bg, card, fg, acc, font, author, handle, flow } = brand;
 
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    drawCanvasBackground(ctx, W, H, bg, acc, brand.bgStyle || "solid");
 
     // Optional Tactile Grain Overlay (12% opacity)
     if (brand.grain) {
@@ -324,7 +326,7 @@ export function renderCarousel(root) {
     root.querySelector("#cText").value = brand.fg; root.querySelector("#cAcc").value = brand.acc;
     root.querySelector("#cFont").value = brand.font; root.querySelector("#cAuthor").value = brand.author;
     root.querySelector("#cBrand").value = brand.handle; root.querySelector("#cAspect").value = brand.aspect;
-    root.querySelector("#cFlow").value = brand.flow; root.querySelector("#cPad").value = brand.pad;
+    root.querySelector("#cFlow").value = brand.flow; if (root.querySelector("#cBgStyle")) root.querySelector("#cBgStyle").value = brand.bgStyle || "solid"; root.querySelector("#cPad").value = brand.pad;
     root.querySelector("#cGrainChk").checked = Boolean(brand.grain);
   }
 
@@ -346,7 +348,7 @@ export function renderCarousel(root) {
   }
 
   root.querySelector("#cAspect").addEventListener("change", (e) => { brand.aspect = e.target.value; renderAllPreviews(); });
-  root.querySelector("#cFlow").addEventListener("change", (e) => { brand.flow = e.target.value; renderAllPreviews(); });
+  root.querySelector("#cFlow").addEventListener("change", (e) => { brand.flow = e.target.value; renderAllPreviews(); }); root.querySelector("#cBgStyle")?.addEventListener("change", (e) => { brand.bgStyle = e.target.value; renderAllPreviews(); }); root.querySelector("#cMobileZoomBtn")?.addEventListener("click", (e) => { const on = mainCanvas.classList.toggle("mobile-zoom-25"); e.target.textContent = on ? "100% Full Size" : "25% Mobile Check"; });
   root.querySelector("#cPad").addEventListener("input", (e) => { brand.pad = Number(e.target.value); renderAllPreviews(); });
   root.querySelector("#cGrainChk").addEventListener("change", (e) => { brand.grain = e.target.checked; renderAllPreviews(); });
   root.querySelector("#sRole").addEventListener("change", (e) => { slides[idx].role = e.target.value; renderAllPreviews(); });
@@ -406,7 +408,7 @@ export function renderCarousel(root) {
   });
 
   [["cBg", "bg"], ["cCard", "card"], ["cText", "fg"], ["cAcc", "acc"], ["cFont", "font"], ["cAuthor", "author"], ["cBrand", "handle"]].forEach(([id, k]) =>
-    root.querySelector(`#${id}`).addEventListener("input", (e) => { brand[k] = e.target.value; renderAllPreviews(); })
+    root.querySelector(`#${id}`).addEventListener("input", (e) => { brand[k] = e.target.value; if (k === "font") loadGoogleFontOnDemand(brand.font, renderAllPreviews); renderAllPreviews(); })
   );
   root.querySelector("#cAvatar").addEventListener("change", (e) => {
     const f = e.target.files[0]; if (!f) return;
@@ -421,5 +423,6 @@ export function renderCarousel(root) {
 
   syncBrandInputs(); renderLiSwatches(); renderKitsUI(); loadAvatar(brand.avatar, () => { renderAllPreviews(); switchSub(activeSub); });
 }
+
 
 

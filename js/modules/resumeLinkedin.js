@@ -1,5 +1,6 @@
-﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=17";
-import { RESUME_ACCENT_COLORS, RESUME_NEUTRAL_COLORS, hexToRgbArray } from "../utils/colorPalettes.js?v=17";
+﻿import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=20";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=20";
+import { RESUME_ACCENT_COLORS, RESUME_NEUTRAL_COLORS, hexToRgbArray } from "../utils/colorPalettes.js?v=20";
 
 const STOP = new Set([
   "the","and","for","with","that","this","from","your","will","have","are","you","our","not","but","can",
@@ -107,6 +108,9 @@ export function renderResumeLinkedin(root) {
             <select id="rFont">
               <option value="Arial">Arial (Universal ATS Standard)</option>
               <option value="Calibri">Calibri / Clean Sans</option>
+              <option value="Lato">Lato (Recommended Clean ATS Sans)</option>
+              <option value="Inter">Inter (Modern Crisp ATS Sans)</option>
+              <option value="Roboto">Roboto (Sharp Print Sans)</option>
               <option value="Georgia">Georgia (Executive Serif)</option>
             </select>
 
@@ -116,7 +120,7 @@ export function renderResumeLinkedin(root) {
             <label>Body Text Neutral (Charcoal / Slate) — Page locked to Pure White (#FFFFFF) for ATS</label>
             <div class="row" style="margin-top:4px;">
               <div id="resBodySwatches" class="swatch-row" style="margin-top:0;"></div>
-              <button id="resPresetNavy" class="btn-outline btn-sm">Executive Navy (#1B365D + #222222)</button>
+              <button id="resPresetNavy" class="btn-outline btn-sm">Navy (#1B365D)</button><button id="resPresetTeal" class="btn-outline btn-sm">Teal (#0F5257)</button>
             </div>
           </div>
 
@@ -287,7 +291,7 @@ export function renderResumeLinkedin(root) {
 
   root.querySelector("#resPresetNavy").addEventListener("click", () => {
     resume.accentColor = "#1B365D"; resume.bodyColor = "#222222"; resume.mutedColor = "#64748B";
-    renderResumeSwatches(); renderResumePreview(); showToast("Applied Executive Navy Resume Palette");
+    renderResumeSwatches(); renderResumePreview(); showToast("Applied Executive Navy Resume Palette"); }); root.querySelector("#resPresetTeal")?.addEventListener("click", () => { resume.accentColor = "#0F5257"; resume.bodyColor = "#222222"; resume.mutedColor = "#64748B"; renderResumeSwatches(); renderResumePreview(); showToast("Applied Executive Teal Resume Palette");
   });
 
   const mapFields = [["rName", "name"], ["rRole", "targetRole"], ["rContact", "contact"], ["rFont", "font"], ["rSummary", "summary"], ["rSkills", "skills"], ["rProjects", "projects"], ["rExperience", "experience"], ["rEducation", "education"]];
@@ -302,7 +306,7 @@ export function renderResumeLinkedin(root) {
   function renderResumePreview() {
     safeSave("resumeData", resume); safeSave("resumeOrder", order);
     const paper = root.querySelector("#resumePreview"); paper.innerHTML = "";
-    const fontStack = resume.font === "Georgia" ? "Georgia, serif" : resume.font === "Calibri" ? "Calibri, 'Segoe UI', Arial, sans-serif" : "Arial, Helvetica, sans-serif";
+    loadGoogleFontOnDemand(resume.font); const fontStack = resume.font === "Georgia" ? "Georgia, serif" : resume.font === "Calibri" ? "Calibri, 'Segoe UI', Arial, sans-serif" : `"${resume.font}", Arial, Helvetica, sans-serif`;
     paper.style.fontFamily = fontStack;
     paper.style.background = "#FFFFFF";
     paper.style.color = resume.bodyColor || "#222222";
@@ -514,5 +518,6 @@ export function renderResumeLinkedin(root) {
 
   renderResumeSwatches(); renderOrderControls(); renderResumePreview(); updateXyz(); renderProfileAudit(); updateHl(); updateAb(); updateLi(); renderCal(); switchSub(activeSub);
 }
+
 
 

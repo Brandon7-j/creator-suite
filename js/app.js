@@ -1,14 +1,14 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=17";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=20";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=17")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=17")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=17")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=17")).renderMarketing,
-  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=17")).renderOchiengsNotes,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=20")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=20")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=20")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=20")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=20")).renderOchiengsNotes,
 };
 
-const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc" };
+const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc", custom: false };
 
 function hexToRgb(hex) {
   const h = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#0b1120";
@@ -35,6 +35,7 @@ function isLightHex(hex) {
 function applySiteTheme(theme, persist = true) {
   const bg = /^#[0-9a-f]{6}$/i.test(theme?.bg) ? theme.bg : DEFAULT_THEME.bg;
   const text = /^#[0-9a-f]{6}$/i.test(theme?.text) ? theme.text : DEFAULT_THEME.text;
+  const custom = Boolean(theme?.custom);
   const light = isLightHex(bg);
   const s = document.documentElement.style;
   s.setProperty("--bg", bg);
@@ -44,33 +45,36 @@ function applySiteTheme(theme, persist = true) {
   s.setProperty("--text", text);
   s.setProperty("--muted", mixHex(text, bg, 0.38));
 
+  if (custom) document.body.dataset.customTheme = "true";
+  else delete document.body.dataset.customTheme;
+
   const bgPicker = document.getElementById("siteBgPicker");
   const txtPicker = document.getElementById("siteTextPicker");
   if (bgPicker) bgPicker.value = bg;
   if (txtPicker) txtPicker.value = text;
-  if (persist) safeSave("siteTheme", { bg, text });
+  if (persist) safeSave("siteTheme", { bg, text, custom });
 }
 
 const currentTheme = safeLoad("siteTheme", DEFAULT_THEME);
 applySiteTheme(currentTheme, false);
 
 document.getElementById("siteBgPicker")?.addEventListener("input", (e) => {
-  applySiteTheme({ bg: e.target.value, text: document.getElementById("siteTextPicker")?.value || DEFAULT_THEME.text });
+  applySiteTheme({ bg: e.target.value, text: document.getElementById("siteTextPicker")?.value || DEFAULT_THEME.text, custom: true });
 });
 document.getElementById("siteTextPicker")?.addEventListener("input", (e) => {
-  applySiteTheme({ bg: document.getElementById("siteBgPicker")?.value || DEFAULT_THEME.bg, text: e.target.value });
+  applySiteTheme({ bg: document.getElementById("siteBgPicker")?.value || DEFAULT_THEME.bg, text: e.target.value, custom: true });
 });
 document.getElementById("themeDarkBtn")?.addEventListener("click", () => {
-  applySiteTheme({ bg: "#0b1120", text: "#f8fafc" });
-  showToast("Dark theme applied");
+  applySiteTheme({ bg: "#0b1120", text: "#f8fafc", custom: true });
+  showToast("Dark theme applied to all pages");
 });
 document.getElementById("themeLightBtn")?.addEventListener("click", () => {
-  applySiteTheme({ bg: "#f8fafc", text: "#0f172a" });
-  showToast("Light theme applied");
+  applySiteTheme({ bg: "#f8fafc", text: "#0f172a", custom: true });
+  showToast("Light theme applied to all pages");
 });
 document.getElementById("themeResetBtn")?.addEventListener("click", () => {
-  applySiteTheme(DEFAULT_THEME);
-  showToast("Theme reset to default");
+  applySiteTheme({ ...DEFAULT_THEME, custom: false });
+  showToast("Restored recommended backgrounds for Pages 1–3");
 });
 
 const workspace = document.getElementById("workspace");
@@ -78,6 +82,7 @@ const navButtons = document.querySelectorAll(".nav-btn");
 
 async function loadTab(tabName) {
   const target = loaders[tabName] ? tabName : "resumeLinkedin";
+  document.body.dataset.page = target;
   navButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === target));
   workspace.innerHTML = `<div class="card"><p style="color:var(--muted)">Loading module...</p></div>`;
   try {
@@ -120,7 +125,3 @@ impFile?.addEventListener("change", async (e) => {
 });
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
-
-
-
-
