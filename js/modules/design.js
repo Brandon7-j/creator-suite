@@ -1,4 +1,4 @@
-﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=11";
+﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=12";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -55,7 +55,7 @@ const FALLBACK_TEMPLATES = [
     id: "fb_flyer", name: "Service Promo Flyer", category: "flyer", width: 1080, height: 1350, bg: "#eff6ff",
     layers: [
       { type: "shape", name: "Header", shape: "rect", x: 0, y: 0, w: 1080, h: 250, fill: "#1d4ed8", radius: 0 },
-      { type: "text", name: "Title", text: "AQUALINE LAUNDRY SERVICES", x: 540, y": 130, "fontSize": 58, "font": "Impact, sans-serif", "color": "#ffffff", "align": "center", "effect": "lift" },
+      { type: "text", name: "Title", text: "AQUALINE LAUNDRY SERVICES", x: 540, y: 130, fontSize: 58, font: "Impact, sans-serif", color: "#ffffff", align: "center", effect: "lift" },
       { type: "text", name: "Offer", text: "20% OFF FIRST ORDER — UPLOAD PHOTO", x: 540, y: 980, fontSize: 48, font: "system-ui, sans-serif", color: "#0f172a", align: "center", effect: "none" }
     ]
   }
@@ -1097,6 +1097,7 @@ export function renderDesign(root) {
 
   // Init
   updateBrand(); renderSpec(); calcDpi(); renderHabits();
-  loadCatalog("./templates/catalog.json?v=11", false);
+  loadCatalog("./templates/catalog.json?v=12", false);
   switchSub(activeSub);
 }
+

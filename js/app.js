@@ -1,25 +1,28 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=11";
-import { renderResumeLinkedin } from "./modules/resumeLinkedin.js?v=11";
-import { renderCarousel } from "./modules/carousel.js?v=11";
-import { renderDesign } from "./modules/design.js?v=11";
-import { renderMarketing } from "./modules/marketing.js?v=11";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=12";
 
-const modules = {
-  resumeLinkedin: renderResumeLinkedin,
-  carousel: renderCarousel,
-  design: renderDesign,
-  marketing: renderMarketing,
+const loaders = {
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=12")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=12")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=12")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=12")).renderMarketing,
 };
 
 const workspace = document.getElementById("workspace");
 const navButtons = document.querySelectorAll(".nav-btn");
 
-function loadTab(tabName) {
-  const target = modules[tabName] ? tabName : "resumeLinkedin";
+async function loadTab(tabName) {
+  const target = loaders[tabName] ? tabName : "resumeLinkedin";
   navButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === target));
-  workspace.innerHTML = "";
-  modules[target](workspace);
-  safeSave("activeTab", target);
+  workspace.innerHTML = `<div class="card"><p style="color:var(--muted)">Loading module...</p></div>`;
+  try {
+    const renderFn = await loaders[target]();
+    workspace.innerHTML = "";
+    renderFn(workspace);
+    safeSave("activeTab", target);
+  } catch (err) {
+    console.error("Module load failed:", target, err);
+    workspace.innerHTML = `<div class="card"><h3>Module Error (${target})</h3><p style="color:#f87171;">${err.message}</p></div>`;
+  }
 }
 
 navButtons.forEach((btn) => btn.addEventListener("click", () => loadTab(btn.dataset.tab)));
@@ -50,8 +53,3 @@ impFile?.addEventListener("change", async (e) => {
 });
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
-
-
-
-
-
