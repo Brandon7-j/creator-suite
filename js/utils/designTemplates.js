@@ -56,8 +56,8 @@ export const STICKER_LIBRARY = [
 ];
 
 export const STYLE_PALETTES = [
-  { name: @brandonochiengtech Dark Tech, bg: #121212, accent: #06B6D4, panel: #1E293B, text: #F8FAFC, muted: #CBD5E1, headFont: Space Grotesk, bodyFont: Inter },
-  { name: Marketing Clean Light, bg: #F8FAFC, accent: #2563EB, panel: #EFF6FF, text: #0F172A, muted: #64748B, headFont: Montserrat, bodyFont: DM Sans },
+  { name: "@brandonochiengtech Dark Tech", bg: "#121212", accent: "#06B6D4", panel: "#1E293B", text: "#F8FAFC", muted: "#CBD5E1", headFont: "Space Grotesk", bodyFont: "Inter" },
+  { name: "Marketing Clean Light", bg: "#F8FAFC", accent: "#2563EB", panel: "#EFF6FF", text: "#0F172A", muted: "#64748B", headFont: "Montserrat", bodyFont: "DM Sans" },
   { name: "Royal Crusade Gold", bg: "#120926", accent: "#f59e0b", panel: "#231447", text: "#ffffff", muted: "#fde68a", headFont: "Cinzel", bodyFont: "Montserrat" },
   { name: "Electric Tech Dark", bg: "#0b1120", accent: "#38bdf8", panel: "#16223b", text: "#f8fafc", muted: "#94a3b8", headFont: "Space Grotesk", bodyFont: "Inter" },
   { name: "Clean Editorial Light", bg: "#f8fafc", accent: "#2563eb", panel: "#e2e8f0", text: "#0f172a", muted: "#475569", headFont: "Playfair Display", bodyFont: "DM Sans" },
@@ -259,4 +259,5 @@ export function drawChartLayer(ctx, el) {
   }
   ctx.restore();
 }
+
 
