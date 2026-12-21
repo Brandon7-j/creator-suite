@@ -1,15 +1,13 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=5";
-import { renderResumeLinkedin } from "./modules/resumeLinkedin.js?v=5";
-import { renderCarousel } from "./modules/carousel.js?v=5";
-import { renderDesign } from "./modules/design.js?v=5";
-import { renderVideo } from "./modules/video.js?v=5";
-import { renderMarketing } from "./modules/marketing.js?v=5";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=6";
+import { renderResumeLinkedin } from "./modules/resumeLinkedin.js?v=6";
+import { renderCarousel } from "./modules/carousel.js?v=6";
+import { renderDesign } from "./modules/design.js?v=6";
+import { renderMarketing } from "./modules/marketing.js?v=6";
 
 const modules = {
   resumeLinkedin: renderResumeLinkedin,
   carousel: renderCarousel,
   design: renderDesign,
-  video: renderVideo,
   marketing: renderMarketing,
 };
 

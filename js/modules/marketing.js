@@ -1,4 +1,4 @@
-﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=5";
+﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=6";
 
 const AUDIT_ITEMS = [
   "Google Business Profile claimed, verified & recent photos added",
@@ -6,7 +6,7 @@ const AUDIT_ITEMS = [
   "UTM tracking links attached to every bio, ad & carousel link",
   "GA4 & Meta Pixel conversion events verified and firing",
   "Consistent LinkedIn / social cadence (minimum 3 posts/week)",
-  "4:5 Portrait carousels & captioned vertical video used for mobile reach",
+  "4:5 Portrait carousels & high-contrast branded graphics used for mobile reach",
   "Automated lead follow-up (Email or WhatsApp) within 5 minutes",
   "Website loads in under 3 seconds with clean mobile typography"
 ];
@@ -16,7 +16,7 @@ export function renderMarketing(root) {
   let utmHistory = safeLoad("utmHistory", []);
 
   root.innerHTML = `
-    <h2 class="page-title">5. Digital Marketing UTM Engine, ROI & Client Audit PDF</h2>
+    <h2 class="page-title">4. Digital Marketing UTM Engine, ROI & Client Audit PDF</h2>
     <p class="page-sub">Generate validated tracking links, benchmark real ROI metrics, and export branded client discovery PDFs.</p>
 
     <div class="grid-2">
@@ -248,3 +248,4 @@ export function renderMarketing(root) {
   updateCalc();
   updateAuditScore();
 }
+

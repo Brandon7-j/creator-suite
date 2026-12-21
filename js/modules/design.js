@@ -1,4 +1,4 @@
-﻿import { copyText, showToast } from "../utils/safe.js?v=5";
+﻿import { copyText, showToast } from "../utils/safe.js?v=6";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 
@@ -176,3 +176,4 @@ export function renderDesign(root) {
   ["d60", "d30", "d10", "dFont"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", update));
   update();
 }
+
