@@ -1,11 +1,76 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=12";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=13";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=12")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=12")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=12")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=12")).renderMarketing,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=13")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=13")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=13")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=13")).renderMarketing,
 };
+
+const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc" };
+
+function hexToRgb(hex) {
+  const h = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#0b1120";
+  return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+}
+function rgbToHex(r, g, b) {
+  const c = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+function adjustHex(hex, delta) {
+  const [r, g, b] = hexToRgb(hex);
+  return rgbToHex(r + delta, g + delta, b + delta);
+}
+function mixHex(h1, h2, w = 0.4) {
+  const [r1, g1, b1] = hexToRgb(h1);
+  const [r2, g2, b2] = hexToRgb(h2);
+  return rgbToHex(r1 * (1 - w) + r2 * w, g1 * (1 - w) + g2 * w, b1 * (1 - w) + b2 * w);
+}
+function isLightHex(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 140;
+}
+
+function applySiteTheme(theme, persist = true) {
+  const bg = /^#[0-9a-f]{6}$/i.test(theme?.bg) ? theme.bg : DEFAULT_THEME.bg;
+  const text = /^#[0-9a-f]{6}$/i.test(theme?.text) ? theme.text : DEFAULT_THEME.text;
+  const light = isLightHex(bg);
+  const s = document.documentElement.style;
+  s.setProperty("--bg", bg);
+  s.setProperty("--panel", light ? adjustHex(bg, -8) : adjustHex(bg, 12));
+  s.setProperty("--panel-alt", light ? adjustHex(bg, -18) : adjustHex(bg, -6));
+  s.setProperty("--border", light ? adjustHex(bg, -42) : adjustHex(bg, 34));
+  s.setProperty("--text", text);
+  s.setProperty("--muted", mixHex(text, bg, 0.38));
+
+  const bgPicker = document.getElementById("siteBgPicker");
+  const txtPicker = document.getElementById("siteTextPicker");
+  if (bgPicker) bgPicker.value = bg;
+  if (txtPicker) txtPicker.value = text;
+  if (persist) safeSave("siteTheme", { bg, text });
+}
+
+const currentTheme = safeLoad("siteTheme", DEFAULT_THEME);
+applySiteTheme(currentTheme, false);
+
+document.getElementById("siteBgPicker")?.addEventListener("input", (e) => {
+  applySiteTheme({ bg: e.target.value, text: document.getElementById("siteTextPicker")?.value || DEFAULT_THEME.text });
+});
+document.getElementById("siteTextPicker")?.addEventListener("input", (e) => {
+  applySiteTheme({ bg: document.getElementById("siteBgPicker")?.value || DEFAULT_THEME.bg, text: e.target.value });
+});
+document.getElementById("themeDarkBtn")?.addEventListener("click", () => {
+  applySiteTheme({ bg: "#0b1120", text: "#f8fafc" });
+  showToast("Dark theme applied");
+});
+document.getElementById("themeLightBtn")?.addEventListener("click", () => {
+  applySiteTheme({ bg: "#f8fafc", text: "#0f172a" });
+  showToast("Light theme applied");
+});
+document.getElementById("themeResetBtn")?.addEventListener("click", () => {
+  applySiteTheme(DEFAULT_THEME);
+  showToast("Theme reset to default");
+});
 
 const workspace = document.getElementById("workspace");
 const navButtons = document.querySelectorAll(".nav-btn");
@@ -44,6 +109,7 @@ impFile?.addEventListener("change", async (e) => {
   if (!file) return;
   try {
     const count = importNamespacedBackup(await file.text());
+    applySiteTheme(safeLoad("siteTheme", DEFAULT_THEME), false);
     showToast(`Restored ${count} saved items!`);
     loadTab(safeLoad("activeTab", "resumeLinkedin"));
   } catch {

@@ -1,4 +1,4 @@
-﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=12";
+﻿import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=13";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -148,9 +148,13 @@ export function renderDesign(root) {
                   <option value="1584x396">LinkedIn Banner (1584×396)</option>
                 </select>
               </div>
-              <div style="width:90px;">
+              <div style="width:82px;">
                 <label>Canvas Bg</label>
                 <input type="color" id="canvasBgIn" value="#eff6ff" />
+              </div>
+              <div style="width:82px;">
+                <label>All Text</label>
+                <input type="color" id="canvasTextIn" value="#0f172a" />
               </div>
             </div>
           </div>
@@ -869,6 +873,12 @@ export function renderDesign(root) {
     showToast(`Magic Resized to ${docW}×${docH}`);
   });
   root.querySelector("#canvasBgIn").addEventListener("input", (e) => { docBg = e.target.value; renderStudio(); });
+  root.querySelector("#canvasTextIn")?.addEventListener("input", (e) => {
+    const col = e.target.value;
+    layers.forEach((el) => { if (el.type === "text" && !el.locked) el.color = col; });
+    syncInspector();
+    renderStudio();
+  });
 
   // --- SMART ALIGNMENT & TIDY UP (GRAPHIC DESIGN ONLY) ---
   root.querySelectorAll(".al-btn").forEach((btn) =>
@@ -1097,7 +1107,8 @@ export function renderDesign(root) {
 
   // Init
   updateBrand(); renderSpec(); calcDpi(); renderHabits();
-  loadCatalog("./templates/catalog.json?v=12", false);
+  loadCatalog("./templates/catalog.json?v=13", false);
   switchSub(activeSub);
 }
+
 

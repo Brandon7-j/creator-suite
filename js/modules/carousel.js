@@ -1,4 +1,4 @@
-﻿import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=12";
+﻿import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=13";
 
 const DEFAULT_SLIDES = [
   { role: "cover", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes manually. Swipe for the exact mobile-first blueprint →" },
@@ -911,6 +911,7 @@ export function renderCarousel(root) {
     switchSub(activeSub);
   });
 }
+
 
 
 
