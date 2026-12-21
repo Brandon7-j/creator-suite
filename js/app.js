@@ -1,10 +1,11 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=15";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=16";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=15")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=15")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=15")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=15")).renderMarketing,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=16")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=16")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=16")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=16")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=16")).renderOchiengsNotes,
 };
 
 const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc" };
@@ -119,5 +120,6 @@ impFile?.addEventListener("change", async (e) => {
 });
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
+
 
 

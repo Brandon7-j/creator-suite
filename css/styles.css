@@ -86,3 +86,11 @@ canvas { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); 
 .swatch-dot { width: 26px; height: 26px; border-radius: 7px; border: 2px solid rgba(255,255,255,0.22); cursor: pointer; padding: 0; transition: transform 0.12s, border-color 0.12s; }
 .swatch-dot:hover { transform: scale(1.14); border-color: var(--accent); }
 .swatch-dot.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,0.45); }
+
+.doc-paper { background: #ffffff; color: #1e293b; border-radius: 10px; padding: 36px 40px; border: 1px solid #cbd5e1; max-height: 760px; overflow-y: auto; box-shadow: 0 12px 30px rgba(0,0,0,0.28); }
+.doc-paper-header { display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748b; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 18px; }
+.doc-paper-footer { display: flex; justify-content: space-between; font-size: 0.72rem; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 24px; }
+.doc-callout { border-left: 4px solid #1B365D; background: #f1f5f9; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 0.88rem; }
+.doc-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.84rem; }
+.doc-table th, .doc-table td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+.doc-table th { color: #ffffff; font-weight: 700; }
