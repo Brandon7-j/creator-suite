@@ -72,6 +72,6 @@ export async function copyText(text, label = "Copied to clipboard") {
     await navigator.clipboard.writeText(text);
     showToast(label);
   } catch {
-    showToast("Copy blocked by browser — select text manually.");
+    showToast("Copy blocked — select text manually.");
   }
 }
