@@ -1,13 +1,13 @@
-﻿import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=28";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=28";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=28";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=28";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=28";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=28";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=28";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=28";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=28";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=28";
+﻿import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=30";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=30";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=30";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=30";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=30";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=30";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=30";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=30";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=30";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=30";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -59,7 +59,7 @@ export function renderDesign(root) {
   let copiedStyle = null, savedVersions = safeLoad("designVersions", []);
   let paletteIdx = 0;
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
-  let eraserMode = false, eraserType = "patch", eraserSize = 36, activeEraseCanvas = null;
+  let eraserMode = false, eraserType = "patch", eraserSize = 36, activeEraseCanvas = null, photoToolMode = "none", boxDragStart = null, boxDragCur = null;
   let undoStack = [], redoStack = [], dragBadgeText = "";
   let timerSec = 0, timerHandle = null, isHydrated = false, autoSaveTimer = null, langMode = "en", copiedLayer = null, editingTextId = null;
   const imgCache = new Map();
@@ -95,7 +95,7 @@ export function renderDesign(root) {
         </div>
         <div class="row">
           <select id="localBizSel" style="width:auto;padding:5px 8px;font-size:0.76rem;font-weight:700;">
-            <option value="">🇰🇪 All Matatu, Sacco & Local Business Templates (21)...</option>
+            <option value="">🇰🇪 All Matatu, Sacco & Local Business Templates (22)...</option>
             ${LOCAL_BUSINESS_PRESETS.map((p) => `<option value="${p.query}">${p.label}</option>`).join("")}
           </select>
           <span style="font-size:0.75rem;color:var(--muted);">Quick:</span>
@@ -201,6 +201,16 @@ export function renderDesign(root) {
                 <button id="trickMicroBtn" class="btn-outline btn-sm">+ Micro Pair</button>
                 <button id="trickGrainBtn" class="btn-outline btn-sm">Grain: OFF</button>
               </div>
+              <label style="margin:8px 0 4px;color:#fbbf24;">✨ Add Glowing & Campaign Design Stuff</label>
+              <div class="row" style="margin-top:0;">
+                <button id="glowFlareBtn" class="btn-outline btn-sm">✨ Lens Flare</button>
+                <button id="glowRingBtn" class="btn-outline btn-sm">⭕ Glow Ring</button>
+                <button id="glowSparkleBtn" class="btn-outline btn-sm">🌟 Sparkles</button>
+                <button id="glowBeamBtn" class="btn-outline btn-sm">⚡ Light Beam</button>
+                <button id="glowFrameBtn" class="btn-outline btn-sm">🔲 Neon Frame</button>
+                <button id="glowSealBtn" class="btn-outline btn-sm">🏅 Glow Seal</button>
+                <button id="glowKenyaBtn" class="btn-outline btn-sm">🇰🇪 Flag Ribbon</button>
+              </div>
             </div>
 
             <!-- Resize & Canvas Bg -->
@@ -254,6 +264,12 @@ export function renderDesign(root) {
               <div class="row">
                 <div style="flex:1;"><label>Shadow / Glow</label><select id="elShadow"><option value="none">None</option><option value="lift">Soft Lift</option><option value="deep">Deep Angled</option><option value="neon">Neon Glow</option></select></div>
                 <div style="flex:1;"><label>Eraser Size: <span id="erVal">36px</span></label><input type="range" id="eraserSizeIn" min="8" max="90" value="36" /></div>
+              </div>
+              <div class="row">
+                <div style="width:58px;"><label>Glow</label><input type="color" id="elGlowCol" value="#38bdf8" /></div>
+                <div style="flex:1;"><label>Glow Power: <span id="glowVal">0px</span></label><input type="range" id="elGlowBlur" min="0" max="60" value="0" /></div>
+                <div style="width:58px;"><label>Ring</label><input type="color" id="elRingCol" value="#f59e0b" /></div>
+                <div style="flex:1;"><label>Ring px</label><input type="range" id="elRingW" min="0" max="24" value="0" /></div>
               </div>
 
               <div id="textProps" style="display:none;">
@@ -404,17 +420,25 @@ export function renderDesign(root) {
             <button id="pasteStyleBtn" class="btn-outline" title="Ctrl+Alt+V">Paste</button><span class="canva-sep"></span><select id="tbLangSel" style="width:118px;" title="Choose Kiswahili or Top 15 Languages">${TOP_LANGUAGES.map((l) => `<option value="${l.code}">${l.label}</option>`).join("")}</select><button id="tbTranslateBtn" class="btn-outline" title="Translate canvas text to selected language">🌍 Translate</button>
           </div>
 
-          <!-- ADD & MERGE ELEMENTS DIRECTLY INTO AN ADDED PHOTO -->
+                    <!-- ADD, EDIT MESSAGE & DELETE PHOTOS DIRECTLY INSIDE AN UPLOADED PHOTO -->
           <div id="photoEditBar" class="canva-topbar" style="border-color:#22c55e;background:rgba(20,83,45,0.22);margin-top:-4px;">
-            <span style="font-size:0.72rem;font-weight:800;color:#4ade80;">📷 Inside Photo:</span>
-            <button id="inPhotoTextBtn" class="btn-outline" title="Add text directly onto selected photo">+ Text on Photo</button>
-            <button id="inPhotoBadgeBtn" class="btn-outline" title="Add a KES price or promo badge onto photo">+ Price Badge</button>
-            <button id="inPhotoStickerBtn" class="btn-outline" title="Add sticker/icon onto photo">+ Icon</button>
+            <span style="font-size:0.72rem;font-weight:800;color:#4ade80;">📷 Photo Editor:</span>
+            <button id="editTextInPhotoBtn" class="btn-outline" title="Drag a box over any flat text in your uploaded photo to erase & type new text">✏ Edit Text in Photo</button>
+            <button id="eraseBoxInPhotoBtn" class="btn-outline" title="Drag a box over any logo/object inside your photo to delete & fill it">▭ Erase Box</button>
             <label style="margin:0;cursor:pointer;">
-              <span class="btn-outline" style="padding:5px 9px;font-size:0.76rem;border-radius:7px;display:inline-block;">+ Add Photo/Logo Inside</span>
+              <span class="btn-outline" style="padding:5px 9px;font-size:0.76rem;border-radius:7px;display:inline-block;" title="Add a photo inside a glowing gold circle (great for Candidate Photo)">⭕ + Photo in Circle</span>
+              <input type="file" id="inPhotoCircleFile" accept="image/*" style="display:none;" />
+            </label>
+            <label style="margin:0;cursor:pointer;">
+              <span class="btn-outline" style="padding:5px 9px;font-size:0.76rem;border-radius:7px;display:inline-block;" title="Add another photo or logo inside the photo">🖼 + Add Photo</span>
               <input type="file" id="inPhotoOverlayFile" accept="image/*" style="display:none;" />
             </label>
-            <button id="bakePhotoBtn" class="btn-sm" style="background:#22c55e;color:#052e16;" title="Flatten overlays into this photo">🔗 Merge Into Photo</button>
+            <button id="inPhotoTextBtn" class="btn-outline">+ Text</button>
+            <button id="inPhotoBadgeBtn" class="btn-outline">+ Badge</button>
+            <button id="inPhotoStickerBtn" class="btn-outline">+ Icon</button>
+            <button id="delSubPhotoBtn" class="btn-danger" title="Delete selected added photo or patch">🗑 Del Photo</button>
+            <button id="bakePhotoBtn" class="btn-sm" style="background:#22c55e;color:#052e16;" title="Flatten overlays into base photo">🔗 Merge</button>
+            <button id="restoreBasePhotoBtn" class="btn-outline" title="Restore original uploaded photo">↺ Restore</button>
           </div>
 
           <!-- FLOATING ELEMENT ACTION PILL (Replace / Lock / Duplicate / Delete — like Canva screenshot) -->
@@ -560,7 +584,7 @@ export function renderDesign(root) {
       w: Number(raw.w) || 320, h: Number(raw.h) || 200,
       rot: Number(raw.rot) || 0, opacity: raw.opacity ?? 1,
       flipH: Boolean(raw.flipH), flipV: Boolean(raw.flipV), cropZoom: Number(raw.cropZoom) || 1,
-      shadow: raw.shadow || "none", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
+      shadow: raw.shadow || "none", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
       text: raw.text ?? "NEW HEADING", fontSize: Number(raw.fontSize) || 64,
       font: raw.font || "Montserrat", fontWeight: Number(raw.fontWeight) || 800,
       strokeWidth: Number(raw.strokeWidth) || 0, strokeColor: raw.strokeColor || "#000000",
@@ -669,7 +693,8 @@ export function renderDesign(root) {
 
       if (el.shadow === "lift" || el.effect === "lift") { ctx.shadowColor = "rgba(0,0,0,0.38)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8; }
       else if (el.shadow === "deep") { ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 28; ctx.shadowOffsetX = 12; ctx.shadowOffsetY = 16; }
-      else if (el.shadow === "neon" || el.effect === "neon") { ctx.shadowColor = el.type === "text" ? el.color : "#38bdf8"; ctx.shadowBlur = 26; }
+      else if (el.shadow === "neon" || el.effect === "neon") { ctx.shadowColor = el.glowColor || (el.type === "text" ? el.color : "#38bdf8"); ctx.shadowBlur = 26; }
+      if (el.glowBlur > 0) { ctx.shadowColor = el.glowColor || "#38bdf8"; ctx.shadowBlur = el.glowBlur; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
 
       const b = getLayerBounds(el);
       const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -722,6 +747,18 @@ export function renderDesign(root) {
             ctx.fillStyle = g; ctx.fillRect(el.x, el.y, el.w, el.h);
           }
           ctx.restore();
+          if (el.borderWidth > 0) {
+            ctx.save();
+            ctx.strokeStyle = el.borderColor || "#F59E0B";
+            ctx.lineWidth = el.borderWidth;
+            if (el.glowBlur > 0) { ctx.shadowColor = el.glowColor || el.borderColor || "#F59E0B"; ctx.shadowBlur = el.glowBlur; }
+            ctx.beginPath();
+            if (el.frame === "circle") ctx.ellipse(el.x + el.w / 2, el.y + el.h / 2, el.w / 2, el.h / 2, 0, 0, Math.PI * 2);
+            else if (el.frame === "rounded") ctx.roundRect(el.x, el.y, el.w, el.h, 32);
+            else ctx.rect(el.x, el.y, el.w, el.h);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
       } else if (el.type === "text") {
         let txt = el.text || "";
@@ -765,6 +802,21 @@ export function renderDesign(root) {
       }
       const sel = layers.find((l) => l.id === selectedId);
       if (isHydrated) scheduleAutoSave();
+      if (boxDragStart && boxDragCur) {
+        const bx = Math.min(boxDragStart.x, boxDragCur.x), by = Math.min(boxDragStart.y, boxDragCur.y);
+        const bw = Math.abs(boxDragCur.x - boxDragStart.x), bh = Math.abs(boxDragCur.y - boxDragStart.y);
+        ctx.save();
+        ctx.fillStyle = photoToolMode === "boxErase" ? "rgba(239,68,68,0.22)" : "rgba(56,189,248,0.22)";
+        ctx.strokeStyle = photoToolMode === "boxErase" ? "#ef4444" : "#38bdf8";
+        ctx.lineWidth = 4; ctx.setLineDash([10, 6]);
+        ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+        ctx.setLineDash([]);
+        ctx.font = "800 22px system-ui";
+        const lbl = photoToolMode === "boxErase" ? "▭ Release to Erase & Fill" : "✏ Release to Replace Text";
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(bx, Math.max(8, by - 36), ctx.measureText(lbl).width + 20, 30);
+        ctx.fillStyle = "#ffffff"; ctx.fillText(lbl, bx + 10, Math.max(30, by - 14));
+        ctx.restore();
+      }
       if (sel && !sel.hidden && !drawMode) {
         const b = getLayerBounds(sel), h = getHandles(b);
         ctx.save();
@@ -807,6 +859,10 @@ export function renderDesign(root) {
     root.querySelector("#elRot").value = Math.round(sel.rot);
     root.querySelector("#elOp").value = sel.opacity;
     root.querySelector("#elShadow").value = sel.shadow;
+    if (root.querySelector("#elGlowCol")) root.querySelector("#elGlowCol").value = isHex(sel.glowColor) ? sel.glowColor : "#38bdf8";
+    if (root.querySelector("#elGlowBlur")) { root.querySelector("#elGlowBlur").value = sel.glowBlur || 0; root.querySelector("#glowVal").textContent = `${sel.glowBlur || 0}px`; }
+    if (root.querySelector("#elRingCol")) root.querySelector("#elRingCol").value = isHex(sel.borderColor) ? sel.borderColor : "#f59e0b";
+    if (root.querySelector("#elRingW")) root.querySelector("#elRingW").value = sel.borderWidth || 0;
 
     root.querySelector("#textProps").style.display = sel.type === "text" ? "block" : "none";
     root.querySelector("#shapeProps").style.display = sel.type === "shape" ? "block" : "none";
@@ -934,6 +990,9 @@ export function renderDesign(root) {
 
   canvas.addEventListener("pointerdown", (e) => {
     const pt = getCanvasCoords(e);
+    if (photoToolMode === "editText" || photoToolMode === "boxErase") {
+      dragAction = photoToolMode; boxDragStart = pt; boxDragCur = pt; canvas.setPointerCapture(e.pointerId); renderStudio(); return;
+    }
     if (eraserMode) {
       const sel = layers.find((l) => l.id === selectedId);
       if (!sel || sel.type !== "image") { showToast("Select an uploaded photo first to erase."); return; }
@@ -983,7 +1042,7 @@ export function renderDesign(root) {
   canvas.addEventListener("pointermove", (e) => {
     const pt = getCanvasCoords(e);
     if (!dragAction) {
-      if (drawMode || eraserMode) { canvas.style.cursor = "crosshair"; return; }
+      if (drawMode || eraserMode || photoToolMode !== "none") { canvas.style.cursor = "crosshair"; return; }
       const sel = layers.find((l) => l.id === selectedId);
       if (sel && !sel.locked && !sel.hidden) {
         const h = getHandles(getLayerBounds(sel));
@@ -993,6 +1052,7 @@ export function renderDesign(root) {
       }
       canvas.style.cursor = "move"; return;
     }
+    if (dragAction === "editText" || dragAction === "boxErase") { boxDragCur = pt; renderStudio(); return; }
     if (dragAction === "erase") { const sel = layers.find((l) => l.id === selectedId); if (sel) eraseAtPoint(sel, pt); return; }
     if (dragAction === "draw" && activeDrawLayer) { activeDrawLayer.points.push(pt); renderStudio(); return; }
     const sel = layers.find((l) => l.id === selectedId); if (!sel || sel.locked) return;
@@ -1019,7 +1079,7 @@ export function renderDesign(root) {
     }
     syncInspector(); renderStudio();
   });
-  canvas.addEventListener("pointerup", () => { if (dragAction === "draw") renderLayersPanel(); dragAction = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; renderStudio(); flushAutoSave(); });
+  canvas.addEventListener("pointerup", () => { if ((dragAction === "editText" || dragAction === "boxErase") && boxDragStart && boxDragCur) { finishPhotoBoxAction(dragAction, boxDragStart, boxDragCur); } if (dragAction === "draw") renderLayersPanel(); dragAction = null; boxDragStart = null; boxDragCur = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; renderStudio(); flushAutoSave(); });
 
     // --- DOUBLE-CLICK INLINE TEXT EDITOR DIRECTLY ON CANVAS ---
   let activeInlineEditor = null;
@@ -1683,6 +1743,170 @@ export function renderDesign(root) {
   const calcDpi = () => { const eff = Math.round(Math.min((+root.querySelector("#dpiPxW").value || 1) / (+root.querySelector("#dpiInW").value || 1), (+root.querySelector("#dpiPxH").value || 1) / (+root.querySelector("#dpiInH").value || 1))); root.querySelector("#dpiOut").innerHTML = `<div class="list-item"><span>Effective: <strong>${eff} DPI</strong></span><span class="pill ${eff >= 300 ? "pill-ok" : "pill-miss"}">${eff >= 300 ? "300+ CRISP" : "LOW RES"}</span></div>`; };
   ["dpiPxW", "dpiPxH", "dpiInW", "dpiInH"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", calcDpi));
 
+  // --- IN-PHOTO TEXT REPLACER, BOX ERASER, MULTI-PHOTO ADDER/DELETER & GLOW FX ---
+  function clearPhotoToolModes() {
+    photoToolMode = "none";
+    const eb = root.querySelector("#editTextInPhotoBtn");
+    if (eb) { eb.textContent = "✏ Edit Text in Photo"; eb.className = "btn-outline"; }
+    const xb = root.querySelector("#eraseBoxInPhotoBtn");
+    if (xb) { xb.textContent = "▭ Erase Box"; xb.className = "btn-outline"; }
+  }
+
+  function finishPhotoBoxAction(mode, a, b) {
+    const rx = Math.min(a.x, b.x), ry = Math.min(a.y, b.y);
+    const rw = Math.abs(b.x - a.x), rh = Math.abs(b.y - a.y);
+    clearPhotoToolModes();
+    if (rw < 14 || rh < 12) { showToast("Drag a wider box over the text or object inside the photo."); return; }
+
+    // Find photo underneath dragged box center, or fallback to latest photo
+    const cx = rx + rw / 2, cy = ry + rh / 2;
+    const hitPhoto = [...layers].reverse().find((l) => l.type === "image" && !l.hidden && cx >= l.x && cx <= l.x + l.w && cy >= l.y && cy <= l.y + l.h) || getTargetPhotoLayer();
+
+    // Sample surrounding background color cleanly from canvas (without guides/selection)
+    renderStudio(true, false);
+    const bgHex = sampleRegionEdgeColor(canvas, rx, ry, rw, rh);
+
+    if (mode === "boxErase") {
+      pushHistory();
+      if (hitPhoto && !hitPhoto.iconifyName) {
+        const im = imgCache.get(hitPhoto.src);
+        if (im) {
+          try {
+            const relX = ((rx - hitPhoto.x) / hitPhoto.w) * im.width;
+            const relY = ((ry - hitPhoto.y) / hitPhoto.h) * im.height;
+            const relW = (rw / hitPhoto.w) * im.width;
+            const relH = (rh / hitPhoto.h) * im.height;
+            const patched = smartPatchPhotoRect(im, relX, relY, relW, relH);
+            const ni = new Image();
+            ni.onload = () => { imgCache.set(patched.dataUrl, ni); hitPhoto.src = patched.dataUrl; renderStudio(); flushAutoSave(); };
+            ni.src = patched.dataUrl;
+            showToast("Erased & color-matched area inside photo!");
+            return;
+          } catch {}
+        }
+      }
+      const patch = normalizeLayer({ type: "shape", name: "Photo Erase Patch", shape: "rect", x: Math.round(rx - 2), y: Math.round(ry - 2), w: Math.round(rw + 4), h: Math.round(rh + 4), fill: bgHex, radius: 6 });
+      const insertAt = hitPhoto ? layers.indexOf(hitPhoto) + 1 : layers.length;
+      layers.splice(insertAt, 0, patch); selectedId = patch.id; syncInspector(); renderLayersPanel(); renderStudio();
+      showToast("Erased & patched box inside photo!");
+      return;
+    }
+
+    if (mode === "editText") {
+      pushHistory();
+      const patch = normalizeLayer({
+        type: "shape", name: "Text Cover Patch", shape: "rect",
+        x: Math.round(rx - 3), y: Math.round(ry - 3), w: Math.round(rw + 6), h: Math.round(rh + 6),
+        fill: bgHex, radius: 6
+      });
+      const txtCol = luminance(bgHex) > 0.5 ? "#0F172A" : "#FFFFFF";
+      const fSize = Math.max(18, Math.min(110, Math.round(rh * 0.68)));
+      const txtLayer = normalizeLayer({
+        type: "text", name: "Edited Photo Message", text: "TYPE NEW TEXT",
+        x: Math.round(rx + rw / 2), y: Math.round(ry + rh * 0.74),
+        fontSize: fSize, font: "Montserrat", fontWeight: 800, color: txtCol, align: "center"
+      });
+      loadGoogleFontOnDemand("Montserrat", () => renderStudio());
+      const insertAt = hitPhoto ? layers.indexOf(hitPhoto) + 1 : layers.length;
+      layers.splice(insertAt, 0, patch, txtLayer);
+      selectedId = txtLayer.id;
+      syncInspector(); renderLayersPanel(); renderStudio();
+      setTimeout(() => openInlineTextEditor(txtLayer), 30);
+      showToast("Type your new message & press Enter!");
+    }
+  }
+
+  root.querySelector("#editTextInPhotoBtn")?.addEventListener("click", (e) => {
+    const next = photoToolMode === "editText" ? "none" : "editText";
+    clearPhotoToolModes();
+    eraserMode = false; drawMode = false;
+    photoToolMode = next;
+    if (photoToolMode === "editText") {
+      e.target.textContent = "✏ Drag Over Text...";
+      e.target.className = "btn-sm";
+      showToast("Drag a box directly over any text in the photo to replace it!");
+    }
+    renderStudio();
+  });
+
+  root.querySelector("#eraseBoxInPhotoBtn")?.addEventListener("click", (e) => {
+    const next = photoToolMode === "boxErase" ? "none" : "boxErase";
+    clearPhotoToolModes();
+    eraserMode = false; drawMode = false;
+    photoToolMode = next;
+    if (photoToolMode === "boxErase") {
+      e.target.textContent = "▭ Drag Box to Erase...";
+      e.target.className = "btn-sm";
+      showToast("Drag a box over any logo, face, or item inside the photo to erase it!");
+    }
+    renderStudio();
+  });
+
+  // Add a circular framed photo inside the uploaded photo (e.g. Candidate Photo with gold glowing ring)
+  root.querySelector("#inPhotoCircleFile")?.addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const ph = getTargetPhotoLayer();
+    const r = new FileReader();
+    r.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        pushHistory();
+        imgCache.set(r.result, im);
+        const sz = ph ? Math.round(Math.min(ph.w, ph.h) * 0.36) : 340;
+        const ox = ph ? Math.round(ph.x + ph.w * 0.25 - sz / 2) : Math.round(docW / 2 - sz / 2);
+        const oy = ph ? Math.round(ph.y + ph.h * 0.42 - sz / 2) : Math.round(docH / 2 - sz / 2);
+        const el = normalizeLayer({
+          type: "image", name: `Circle Photo: ${f.name.slice(0, 12)}`,
+          src: r.result, origSrc: r.result, x: ox, y: oy, w: sz, h: sz,
+          frame: "circle", borderWidth: 10, borderColor: "#F59E0B", glowColor: "#F59E0B", glowBlur: 18, shadow: "lift"
+        });
+        const insertAt = ph ? layers.indexOf(ph) + 1 : layers.length;
+        layers.splice(insertAt, 0, el);
+        selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+        showToast("Added circular photo! Drag & resize it right onto the candidate slot.");
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(f);
+    e.target.value = "";
+  });
+
+  root.querySelector("#delSubPhotoBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel) { showToast("Click any photo or patch you want to delete first."); return; }
+    if (sel.locked) { showToast("Unlock element (Ctrl+L) before deleting."); return; }
+    pushHistory();
+    layers = layers.filter((l) => l.id !== sel.id);
+    selectedId = layers[layers.length - 1]?.id || null;
+    syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+    showToast(`Deleted: ${sel.name}`);
+  });
+
+  root.querySelector("#restoreBasePhotoBtn")?.addEventListener("click", () => {
+    const ph = getTargetPhotoLayer();
+    if (!ph || !ph.origSrc) { showToast("No uploaded photo to restore."); return; }
+    pushHistory();
+    ph.src = ph.origSrc;
+    const ni = new Image();
+    ni.onload = () => { imgCache.set(ph.origSrc, ni); syncInspector(); renderStudio(); flushAutoSave(); showToast("Restored original uploaded photo!"); };
+    ni.src = ph.origSrc;
+  });
+
+  // Inspector Custom Glow & Photo Ring Border bindings
+  root.querySelector("#elGlowCol")?.addEventListener("input", onSel((s) => { s.glowColor = root.querySelector("#elGlowCol").value; if (!s.glowBlur) { s.glowBlur = 24; root.querySelector("#elGlowBlur").value = 24; root.querySelector("#glowVal").textContent = "24px"; } }));
+  root.querySelector("#elGlowBlur")?.addEventListener("input", onSel((s) => { s.glowBlur = Number(root.querySelector("#elGlowBlur").value); root.querySelector("#glowVal").textContent = `${s.glowBlur}px`; if (!s.glowColor) s.glowColor = root.querySelector("#elGlowCol").value || "#38bdf8"; }));
+  root.querySelector("#elRingCol")?.addEventListener("input", onSel((s) => { s.borderColor = root.querySelector("#elRingCol").value; if (!s.borderWidth) { s.borderWidth = 8; root.querySelector("#elRingW").value = 8; } }));
+  root.querySelector("#elRingW")?.addEventListener("input", onSel((s) => { s.borderWidth = Number(root.querySelector("#elRingW").value); }));
+
+  // Glowing & Campaign Design Stuff Pack buttons
+  root.querySelector("#glowFlareBtn")?.addEventListener("click", () => addSp({ name: "✨ Lens Flare", shape: "lens_flare", x: docW / 2 - 190, y: 120, w: 380, h: 380, fill: "#FACC15", glowColor: "#FACC15", glowBlur: 28 }));
+  root.querySelector("#glowRingBtn")?.addEventListener("click", () => addSp({ name: "⭕ Glow Ring", shape: "neon_ring", x: Math.round(docW * 0.25), y: Math.round(docH * 0.28), w: 420, h: 420, fill: "#F59E0B", strokeWidth: 10, glowColor: "#F59E0B", glowBlur: 32 }));
+  root.querySelector("#glowSparkleBtn")?.addEventListener("click", () => addSp({ name: "🌟 Sparkles", shape: "sparkles", x: 60, y: 60, w: docW - 120, h: Math.round(docH * 0.55), fill: "#FDE047", glowColor: "#FDE047", glowBlur: 18 }));
+  root.querySelector("#glowBeamBtn")?.addEventListener("click", () => addSp({ name: "⚡ Light Beam", shape: "light_beam", x: -80, y: Math.round(docH * 0.35), w: docW + 160, h: 160, fill: "#38BDF8", rot: -18, opacity: 0.72 }));
+  root.querySelector("#glowFrameBtn")?.addEventListener("click", () => addSp({ name: "🔲 Neon Frame", shape: "neon_frame", x: 24, y: 24, w: docW - 48, h: docH - 48, fill: "#38BDF8", strokeWidth: 8, radius: 28, glowColor: "#38BDF8", glowBlur: 30 }));
+  root.querySelector("#glowSealBtn")?.addEventListener("click", () => addSp({ name: "🏅 Glow Seal", shape: "seal_badge", x: docW / 2 - 95, y: docH - 360, w: 190, h: 190, fill: "#F59E0B", glowColor: "#F59E0B", glowBlur: 22 }));
+  root.querySelector("#glowKenyaBtn")?.addEventListener("click", () => addSp({ name: "🇰🇪 Flag Ribbon", shape: "kenya_ribbon", x: 0, y: 230, w: docW, h: 36 }));
+
   // --- RELOAD-SAFE AUTO-SAVE ENGINE (IndexedDB) ---
   function buildWorkspacePayload() {
     syncActivePageToArray();
@@ -1803,7 +2027,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=28", false);
+  loadCatalog("./templates/catalog.json?v=30", false);
   switchSub(activeSub);
 
   (async () => {
@@ -1841,6 +2065,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

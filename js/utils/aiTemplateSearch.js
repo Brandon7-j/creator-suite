@@ -1,4 +1,4 @@
-﻿import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=28";
+﻿import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=30";
 
 export const LOCAL_BUSINESS_PRESETS = [
   { id: "matatu", label: "🚌 Matatu Route & Fare Poster", query: "Matatu Route & Fare Poster" },
@@ -21,7 +21,8 @@ export const LOCAL_BUSINESS_PRESETS = [
   { id: "crusade", label: "✝ Church Crusade & Revival", query: "Great Gospel Crusade Campaign" },
   { id: "school_admission", label: "🏫 School Admission & Intake", query: "School Admission 2027 Intake" },
   { id: "graduation", label: "🎓 Graduation Celebration & Invite", query: "Graduation Celebration Invite" },
-  { id: "memorial", label: "🕊 Memorial & Eulogy Program", query: "Memorial Eulogy Program" }
+  { id: "memorial", label: "🕊 Memorial & Eulogy Program", query: "Memorial Eulogy Program" },
+  { id: "mca_campaign", label: "🗳 Political Campaign & Lipa na M-Pesa", query: "Support Our Campaign MCA Lipa na M-Pesa" }
 ];
 
 function cleanLabel(raw, regex, fallback) {
@@ -539,9 +540,52 @@ export function buildMemorialTemplates(rawQuery = "In Loving Memory", width = 10
   return [cover, orderOfService];
 }
 
+
+export function buildPoliticalCampaignTemplate(rawQuery = "Support Our Campaign", width = 1080, height = 1350) {
+  const cand = cleanLabel(rawQuery, /support|our|campaign|mca|mp|vote|lipa|m-?pesa|template|poster|flyer/gi, "HON. CANDIDATE NAME");
+  const cx = Math.round(width / 2), pad = 64;
+  return {
+    id: "mca_campaign_" + Date.now(), name: `Political Campaign + M-Pesa — ${cand}`, category: "campaign",
+    width, height, bg: "#F8FAFC", bgStyle: "corporate_wave",
+    layers: [
+      { type: "shape", name: "Top Dark Green Header", shape: "rect", x: 0, y: 0, w: width, h: 245, fill: "#0F3D3E", radius: 0 },
+      { type: "shape", name: "Kenyan Flag Ribbon", shape: "kenya_ribbon", x: 0, y: 245, w: width, h: 36 },
+      { type: "shape", name: "Headline Box", shape: "rect", x: pad, y: 38, w: width - pad * 2, h: 122, fill: "#0F294A", radius: 22, strokeWidth: 3, strokeColor: "#38BDF8", glowColor: "#38BDF8", glowBlur: 18 },
+      { type: "text", name: "Main Title", text: "SUPPORT OUR CAMPAIGN", x: cx, y: 120, fontSize: 66, font: "Oswald", fontWeight: 800, color: "#FFFFFF", align: "center", effect: "lift" },
+      { type: "shape", name: "Slogan Pill", shape: "rect", x: 180, y: 174, w: width - 360, h: 52, fill: "#0B1F3A", radius: 26 },
+      { type: "text", name: "Slogan", text: "JOIN THE MOVEMENT FOR PROGRESS", x: cx, y: 209, fontSize: 28, font: "Montserrat", fontWeight: 800, color: "#F8FAFC", align: "center", letterSpacing: 2 },
+      { type: "shape", name: "Candidate Photo Circle", shape: "circle", x: 76, y: 345, w: 390, h: 390, fill: "#E2E8F0", strokeWidth: 14, strokeColor: "#F59E0B", glowColor: "#F59E0B", glowBlur: 22 },
+      { type: "text", name: "Photo Hint", text: "CLICK 'PHOTO IN CIRCLE'\nTO DROP CANDIDATE", x: 271, y: 530, fontSize: 24, font: "Montserrat", fontWeight: 800, color: "#475569", align: "center" },
+      { type: "text", name: "Hon Label", text: "HON.", x: 271, y: 805, fontSize: 38, font: "Montserrat", fontWeight: 900, color: "#0F294A", align: "center" },
+      { type: "text", name: "Candidate Name", text: cand, x: 271, y: 865, fontSize: 44, font: "Oswald", fontWeight: 800, color: "#D97706", align: "center" },
+      { type: "text", name: "Seat Role", text: "— FOR MCA —", x: 271, y: 922, fontSize: 36, font: "Montserrat", fontWeight: 900, color: "#0F294A", align: "center" },
+      { type: "text", name: "Ward Name", text: "YOUR WARD NAME ☑", x: 271, y: 974, fontSize: 29, font: "Montserrat", fontWeight: 800, color: "#0F172A", align: "center" },
+      { type: "shape", name: "M-Pesa White Card", shape: "rect", x: 515, y: 345, w: 500, h: 590, fill: "#FFFFFF", radius: 28, strokeWidth: 4, strokeColor: "#00A651", shadow: "lift" },
+      { type: "shape", name: "M-Pesa Green Top", shape: "rect", x: 515, y: 345, w: 500, h: 112, fill: "#00A651", radius: 24 },
+      { type: "shape", name: "M-Pesa Red Stripe", shape: "rect", x: 515, y: 448, w: 500, h: 14, fill: "#E31E24", radius: 0 },
+      { type: "text", name: "M-Pesa Header", text: "LIPA NA M-PESA", x: 765, y: 416, fontSize: 44, font: "Montserrat", fontWeight: 900, color: "#FFFFFF", align: "center" },
+      { type: "text", name: "Paybill Label", text: "PAYBILL NO.", x: 765, y: 520, fontSize: 28, font: "Montserrat", fontWeight: 900, color: "#0F172A", align: "center" },
+      { type: "shape", name: "Paybill Box", shape: "rect", x: 550, y: 538, w: 430, h: 96, fill: "#F0FDF4", radius: 18, strokeWidth: 4, strokeColor: "#00A651" },
+      { type: "text", name: "Paybill Number", text: "000000", x: 765, y: 612, fontSize: 66, font: "Anton", fontWeight: 900, color: "#0F172A", align: "center", letterSpacing: 6 },
+      { type: "text", name: "Acc Label", text: "ACCOUNT NO.", x: 765, y: 682, fontSize: 26, font: "Montserrat", fontWeight: 900, color: "#0F172A", align: "center" },
+      { type: "shape", name: "Acc Box", shape: "rect", x: 550, y: 698, w: 430, h: 66, fill: "#F0FDF4", radius: 14, strokeWidth: 3, strokeColor: "#00A651" },
+      { type: "text", name: "Account Name", text: "CANDIDATE NAME", x: 765, y: 742, fontSize: 30, font: "Montserrat", fontWeight: 900, color: "#0F172A", align: "center" },
+      { type: "text", name: "Contribution Note", text: "YOUR CONTRIBUTION\nMAKES A DIFFERENCE!\n• Campaign Materials\n• Community Outreaches\n• Logistical Support", x: 765, y: 808, fontSize: 22, font: "Inter", fontWeight: 700, color: "#1E293B", align: "center" },
+      { type: "shape", name: "Vote Seal Glow", shape: "seal_badge", x: cx - 64, y: 985, w: 128, h: 128, fill: "#F59E0B", glowColor: "#F59E0B", glowBlur: 20 },
+      { type: "text", name: "Vote Text", text: "VOTE", x: cx, y: 1060, fontSize: 30, font: "Oswald", fontWeight: 800, color: "#0F294A", align: "center" },
+      { type: "shape", name: "Bottom Footer Band", shape: "rect", x: 0, y: 1125, w: width, h: 225, fill: "#0F294A", radius: 0 },
+      { type: "shape", name: "Bottom Green Glow", shape: "spotlight", x: 640, y: 1040, w: 480, h: 360, fill: "#00A651", opacity: 0.45 },
+      { type: "text", name: "Footer Slogan", text: "TOGETHER WE BUILD OUR WARD", x: cx, y: 1205, fontSize: 44, font: "Oswald", fontWeight: 800, color: "#FFFFFF", align: "center", letterSpacing: 2 },
+      { type: "text", name: "Social Handles", text: "f @CandidateName   •   𝕏 @CandidateName   •   💬 0700 000 000", x: cx, y: 1270, fontSize: 24, font: "Montserrat", fontWeight: 700, color: "#93C5FD", align: "center" },
+      { type: "text", name: "Auth Line", text: "Promoted & Authorized by the Campaign Secretariat", x: cx, y: 1318, fontSize: 19, font: "Inter", fontWeight: 600, color: "#CBD5E1", align: "center" }
+    ]
+  };
+}
+
 export function generateAiTemplatesForQuery(query, width = 1080, height = 1350) {
   const q = (query || "").trim();
   const low = q.toLowerCase();
+  if (/mca|mp\b|governor|senator|campaign|vote|ward|candidate|election|movement/.test(low)) return [buildPoliticalCampaignTemplate(q, width, height), ...buildLipaNaMpesaTemplates(q, width, height)];
   if (/school|admission|intake|academy|college|cbc|jss|kindergarten|enroll/.test(low)) return [buildSchoolAdmissionTemplate(q, width, height), buildPromptTemplate(q, width, height, "others")];
   if (/graduat|convocat|class\s*of|degree|diploma|congrat/.test(low)) return [buildGraduationTemplate(q, width, height), buildPromptTemplate(q, width, height, "celebration")];
   if (/memorial|eulogy|funeral|burial|rip|rest\s*in\s*peace|sunset|sunrise|tribute|condolence/.test(low)) return buildMemorialTemplates(q, width, height);
@@ -568,6 +612,7 @@ export function generateAiTemplatesForQuery(query, width = 1080, height = 1350) 
 export function generateCarouselDeckFromQuery(query) {
   const q = (query || "Local Business").trim();
   const low = q.toLowerCase();
+  if (/mca|mp\b|governor|senator|campaign|vote|ward|candidate|election|movement/.test(low)) return [buildPoliticalCampaignTemplate(q, width, height), ...buildLipaNaMpesaTemplates(q, width, height)];
   if (/school|admission|intake|academy|college|cbc|jss/.test(low)) {
     return {
       brandPatch: { bg: "#F8FAFC", card: "#EFF6FF", fg: "#0F172A", acc: "#1B365D", bgStyle: "corporate_wave" },
@@ -720,6 +765,8 @@ export async function searchOnlineAssets(query) {
   await Promise.allSettled([openverseFetch, wikiFetch]);
   return results.slice(0, 10);
 }
+
+
 
 
 

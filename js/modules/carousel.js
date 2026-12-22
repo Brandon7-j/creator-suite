@@ -1,12 +1,12 @@
-﻿import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=28";
-import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=28";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=28";
-import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=28";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=28";
-import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=28";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=28";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=28";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=28";
+﻿import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=30";
+import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=30";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=30";
+import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=30";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=30";
+import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=30";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=30";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=30";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=30";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -664,6 +664,7 @@ export function renderCarousel(root) {
     loadAvatar(brand.avatar, () => { cHydrated = true; renderAllPreviews(); switchSub(activeSub); });
   })();
 }
+
 
 
 
