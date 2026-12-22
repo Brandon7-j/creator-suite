@@ -1,11 +1,12 @@
-﻿import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=25";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=25";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=25";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=25";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=25";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=25";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=25";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=25";
+﻿import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=26";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=26";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=26";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=26";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=26";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=26";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=26";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=26";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=26";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -59,7 +60,7 @@ export function renderDesign(root) {
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
   let eraserMode = false, eraserType = "patch", eraserSize = 36, activeEraseCanvas = null;
   let undoStack = [], redoStack = [], dragBadgeText = "";
-  let timerSec = 0, timerHandle = null, isHydrated = false, autoSaveTimer = null, langMode = "en";
+  let timerSec = 0, timerHandle = null, isHydrated = false, autoSaveTimer = null, langMode = "en", copiedLayer = null, editingTextId = null;
   const imgCache = new Map();
 
   root.innerHTML = `
@@ -436,7 +437,7 @@ export function renderDesign(root) {
           <div class="canva-bottombar">
             <div style="display:flex;gap:6px;align-items:center;">
               <button id="dNotesBtn" class="btn-outline btn-sm">📝 Notes</button>
-              <button id="dTimerBtn" class="btn-outline btn-sm">⏱ Timer</button>
+              <button id="dTimerBtn" class="btn-outline btn-sm">⏱ Timer</button><button id="dShortcutsBtn" class="btn-outline btn-sm" title="View Keyboard Shortcuts (?)">⌨ Shortcuts</button>
               <span id="dTimerTxt" style="color:var(--accent);font-weight:700;"></span>
             </div>
             <div style="display:flex;gap:5px;align-items:center;">
@@ -591,29 +592,39 @@ export function renderDesign(root) {
     if (!track) return c.measureText(text || " ").width;
     return chars.reduce((s, ch) => s + c.measureText(ch).width + track, 0) - track;
   }
-  function drawTrackedText(c, text, x, y, align, track, strokeOnly = false, doStroke = false) {
-    if (!track) {
-      c.textAlign = align || "center";
-      if (!strokeOnly) c.fillText(text, x, y);
-      if (strokeOnly || doStroke) c.strokeText(text, x, y);
-      c.textAlign = "left"; return;
-    }
-    const chars = [...(text || "")], totalW = measureTrackedWidth(c, text, track);
-    let curX = align === "center" ? x - totalW / 2 : align === "right" ? x - totalW : x;
-    c.textAlign = "left";
-    for (const ch of chars) {
-      if (!strokeOnly) c.fillText(ch, curX, y);
-      if (strokeOnly || doStroke) c.strokeText(ch, curX, y);
-      curX += c.measureText(ch).width + track;
-    }
+  function drawTrackedText(c, text, x, y, align, track, strokeOnly = false, doStroke = false, lineH = null) {
+    const lines = String(text || "").split("\n");
+    const stepY = lineH || (parseInt((c.font.match(/(\d+)px/) || [])[1], 10) || 40) * 1.25;
+    lines.forEach((line, li) => {
+      const ly = y + li * stepY;
+      if (!track) {
+        c.textAlign = align || "center";
+        if (!strokeOnly) c.fillText(line, x, ly);
+        if (strokeOnly || doStroke) c.strokeText(line, x, ly);
+        c.textAlign = "left";
+      } else {
+        const chars = [...line], totalW = measureTrackedWidth(c, line, track);
+        let curX = align === "center" ? x - totalW / 2 : align === "right" ? x - totalW : x;
+        c.textAlign = "left";
+        for (const ch of chars) {
+          if (!strokeOnly) c.fillText(ch, curX, ly);
+          if (strokeOnly || doStroke) c.strokeText(ch, curX, ly);
+          curX += c.measureText(ch).width + track;
+        }
+      }
+    });
   }
   function getLayerBounds(el) {
     if (el.type === "text") {
       ctx.save(); ctx.font = getFontString(el);
-      const tw = Math.max(90, measureTrackedWidth(ctx, el.text || " ", el.letterSpacing || 0) + 24);
-      const th = Math.max(40, el.fontSize * 1.25); ctx.restore();
+      const lines = String(el.text || " ").split("\n");
+      const maxLineW = Math.max(...lines.map((ln) => measureTrackedWidth(ctx, ln || " ", el.letterSpacing || 0)));
+      const tw = Math.max(90, maxLineW + 24);
+      const lineH = Math.max(36, el.fontSize * 1.25);
+      const th = lineH * lines.length;
+      ctx.restore();
       const left = el.align === "center" ? el.x - tw / 2 : el.align === "right" ? el.x - tw : el.x;
-      return { x: left, y: el.y - th * 0.78, w: tw, h: th };
+      return { x: left, y: el.y - lineH * 0.78, w: tw, h: th };
     }
     if (el.type === "draw" && el.points.length) {
       const xs = el.points.map((p) => p.x + el.x), ys = el.points.map((p) => p.y + el.y);
@@ -642,7 +653,7 @@ export function renderDesign(root) {
     }
 
     layers.forEach((el) => {
-      if (el.hidden) return;
+      if (el.hidden || el.id === editingTextId) return;
       ctx.save();
       let aOp = el.opacity;
       let aDx = 0, aDy = 0, aSc = 1;
@@ -1009,22 +1020,210 @@ export function renderDesign(root) {
   });
   canvas.addEventListener("pointerup", () => { if (dragAction === "draw") renderLayersPanel(); dragAction = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; renderStudio(); flushAutoSave(); });
 
-  // Keyboard shortcuts (Delete, Undo, Redo, T/R/C/L, Copy/Paste Style, 1px/10px Nudge)
+    // --- DOUBLE-CLICK INLINE TEXT EDITOR DIRECTLY ON CANVAS ---
+  let activeInlineEditor = null;
+  function closeInlineEditor(commit = true) {
+    if (!activeInlineEditor) return;
+    const { el, box, orig } = activeInlineEditor;
+    activeInlineEditor = null;
+    editingTextId = null;
+    if (commit && box.value !== orig) {
+      pushHistory();
+      el.text = box.value;
+      el._enText = null;
+      syncInspector();
+      flushAutoSave();
+    }
+    box.remove();
+    renderStudio();
+  }
+
+  function openInlineTextEditor(el) {
+    if (!el || el.type !== "text") return;
+    if (el.locked) { showToast("Unlock this text element first (Ctrl + L) to edit."); return; }
+    closeInlineEditor(true);
+
+    const rect = canvas.getBoundingClientRect();
+    const b = getLayerBounds(el);
+    const sx = rect.width / docW, sy = rect.height / docH;
+
+    editingTextId = el.id;
+    renderStudio();
+
+    const box = document.createElement("textarea");
+    box.className = "inline-canvas-editor";
+    box.value = el.text || "";
+    const cssFontSize = Math.max(14, Math.round(el.fontSize * sy));
+    const fam = el.font.includes(",") ? el.font : `"${el.font}", system-ui, sans-serif`;
+    box.style.left = `${Math.max(8, rect.left + b.x * sx - 8)}px`;
+    box.style.top = `${Math.max(8, rect.top + b.y * sy - 6)}px`;
+    box.style.width = `${Math.min(window.innerWidth - 24, Math.max(160, b.w * sx + 36))}px`;
+    box.style.height = `${Math.max(44, b.h * sy + 20)}px`;
+    box.style.fontFamily = fam;
+    box.style.fontSize = `${cssFontSize}px`;
+    box.style.fontWeight = String(el.fontWeight || 800);
+    box.style.color = isHex(el.color) ? el.color : "#ffffff";
+    box.style.textAlign = el.align || "center";
+    if (luminance(el.color) < 0.25) box.style.background = "rgba(248, 250, 252, 0.94)";
+
+    activeInlineEditor = { el, box, orig: el.text || "" };
+    document.body.appendChild(box);
+    box.focus();
+    box.select();
+
+    box.addEventListener("input", () => {
+      box.style.height = "auto";
+      box.style.height = `${Math.max(44, box.scrollHeight + 4)}px`;
+    });
+    box.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Escape") { ev.preventDefault(); closeInlineEditor(false); }
+      else if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); closeInlineEditor(true); }
+    });
+    box.addEventListener("blur", () => closeInlineEditor(true));
+  }
+
+  canvas.addEventListener("dblclick", (e) => {
+    if (drawMode || eraserMode) return;
+    const pt = getCanvasCoords(e);
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const el = layers[i];
+      if (el.hidden) continue;
+      const b = getLayerBounds(el);
+      if (pt.x >= b.x - 10 && pt.x <= b.x + b.w + 10 && pt.y >= b.y - 10 && pt.y <= b.y + b.h + 10) {
+        selectedId = el.id;
+        syncInspector(); renderLayersPanel();
+        if (el.type === "text") { openInlineTextEditor(el); }
+        else if (el.type === "shape") { showToast("Tip: Click 'Replace' to drop a photo into this frame, or press T for text."); }
+        return;
+      }
+    }
+  });
+
+  root.querySelector("#dShortcutsBtn")?.addEventListener("click", () => toggleShortcutsModal());
+
+  // --- COMPLETE PRO KEYBOARD SHORTCUTS (Undo, Redo Ctrl+Y / Ctrl+Shift+Z, Copy/Cut/Paste/Dup, Layers, Bold, Size, Zoom, Save) ---
   const keyHandler = (e) => {
     if (!document.body.contains(canvas)) { window.removeEventListener("keydown", keyHandler); return; }
-    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); root.querySelector("#undoBtn").click(); return; }
-    if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); root.querySelector("#redoBtn").click(); return; }
-    if ((e.ctrlKey || e.metaKey) && e.altKey && k === "c") { e.preventDefault(); root.querySelector("#copyStyleBtn").click(); return; }
-    if ((e.ctrlKey || e.metaKey) && e.altKey && k === "v") { e.preventDefault(); root.querySelector("#pasteStyleBtn").click(); return; }
-    if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+
+    // Always allow Ctrl+S to force-save & Esc to close shortcut modal
+    if (mod && k === "s") { e.preventDefault(); flushAutoSave(); showToast("Design saved to browser!"); return; }
+    if (e.key === "Escape") {
+      const m = document.getElementById("ochiengShortcutsModal");
+      if (m) { m.remove(); return; }
+      if (activeInlineEditor) { closeInlineEditor(false); return; }
+      if (drawMode) { root.querySelector("#toggleDrawBtn")?.click(); return; }
+      if (eraserMode) { eraserMode = false; const pb = root.querySelector("#tbPatchBtn"); if (pb) { pb.textContent = "🧹 Magic Delete"; pb.className = "btn-outline"; } const eb = root.querySelector("#tbEraserBtn"); if (eb) { eb.textContent = "✂ Eraser"; eb.className = "btn-outline"; } renderStudio(); return; }
+      if (!["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) { selectedId = null; syncInspector(); renderLayersPanel(); renderStudio(); }
+      return;
+    }
+
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+
+    // Help modal (?)
+    if (e.key === "?") { e.preventDefault(); toggleShortcutsModal(); return; }
+
+    // Undo (Ctrl+Z) & Redo (Ctrl+Y or Ctrl+Shift+Z)
+    if (mod && k === "z" && !e.shiftKey) { e.preventDefault(); root.querySelector("#undoBtn").click(); return; }
+    if (mod && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); root.querySelector("#redoBtn").click(); return; }
+
+    // Copy / Paste Style (Ctrl+Alt+C / V)
+    if (mod && e.altKey && k === "c") { e.preventDefault(); root.querySelector("#copyStyleBtn").click(); return; }
+    if (mod && e.altKey && k === "v") { e.preventDefault(); root.querySelector("#pasteStyleBtn").click(); return; }
+
+    // Copy / Cut / Paste / Duplicate element
+    if (mod && !e.altKey && k === "c") {
+      const s = layers.find((l) => l.id === selectedId);
+      if (s) { e.preventDefault(); copiedLayer = JSON.parse(JSON.stringify(s)); showToast(`Copied: ${s.name}`); }
+      return;
+    }
+    if (mod && !e.altKey && k === "x") {
+      const s = layers.find((l) => l.id === selectedId);
+      if (s && !s.locked) { e.preventDefault(); copiedLayer = JSON.parse(JSON.stringify(s)); root.querySelector("#flDelBtn").click(); showToast(`Cut: ${s.name}`); }
+      return;
+    }
+    if (mod && !e.altKey && k === "v") {
+      if (copiedLayer) {
+        e.preventDefault(); pushHistory();
+        const pasted = normalizeLayer({ ...JSON.parse(JSON.stringify(copiedLayer)), id: uid(), x: copiedLayer.x + 24, y: copiedLayer.y + 24, name: copiedLayer.name + " Copy" });
+        layers.push(pasted); selectedId = pasted.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+        showToast("Pasted element!");
+      }
+      return;
+    }
+    if (mod && !e.altKey && k === "d") { e.preventDefault(); root.querySelector("#flDupBtn").click(); return; }
+
+    // Guides toggle (Ctrl + ;)
+    if (mod && (e.key === ";" || e.key === "'")) {
+      e.preventDefault(); showGuides = !showGuides;
+      const g = root.querySelector("#guidesChk"); if (g) g.checked = showGuides;
+      renderStudio(); showToast(showGuides ? "Guides ON" : "Guides OFF"); return;
+    }
+
+    // Zoom shortcuts (+, -, 0)
+    if (!mod && !e.altKey && (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "0")) {
+      const zr = root.querySelector("#dZoomRange");
+      if (zr) {
+        e.preventDefault();
+        const cur = Number(zr.value) || 540;
+        zr.value = e.key === "0" ? 540 : Math.max(150, Math.min(760, cur + (e.key === "-" ? -60 : 60)));
+        zr.dispatchEvent(new Event("input"));
+      }
+      return;
+    }
+
+    // Quick-add & Tool shortcuts (single keys)
+    if (!mod && !e.altKey) {
       if (k === "t") { e.preventDefault(); root.querySelector("#addTextBtn").click(); return; }
       if (k === "r") { e.preventDefault(); root.querySelector("#addRectBtn").click(); return; }
       if (k === "c") { e.preventDefault(); root.querySelector("#addCircBtn").click(); return; }
       if (k === "l") { e.preventDefault(); pushHistory(); const ln = normalizeLayer({ type: "shape", name: "Line", shape: "line", x: docW / 2 - 200, y: docH / 2, w: 400, h: 6, fill: "#06B6D4" }); layers.push(ln); selectedId = ln.id; syncInspector(); renderLayersPanel(); renderStudio(); return; }
+      if (k === "p") { e.preventDefault(); root.querySelector("#toggleDrawBtn")?.click(); return; }
+      if (k === "e") { e.preventDefault(); root.querySelector("#tbPatchBtn")?.click(); return; }
     }
-    const sel = layers.find((l) => l.id === selectedId); if (!sel || sel.locked) return;
+
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel) return;
+
+    // Lock (Ctrl+L) & Hide (Ctrl+H)
+    if (mod && k === "l") { e.preventDefault(); root.querySelector("#flLockBtn").click(); return; }
+    if (mod && k === "h") { e.preventDefault(); sel.hidden = !sel.hidden; renderLayersPanel(); renderStudio(); return; }
+
+    if (sel.locked) return;
+
+    // Enter -> Inline Edit Text
+    if (e.key === "Enter" && sel.type === "text") { e.preventDefault(); openInlineTextEditor(sel); return; }
+
+    // Bold toggle (Ctrl+B) & Size grow/shrink (Ctrl+Shift+. / ,)
+    if (mod && k === "b" && sel.type === "text") {
+      e.preventDefault(); pushHistory();
+      sel.fontWeight = (sel.fontWeight || 800) >= 700 ? 400 : 800;
+      syncInspector(); renderStudio(); showToast(`Weight: ${sel.fontWeight}`); return;
+    }
+    if (mod && e.shiftKey && (e.key === ">" || e.key === "." || e.key === "<" || e.key === ",")) {
+      e.preventDefault(); pushHistory();
+      const delta = (e.key === ">" || e.key === ".") ? 6 : -6;
+      if (sel.type === "text") sel.fontSize = Math.max(14, Math.min(300, sel.fontSize + delta));
+      else { const r = sel.h / Math.max(1, sel.w); sel.w = Math.max(24, sel.w + delta * 4); sel.h = Math.round(sel.w * r); }
+      syncInspector(); renderStudio(); return;
+    }
+
+    // Layer Order ([ / ] and Ctrl+[ / Ctrl+])
+    if (e.key === "]" || e.key === "[") {
+      e.preventDefault();
+      const idx = layers.indexOf(sel);
+      if (idx < 0) return;
+      pushHistory();
+      if (mod && e.key === "]") { layers.splice(idx, 1); layers.push(sel); }
+      else if (mod && e.key === "[") { layers.splice(idx, 1); layers.unshift(sel); }
+      else if (e.key === "]" && idx < layers.length - 1) { [layers[idx], layers[idx + 1]] = [layers[idx + 1], layers[idx]]; }
+      else if (e.key === "[" && idx > 0) { [layers[idx], layers[idx - 1]] = [layers[idx - 1], layers[idx]]; }
+      renderLayersPanel(); renderStudio(); return;
+    }
+
+    // Delete & Precision Nudge (1px / 10px)
     if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); root.querySelector("#flDelBtn").click(); return; }
     const step = e.shiftKey ? 10 : 1;
     if (e.key === "ArrowLeft") { e.preventDefault(); sel.x -= step; renderStudio(); syncInspector(); }
@@ -1602,7 +1801,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=25", false);
+  loadCatalog("./templates/catalog.json?v=26", false);
   switchSub(activeSub);
 
   (async () => {
@@ -1640,6 +1839,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

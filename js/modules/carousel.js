@@ -1,11 +1,11 @@
-﻿import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=25";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=25";
-import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=25";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=25";
-import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=25";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=25";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=25";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=25";
+﻿import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=26";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=26";
+import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=26";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=26";
+import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=26";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=26";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=26";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=26";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -44,7 +44,7 @@ export function renderCarousel(root) {
     ...safeLoad("carouselBrand", {})
   };
   let savedKits = safeLoad("carouselBrandKits", BUILTIN_KITS);
-  let idx = 0, avatarImg = null, timerSec = 0, timerHandle = null, copiedSlideStyle = null, cHydrated = false, cSaveTimer = null, cLangMode = "en";
+  let idx = 0, avatarImg = null, timerSec = 0, timerHandle = null, copiedSlideStyle = null, cHydrated = false, cSaveTimer = null, cLangMode = "en", cUndoStack = [], cRedoStack = [];
   const grainTile = makeGrainCanvas();
   const slideImgCache = new Map();
 
@@ -501,6 +501,73 @@ export function renderCarousel(root) {
   root.querySelector("#cAiSearchBtn").addEventListener("click", () => runCarouselAiSearch());
   root.querySelectorAll(".c-q-chip").forEach((b) => b.addEventListener("click", () => runCarouselAiSearch(b.dataset.q))); root.querySelector("#cLocalBizSel")?.addEventListener("change", (e) => { if (!e.target.value) return; runCarouselAiSearch(e.target.value); e.target.value = ""; });
 
+  // Double-click directly on slide canvas to edit Tag, Headline, or Body inline + Undo/Redo shortcuts
+  function cPushUndo() {
+    cUndoStack.push(JSON.stringify({ slides, idx }));
+    if (cUndoStack.length > 30) cUndoStack.shift();
+    cRedoStack = [];
+  }
+
+  mainCanvas.addEventListener("dblclick", (e) => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const relY = (e.clientY - rect.top) / rect.height;
+    const field = relY < 0.17 ? "tag" : relY < 0.44 ? "title" : "body";
+    const s = slides[idx];
+
+    const box = document.createElement("textarea");
+    box.className = "inline-canvas-editor";
+    box.value = s[field] || "";
+    box.style.left = `${rect.left + 16}px`;
+    box.style.top = `${Math.max(12, e.clientY - 30)}px`;
+    box.style.width = `${Math.max(200, rect.width - 32)}px`;
+    box.style.height = field === "body" ? "110px" : "64px";
+    box.style.fontSize = field === "title" ? "20px" : "15px";
+    box.style.fontWeight = field === "body" ? "500" : "800";
+    box.style.color = "#f8fafc";
+    document.body.appendChild(box);
+    box.focus(); box.select();
+
+    const finish = (commit) => {
+      if (commit && box.value !== s[field]) {
+        cPushUndo();
+        s[field] = box.value;
+        renderAllPreviews();
+        showToast(`Updated slide ${field}!`);
+      }
+      box.remove();
+    };
+    box.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+      else if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); finish(true); }
+    });
+    box.addEventListener("blur", () => finish(true));
+  });
+
+  const cKeyHandler = (e) => {
+    if (!document.body.contains(mainCanvas)) { window.removeEventListener("keydown", cKeyHandler); return; }
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.key.toLowerCase();
+    if (mod && k === "s") { e.preventDefault(); saveWorkspace("carouselStudio_v1", { slides, brand, idx, cLangMode }); showToast("Carousel saved!"); return; }
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    if (mod && k === "z" && !e.shiftKey) {
+      if (!cUndoStack.length) return;
+      e.preventDefault(); cRedoStack.push(JSON.stringify({ slides, idx }));
+      const prev = JSON.parse(cUndoStack.pop()); slides = prev.slides; idx = prev.idx; renderAllPreviews(); showToast("Undo");
+      return;
+    }
+    if (mod && (k === "y" || (k === "z" && e.shiftKey))) {
+      if (!cRedoStack.length) return;
+      e.preventDefault(); cUndoStack.push(JSON.stringify({ slides, idx }));
+      const next = JSON.parse(cRedoStack.pop()); slides = next.slides; idx = next.idx; renderAllPreviews(); showToast("Redo");
+      return;
+    }
+    if (mod && k === "d") { e.preventDefault(); cPushUndo(); root.querySelector("#dupBtn")?.click(); return; }
+    if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); root.querySelector("#prevBtn")?.click(); return; }
+    if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); root.querySelector("#nextBtn")?.click(); return; }
+  };
+  window.addEventListener("keydown", cKeyHandler);
+
   // Standard slide controls
   root.querySelector("#cAspect").addEventListener("change", (e) => { brand.aspect = e.target.value; renderAllPreviews(); });
   root.querySelector("#cFlow").addEventListener("change", (e) => { brand.flow = e.target.value; renderAllPreviews(); });
@@ -597,6 +664,7 @@ export function renderCarousel(root) {
     loadAvatar(brand.avatar, () => { cHydrated = true; renderAllPreviews(); switchSub(activeSub); });
   })();
 }
+
 
 
 

@@ -1,4 +1,4 @@
-﻿import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=25";
+﻿import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=26";
 
 export const LOCAL_BUSINESS_PRESETS = [
   { id: "matatu", label: "🚌 Matatu Route & Fare Poster", query: "Matatu Route & Fare Poster" },
@@ -720,5 +720,6 @@ export async function searchOnlineAssets(query) {
   await Promise.allSettled([openverseFetch, wikiFetch]);
   return results.slice(0, 10);
 }
+
 
 
