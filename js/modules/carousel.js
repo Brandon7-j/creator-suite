@@ -1,11 +1,12 @@
-﻿import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=26";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=26";
-import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=26";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=26";
-import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=26";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=26";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=26";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=26";
+﻿import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=28";
+import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=28";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=28";
+import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=28";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=28";
+import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=28";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=28";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=28";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=28";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -134,7 +135,7 @@ export function renderCarousel(root) {
             <button id="cAnimBtn" class="btn-outline btn-sm">✨ Animate</button>
             <button id="cCopyStyleBtn" class="btn-outline btn-sm">🖌 Copy Style</button>
             <button id="cPasteStyleBtn" class="btn-outline btn-sm">Paste</button>
-            <button id="cSwToggleBtn" class="btn-outline btn-sm">🇰🇪 SW: OFF</button><button id="cMobileZoomBtn" class="btn-outline btn-sm">25% Check</button>
+            <select id="cLangSel" style="width:112px;padding:4px 6px;font-size:0.74rem;">${TOP_LANGUAGES.map((l) => `<option value="${l.code}">${l.label}</option>`).join("")}</select><button id="cTranslateBtn" class="btn-outline btn-sm">🌍 Translate</button><button id="cMobileZoomBtn" class="btn-outline btn-sm">25% Check</button>
           </div>
 
           <canvas id="slideCanvas" width="1080" height="1350" style="max-width:390px;"></canvas>
@@ -627,26 +628,25 @@ export function renderCarousel(root) {
     root.querySelector("#kitNameInput").value = ""; renderKitsUI(); showToast(`Saved kit: ${nm}`);
   });
 
-  root.querySelector("#cSwToggleBtn")?.addEventListener("click", (e) => {
-    cLangMode = cLangMode === "sw" ? "en" : "sw";
-    slides.forEach((s) => {
-      if (cLangMode === "sw") {
+  root.querySelector("#cTranslateBtn")?.addEventListener("click", async (e) => {
+    const target = root.querySelector("#cLangSel")?.value || "sw";
+    const btn = e.target;
+    btn.disabled = true; btn.textContent = "⏳...";
+    try {
+      cLangMode = target;
+      for (const s of slides) {
         if (!s._enTitle) s._enTitle = s.title;
         if (!s._enBody) s._enBody = s.body;
         if (!s._enTag) s._enTag = s.tag;
-        s.title = translateTextBetweenEnSw(s._enTitle, "sw");
-        s.body = translateTextBetweenEnSw(s._enBody, "sw");
-        s.tag = translateTextBetweenEnSw(s._enTag, "sw");
-      } else {
-        s.title = s._enTitle || translateTextBetweenEnSw(s.title, "en");
-        s.body = s._enBody || translateTextBetweenEnSw(s.body, "en");
-        s.tag = s._enTag || translateTextBetweenEnSw(s.tag, "en");
+        s.title = await translateTextOnline(s._enTitle, "auto", target);
+        s.body = await translateTextOnline(s._enBody, "auto", target);
+        s.tag = await translateTextOnline(s._enTag, "auto", target);
       }
-    });
-    e.target.textContent = cLangMode === "sw" ? "🇰🇪 SW: ON" : "🇰🇪 SW: OFF";
-    e.target.className = cLangMode === "sw" ? "btn-sm" : "btn-outline btn-sm";
-    renderAllPreviews();
-    showToast(cLangMode === "sw" ? "Translated carousel to Kiswahili!" : "Restored English carousel!");
+      renderAllPreviews();
+      showToast(`Translated carousel to ${getLangMeta(target).label}!`);
+    } finally {
+      btn.disabled = false; btn.textContent = "🌍 Translate";
+    }
   });
 
   (async () => {
@@ -656,7 +656,7 @@ export function renderCarousel(root) {
       if (saved.brand) brand = { ...brand, ...saved.brand };
       idx = Math.max(0, Math.min(slides.length - 1, Number(saved.idx) || 0));
       cLangMode = saved.cLangMode || "en";
-      const swb = root.querySelector("#cSwToggleBtn");
+      const swb = root.querySelector("#cLangSel"); if (swb && [...swb.options].some((o) => o.value === cLangMode)) swb.value = cLangMode; //
       if (swb) { swb.textContent = cLangMode === "sw" ? "🇰🇪 SW: ON" : "🇰🇪 SW: OFF"; swb.className = cLangMode === "sw" ? "btn-sm" : "btn-outline btn-sm"; }
     }
     loadGoogleFontOnDemand(brand.font, renderAllPreviews);
@@ -664,6 +664,7 @@ export function renderCarousel(root) {
     loadAvatar(brand.avatar, () => { cHydrated = true; renderAllPreviews(); switchSub(activeSub); });
   })();
 }
+
 
 
 

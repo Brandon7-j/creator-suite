@@ -1,5 +1,6 @@
-﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=26";
-import { exportByFormat } from "../utils/noteExporters.js?v=26";
+﻿import { TOP_LANGUAGES, getLangMeta, getLangLabels, formatPageFooter, translateTextOnline, generateAutoDescription } from "../utils/multiLang.js?v=28";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=28";
+import { exportByFormat } from "../utils/noteExporters.js?v=28";
 
 const DOC_PALETTES = [
   { name: "Executive Navy", primary: "#1B365D", accent: "#2563EB", body: "#222222" },
@@ -258,7 +259,7 @@ export function renderOchiengsNotes(root) {
             </div>
           </div>
           <div class="row">
-            <div style="flex:1;"><label>Subtitle</label><input id="nSub" /></div>
+            <div style="flex:1;"><label>Description / Subtitle (Any of Top 15 Languages)</label><input id="nSub" /></div>
             <div style="flex:1;"><label>Header / Footer @Handle or Contact</label><input id="nAuthor" /></div>
           </div>
           <div class="row">
@@ -317,9 +318,27 @@ export function renderOchiengsNotes(root) {
             <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="optSkim" checked style="width:auto;" /> Short 2–3 Line Paragraphs</label>
           </div>
 
-          <div class="row" style="margin-top:14px;">
-            <button id="cleanRunBtn">✨ Clean, Remove AI & Rephrase</button>
-            <button id="loadSampleBtn" class="btn-outline btn-sm">Load Sample</button>
+                    <div class="row" style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px;">
+            <div style="flex:1;">
+              <label>Write Notes In (Protects Swahili Spelling)</label>
+              <select id="nWriteLang">
+                ${TOP_LANGUAGES.map((l) => `<option value="${l.code}">${l.label}</option>`).join("")}
+              </select>
+            </div>
+            <div style="flex:1;">
+              <label>Description / Translate To (Top 15 + Swahili)</label>
+              <select id="nTargetLang">
+                ${TOP_LANGUAGES.map((l) => `<option value="${l.code}">${l.label}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:12px;">
+            <button id="cleanRunBtn">✨ Clean & Format</button>
+            <button id="nGenDescBtn" class="btn-outline">📝 Generate Description</button>
+            <button id="nTranslateBtn" class="btn-outline">🌍 Translate Notes</button>
+            <button id="nSwToggleBtn" class="btn-outline btn-sm" title="Quick restore/swap">↺ Restore Orig</button>
+            <button id="loadSampleBtn" class="btn-outline btn-sm">Sample</button>
             <button id="clearNotesBtn" class="btn-outline btn-sm">Clear</button>
           </div>
         </div>
@@ -412,7 +431,7 @@ export function renderOchiengsNotes(root) {
     const headings = blocks.filter((b) => b.type === "heading").map((b) => b.text);
     const paper = root.querySelector("#docPreview");
     paper.style.fontFamily = state.font === "times" ? "Georgia, serif" : "system-ui, -apple-system, Arial, sans-serif";
-    paper.style.color = pal.body;
+    paper.style.color = pal.body; paper.dir = getLangMeta(state.langMode).rtl ? "rtl" : "ltr";
 
     let html = `<div class="doc-paper-header"><span>${escapeHtml(state.title)}</span><span>${new Date().toLocaleDateString()}</span></div>`;
     html += `<h1 style="font-size:1.45rem;color:${pal.primary};margin-bottom:4px;line-height:1.2;">${escapeHtml(state.title || "Untitled Notes")}</h1>`;
@@ -456,7 +475,8 @@ export function renderOchiengsNotes(root) {
       fixErrors: root.querySelector("#optErrors").checked,
       removeAi: root.querySelector("#optAi").checked,
       skimmable: root.querySelector("#optSkim").checked,
-      mode: root.querySelector("#nMode").value
+      mode: root.querySelector("#nMode").value,
+      writeLang: root.querySelector("#nWriteLang")?.value || "sw"
     });
     root.querySelector("#nRaw").value = cleaned;
     saveAndRender();
@@ -669,6 +689,7 @@ export function renderOchiengsNotes(root) {
 
   saveAndRender();
 }
+
 
 
 

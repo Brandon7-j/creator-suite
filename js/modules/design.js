@@ -1,12 +1,13 @@
-﻿import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=26";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=26";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=26";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=26";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=26";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=26";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=26";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=26";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=26";
+﻿import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=28";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=28";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=28";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=28";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=28";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=28";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=28";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=28";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=28";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=28";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -400,7 +401,7 @@ export function renderDesign(root) {
             <button id="tbPosFrontBtn" class="btn-outline" title="Bring Forward">↑ Front</button>
             <button id="tbPosBackBtn" class="btn-outline" title="Send Backward">↓ Back</button>
             <button id="copyStyleBtn" class="btn-outline" title="Ctrl+Alt+C">🖌 Style</button>
-            <button id="pasteStyleBtn" class="btn-outline" title="Ctrl+Alt+V">Paste</button><span class="canva-sep"></span><button id="tbSwToggleBtn" class="btn-outline" title="Toggle English / Kiswahili on canvas">🇰🇪 Kiswahili: OFF</button>
+            <button id="pasteStyleBtn" class="btn-outline" title="Ctrl+Alt+V">Paste</button><span class="canva-sep"></span><select id="tbLangSel" style="width:118px;" title="Choose Kiswahili or Top 15 Languages">${TOP_LANGUAGES.map((l) => `<option value="${l.code}">${l.label}</option>`).join("")}</select><button id="tbTranslateBtn" class="btn-outline" title="Translate canvas text to selected language">🌍 Translate</button>
           </div>
 
           <!-- ADD & MERGE ELEMENTS DIRECTLY INTO AN ADDED PHOTO -->
@@ -421,7 +422,7 @@ export function renderDesign(root) {
             <span id="floatSelName" style="font-size:0.74rem;color:#94a3b8;font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Element</span>
             <button id="flReplaceBtn" class="btn-outline" title="Replace Photo or Text">⇄ Replace</button>
             <button id="flLockBtn" class="btn-outline" title="Lock / Unlock">🔓</button>
-            <button id="flSwBtn" class="btn-outline" title="Toggle Selected Text EN/SW">🇰🇪 SW/EN</button><button id="flDupBtn" class="btn-outline" title="Duplicate Element">⧉</button>
+            <button id="flSwBtn" class="btn-outline" title="Translate Selected Text">🌍 Translate</button><button id="flDupBtn" class="btn-outline" title="Duplicate Element">⧉</button>
             <button id="flDelBtn" class="btn-danger" title="Delete (Del Key)">🗑 Delete</button>
           </div>
 
@@ -1766,42 +1767,43 @@ export function renderDesign(root) {
   root.querySelector("#svgIconSearchIn")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runSvgIconSearch(); });
   root.querySelectorAll(".svg-q-chip").forEach((b) => b.addEventListener("click", () => runSvgIconSearch(b.dataset.q)));
 
-  // --- KISWAHILI (EN <-> SW) TOGGLE ---
+    // --- TOP 15 LANGUAGES + KISWAHILI TRANSLATION ---
   function updateSwButtonUi() {
-    const btn = root.querySelector("#tbSwToggleBtn");
-    if (!btn) return;
-    btn.textContent = langMode === "sw" ? "🇰🇪 Kiswahili: ON" : "🇰🇪 Kiswahili: OFF";
-    btn.className = langMode === "sw" ? "btn-sm" : "btn-outline";
+    const sel = root.querySelector("#tbLangSel");
+    if (sel && [...sel.options].some((o) => o.value === langMode)) sel.value = langMode;
   }
-  function toggleLayerLang(el, target) {
-    if (el.type !== "text" || el.locked) return;
-    if (target === "sw") {
-      if (el._enText === null || el._enText === undefined) el._enText = el.text;
-      el.text = translateTextBetweenEnSw(el._enText, "sw");
-    } else {
-      el.text = el._enText ? el._enText : translateTextBetweenEnSw(el.text, "en");
+  root.querySelector("#tbTranslateBtn")?.addEventListener("click", async (e) => {
+    const target = root.querySelector("#tbLangSel")?.value || "sw";
+    const btn = e.target;
+    btn.disabled = true; btn.textContent = "⏳...";
+    try {
+      pushHistory();
+      for (const el of layers) {
+        if (el.type !== "text" || el.locked) continue;
+        if (el._enText === null || el._enText === undefined) el._enText = el.text;
+        el.text = await translateTextOnline(el._enText, "auto", target);
+      }
+      langMode = target;
+      updateSwButtonUi(); syncInspector(); renderStudio(); flushAutoSave();
+      showToast(`Translated poster to ${getLangMeta(target).label}!`);
+    } finally {
+      btn.disabled = false; btn.textContent = "🌍 Translate";
     }
-  }
-  root.querySelector("#tbSwToggleBtn")?.addEventListener("click", () => {
-    pushHistory();
-    langMode = langMode === "sw" ? "en" : "sw";
-    layers.forEach((el) => toggleLayerLang(el, langMode));
-    updateSwButtonUi(); syncInspector(); renderStudio(); flushAutoSave();
-    showToast(langMode === "sw" ? "Switched canvas text to Kiswahili!" : "Switched canvas text back to English!");
   });
-  root.querySelector("#flSwBtn")?.addEventListener("click", () => {
+  root.querySelector("#flSwBtn")?.addEventListener("click", async () => {
     const sel = layers.find((l) => l.id === selectedId);
-    if (!sel || sel.type !== "text") { showToast("Select a text element to toggle EN/SW."); return; }
+    if (!sel || sel.type !== "text") { showToast("Select a text element to translate."); return; }
+    const target = root.querySelector("#tbLangSel")?.value || "sw";
     pushHistory();
-    const isCurrentlySw = sel._enText && sel.text !== sel._enText;
-    toggleLayerLang(sel, isCurrentlySw ? "en" : "sw");
+    if (sel._enText === null || sel._enText === undefined) sel._enText = sel.text;
+    sel.text = await translateTextOnline(sel.text, "auto", target);
     syncInspector(); renderStudio(); flushAutoSave();
-    showToast(isCurrentlySw ? "Restored English text" : "Translated text to Kiswahili");
+    showToast(`Translated element to ${getLangMeta(target).label}!`);
   });
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=26", false);
+  loadCatalog("./templates/catalog.json?v=28", false);
   switchSub(activeSub);
 
   (async () => {
@@ -1839,6 +1841,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
