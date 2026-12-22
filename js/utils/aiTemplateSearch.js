@@ -1,6 +1,6 @@
-﻿import { MPESA_CHROME_CHIPS, buildMpesaStyleGallery, getWwwSearchLinks, searchWwwAssetsExpanded } from "./webTemplateSearch.js?v=40";
+﻿import { MPESA_CHROME_CHIPS, buildMpesaStyleGallery, getWwwSearchLinks, searchWwwAssetsExpanded } from "./webTemplateSearch.js?v=41";
 export { MPESA_CHROME_CHIPS, getWwwSearchLinks };
-import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=40";
+import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=41";
 
 export const LOCAL_BUSINESS_PRESETS = [
   { id: "matatu", label: "🚌 Matatu Route & Fare Poster", query: "Matatu Route & Fare Poster" },
@@ -756,5 +756,6 @@ export function generateCarouselDeckFromQuery(query) {
 export async function searchOnlineAssets(query) {
   return searchWwwAssetsExpanded(query);
 }
+
 
 

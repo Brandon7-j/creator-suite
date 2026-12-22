@@ -1,4 +1,4 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=40";
+﻿import { generateQrDataUrl } from "./designTemplates.js?v=41";
 
 export const MPESA_CHROME_CHIPS = [
   { label: "Till number sticker", q: "Lipa na M-Pesa Till number sticker" },
@@ -275,5 +275,6 @@ export async function searchWwwAssetsExpanded(query) {
   await Promise.allSettled([openverseFetch, wikiFetch, archiveFetch]);
   return results.slice(0, 18);
 }
+
 
 

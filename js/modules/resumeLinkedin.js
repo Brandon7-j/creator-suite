@@ -1,5 +1,6 @@
-﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=40";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=40";
+﻿import { pointToProblem, findNextRegexMatch } from "../utils/problemPointer.js?v=41";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=41";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=41";
 
 const MASTER_10_CV = {
   level: "mid",
@@ -150,6 +151,40 @@ function cleanBullets(text, isBullets = true) {
   }).join("\n").trim();
 }
 
+function findFirstFieldMatch(cv, regex) {
+  const ordered = [
+    ["#resName", cv.name, ""],
+    ["#resHeadline", cv.headline, ""],
+    ["#resContact", cv.contact, ""],
+    ["#resSummary", cv.summary, "PROFESSIONAL SUMMARY"],
+    ["#resSkills", cv.skills, "CORE COMPETENCIES"],
+    ["#resExp", cv.experience, "WORK EXPERIENCE"],
+    ["#resProj", cv.projects, "KEY PROJECTS"],
+    ["#resEdu", cv.education, "EDUCATION"],
+    ["#resCerts", cv.certifications, "CERTIFICATIONS"],
+    ["#resRefs", cv.referees, "REFEREES"]
+  ];
+  for (const [sel, val, sec] of ordered) {
+    const str = String(val || "");
+    const m = str.match(regex);
+    if (m) return { sel, sec, matchText: m[0] };
+  }
+  return null;
+}
+
+function findUnquantifiedBullet(text) {
+  const lines = String(text || "").split("\n");
+  let offset = 0;
+  for (const ln of lines) {
+    const t = ln.trim();
+    if (/^[•\-*]/.test(t) && !/(\d+\s*%|\bkes\s*[\d,]+|\$\s*[\d,]+|\b\d+\+|\b\d+x\b|\b\d{2,}\b)/i.test(t)) {
+      return { start: offset, end: offset + ln.length };
+    }
+    offset += ln.length + 1;
+  }
+  return null;
+}
+
 function evaluateCv(cv) {
   const full = [cv.name, cv.headline, cv.contact, cv.summary, cv.skills, cv.experience, cv.projects, cv.education, cv.certifications, cv.referees].filter(Boolean).join("\n");
   const words = full.trim().split(/\s+/).filter(Boolean).length;
@@ -159,104 +194,155 @@ function evaluateCv(cv) {
 
   // 1. Length
   checks.push({
-    pillar: "Structure", name: `Length (${cv.level === "senior" ? "1–3" : "1–2"} Pages)`,
+    id: "cv_len", pillar: "Structure", name: `Length (${cv.level === "senior" ? "1–3" : "1–2"} Pages)`,
     pass: words >= 120 && estPages <= maxPages,
     status: words < 120 ? "warn" : estPages <= maxPages ? "ok" : "miss",
-    detail: `~${estPages} page(s) (${words} words)`
+    detail: `~${estPages} page(s) (${words} words)`,
+    selector: words < 120 ? "#resSummary" : "#resExp",
+    previewSec: words < 120 ? "PROFESSIONAL SUMMARY" : "WORK EXPERIENCE",
+    fixHint: words < 120 ? "Add more concrete achievements here so your CV fills at least 1 strong page." : "Trim older or redundant bullets here to stay within 1–2 crisp pages."
   });
 
   // 2. Clean Font & 10-12 pt
   const pt = parseFloat(cv.bodyPt) || 11;
   checks.push({
-    pillar: "Structure", name: "Clean Font & 10–12 pt",
+    id: "cv_font", pillar: "Structure", name: "Clean Font & 10–12 pt",
     pass: pt >= 10 && pt <= 12,
     status: pt >= 10 && pt <= 12 ? "ok" : "warn",
-    detail: `${cv.font} at ${pt} pt • Single-column ATS`
+    detail: `${cv.font} at ${pt} pt • Single-column ATS`,
+    selector: "#resPt",
+    fixHint: "Keep body size between 10 pt and 12 pt for clean ATS readability."
   });
 
   // 3. Opening Summary vs Generic Objective
   const sumW = (cv.summary || "").trim().split(/\s+/).filter(Boolean).length;
   const hasGenObj = GENERIC_OBJ_RX.test(cv.summary || "");
   checks.push({
-    pillar: "Sections", name: "3–4 Line Summary (No Objective)",
+    id: "cv_summary", pillar: "Sections", name: "3–4 Line Summary (No Objective)",
     pass: sumW >= 25 && sumW <= 90 && !hasGenObj,
     status: hasGenObj ? "miss" : sumW >= 25 && sumW <= 90 ? "ok" : "warn",
-    detail: hasGenObj ? "Replace generic 'Objective' with a results pitch" : `${sumW} words (ideal 30–75w)`
+    detail: hasGenObj ? "Replace generic 'Objective' with a results pitch" : `${sumW} words (ideal 30–75w)`,
+    selector: "#resSummary",
+    regex: hasGenObj ? GENERIC_OBJ_RX : null,
+    previewSec: "PROFESSIONAL SUMMARY",
+    fixHint: hasGenObj ? "Replace this generic objective phrase with your years of experience, top skills & biggest result." : "Aim for 3–4 punchy lines (30–75 words) summarizing your value."
   });
 
   // 4. Contact, Privacy Guard & Professional Email
+  const privHit = findFirstFieldMatch(cv, SENSITIVE_RX);
   const badPriv = [...new Set((full.match(SENSITIVE_RX) || []).map((s) => s.trim()))];
   const badEmail = UNPRO_EMAIL_RX.test(cv.contact || "");
   const hasMail = /@/.test(cv.contact || "");
   const hasPhone = /\d{7,}|\[phone/i.test(cv.contact || "");
   checks.push({
-    pillar: "Sections", name: "Privacy-Safe Contact & Email",
+    id: "cv_contact", pillar: "Sections", name: "Privacy-Safe Contact & Email",
     pass: badPriv.length === 0 && !badEmail && hasMail && hasPhone,
     status: badPriv.length || badEmail ? "miss" : hasMail && hasPhone ? "ok" : "warn",
     detail: badPriv.length ? `Remove sensitive info: ${badPriv.slice(0, 2).join(", ")}`
       : badEmail ? "Use a professional email (First.Last@email.com)"
-      : "Clean contact line & filename: " + buildCvPdfFilename(cv.name)
+      : "Clean contact line & filename: " + buildCvPdfFilename(cv.name),
+    selector: privHit ? privHit.sel : "#resContact",
+    regex: privHit ? SENSITIVE_RX : badEmail ? UNPRO_EMAIL_RX : null,
+    previewSec: privHit ? privHit.sec : "",
+    fixHint: badPriv.length ? "Delete this unnecessary personal detail (ID, DOB, marital status, tribe, or religion)."
+      : badEmail ? "Replace this informal email with a clean FirstName.LastName@email.com address."
+      : "Include City, Phone Number, Professional Email, and LinkedIn / Portfolio link."
   });
 
   // 5. Core Competencies (Hard + Soft Skills)
   const hasSoft = SOFT_SKILL_RX.test(cv.skills || "");
   const skillCount = (cv.skills || "").split(/[|,\n•]+/).map((s) => s.trim()).filter(Boolean).length;
   checks.push({
-    pillar: "Sections", name: "Core Competencies (Hard + Soft)",
+    id: "cv_skills", pillar: "Sections", name: "Core Competencies (Hard + Soft)",
     pass: skillCount >= 4 && hasSoft,
     status: skillCount >= 4 && hasSoft ? "ok" : "warn",
-    detail: `${skillCount} items • ${hasSoft ? "Includes professional/soft skills ✔" : "Add soft skills"}`
+    detail: `${skillCount} items • ${hasSoft ? "Includes professional/soft skills ✔" : "Add soft skills"}`,
+    selector: "#resSkills",
+    previewSec: "CORE COMPETENCIES",
+    fixHint: "List both Technical Skills and 2–3 Professional/Soft Skills (e.g., Communication, Leadership)."
   });
 
   // 6. Action Verbs vs Duties
+  const weakLineRx = /^[•\-*]\s*(responsible|duties|worked on|helped|assisted|tasked|was responsible)[^\n]*/im;
+  const expWeakHit = weakLineRx.test(cv.experience || "");
   const allBullets = [...(cv.experience || "").split("\n"), ...(cv.projects || "").split("\n")]
     .map((l) => l.trim()).filter((l) => /^[•\-*]/.test(l));
   const weakB = allBullets.filter((b) => /^[•\-*]\s*(responsible|duties|worked on|helped|assisted|tasked|was responsible)/i.test(b));
   const strongB = allBullets.filter((b) => STRONG_VERBS.test(b.replace(/^[•\-*]\s*/, "")));
   checks.push({
-    pillar: "Quality", name: "Achievements Over Duties",
+    id: "cv_verbs", pillar: "Quality", name: "Achievements Over Duties",
     pass: allBullets.length >= 2 && weakB.length === 0 && strongB.length >= Math.ceil(allBullets.length * 0.6),
     status: weakB.length ? "miss" : allBullets.length >= 2 ? "ok" : "warn",
-    detail: weakB.length ? `${weakB.length} duty starter(s) ("Responsible for...") — click Auto-Fix` : `${strongB.length}/${allBullets.length} bullets start with strong verbs`
+    detail: weakB.length ? `${weakB.length} duty starter(s) ("Responsible for...") — click to locate` : `${strongB.length}/${allBullets.length} bullets start with strong verbs`,
+    selector: expWeakHit || !cv.projects.trim() ? "#resExp" : "#resProj",
+    regex: weakB.length ? weakLineRx : null,
+    previewSec: expWeakHit || !cv.projects.trim() ? "WORK EXPERIENCE" : "KEY PROJECTS",
+    fixHint: "Start this bullet with a strong action verb (Managed, Increased, Built, Streamlined) instead of listing a duty."
   });
 
   // 7. Quantified Results
   const quantB = allBullets.filter((b) => /(\d+\s*%|\bkes\s*[\d,]+|\$\s*[\d,]+|\b\d+\+|\b\d+x\b|\[x%\]|\[number\])/i.test(b));
+  const unquant = findUnquantifiedBullet(cv.experience || "") || findUnquantifiedBullet(cv.projects || "");
+  const unquantInExp = Boolean(findUnquantifiedBullet(cv.experience || ""));
   checks.push({
-    pillar: "Quality", name: "Quantified Results",
+    id: "cv_quant", pillar: "Quality", name: "Quantified Results",
     pass: allBullets.length > 0 && quantB.length >= Math.max(2, Math.ceil(allBullets.length * 0.45)),
     status: quantB.length >= 2 ? "ok" : "warn",
-    detail: `${quantB.length}/${allBullets.length} bullets contain numbers/metrics`
+    detail: `${quantB.length}/${allBullets.length} bullets contain numbers/metrics`,
+    selector: unquantInExp || !cv.projects.trim() ? "#resExp" : "#resProj",
+    matchStart: unquant?.start ?? -1,
+    matchEnd: unquant?.end ?? -1,
+    previewSec: unquantInExp || !cv.projects.trim() ? "WORK EXPERIENCE" : "KEY PROJECTS",
+    fixHint: "Add a measurable metric (%, KES amount, time saved, or count) to this bullet point."
   });
 
   // 8. Education, Certifications & Referees
   const hasEdu = (cv.education || "").trim().length > 10;
   const hasCert = (cv.certifications || "").trim().length > 8;
   const hasRef = (cv.referees || "").trim().length > 8;
+  const missingSecSel = !hasEdu ? "#resEdu" : !hasCert ? "#resCerts" : "#resRefs";
+  const missingSecName = !hasEdu ? "EDUCATION" : !hasCert ? "CERTIFICATIONS" : "REFEREES";
   checks.push({
-    pillar: "Sections", name: "Education, Certs & Referees",
+    id: "cv_eduref", pillar: "Sections", name: "Education, Certs & Referees",
     pass: hasEdu && hasCert && hasRef,
     status: hasEdu && hasCert && hasRef ? "ok" : "warn",
-    detail: `${hasEdu ? "Edu ✔" : "Add Edu"} • ${hasCert ? "Certs ✔" : "Add Certs"} • ${hasRef ? "Referees ✔" : "Add Referees"}`
+    detail: `${hasEdu ? "Edu ✔" : "Add Edu"} • ${hasCert ? "Certs ✔" : "Add Certs"} • ${hasRef ? "Referees ✔" : "Add Referees"}`,
+    selector: missingSecSel,
+    previewSec: missingSecName,
+    fixHint: !hasEdu ? "Add your degree, diploma, school name, and graduation year here."
+      : !hasCert ? "Add relevant certifications here (or leave blank if you have none — the PDF will hide it cleanly)."
+      : "Add 'Available upon request.' or 2–3 professional referees here."
   });
 
   // 9. Error-Free Proofread
+  const combinedTypoRx = new RegExp(TYPO_FIXES.map(([rx]) => `(?:${rx.source})`).join("|"), "i");
+  const typoHit = findFirstFieldMatch(cv, combinedTypoRx);
   let typos = 0;
   TYPO_FIXES.forEach(([rx]) => { const m = full.match(rx); if (m) typos += m.length; });
   checks.push({
-    pillar: "Quality", name: "Error-Free Proofread",
+    id: "cv_typos", pillar: "Quality", name: "Error-Free Proofread",
     pass: typos === 0,
     status: typos === 0 ? "ok" : "miss",
-    detail: typos === 0 ? "Zero spelling or spacing errors" : `${typos} typo / spacing issue(s) found`
+    detail: typos === 0 ? "Zero spelling or spacing errors" : `${typos} typo / spacing issue(s) found — click to locate`,
+    selector: typoHit ? typoHit.sel : "#resExp",
+    regex: combinedTypoRx,
+    previewSec: typoHit ? typoHit.sec : "",
+    fixHint: "Fix this highlighted typo, repeated word, or double space (or click '✨ 1-Click Auto-Fix CV')."
   });
 
   // 10. Fill-In Placeholders Guard
+  const bracketRx = /\[[^\]\n]{2,70}\]/;
+  const bracketHit = findFirstFieldMatch(cv, bracketRx);
   const brackets = full.match(/\[[^\]\n]{2,70}\]/g) || [];
   if (brackets.length) {
     checks.push({
-      pillar: "Ready", name: "Replace [Brackets]",
+      id: "cv_brackets", pillar: "Ready", name: "Replace [Brackets]",
       pass: false, status: "miss",
-      detail: `${brackets.length} blank(s) remaining (e.g. ${brackets[0]})`
+      detail: `${brackets.length} blank(s) remaining (e.g. ${brackets[0]}) — click to jump`,
+      selector: bracketHit ? bracketHit.sel : "#resName",
+      regex: bracketRx,
+      previewSec: bracketHit ? bracketHit.sec : "",
+      fixHint: `Type over this highlighted placeholder (${brackets[0]}) with your real details.`
     });
   }
 
@@ -266,7 +352,7 @@ function evaluateCv(cv) {
 
 export function renderResumeLinkedin(root) {
   let activeSub = safeLoad("resumeSubTab", "builder");
-  let hydrated = false, saveTimer = null, scanTimer = null;
+  let hydrated = false, saveTimer = null, scanTimer = null, latestCvChecks = [], cvNextProbIdx = 0;
 
   // Load saved state, merging new fields (certifications & referees) cleanly
   const savedLocal = safeLoad("resumeData_v40", null);
@@ -314,6 +400,7 @@ export function renderResumeLinkedin(root) {
           </select>
         </div>
         <div class="row" style="margin-top:8px;">
+          <button id="cvNextProbBtn" class="btn-sm" style="background:#ef4444;color:#ffffff;">👉 Point to Next Problem</button>
           <button id="cvAutoFixBtn" class="btn-sm">✨ 1-Click Auto-Fix CV</button>
           <button id="cvScan10sBtn" class="btn-outline btn-sm">⏱ 10-Sec Scan Check</button>
           <button id="openGuideJumpBtn" class="btn-outline btn-sm">📊 Good vs. Bad CV Guide</button>
@@ -627,11 +714,63 @@ export function renderResumeLinkedin(root) {
     pill.textContent = `${ev.score}/100 (${ev.passed}/${ev.total})`;
     root.querySelector("#cvCoachSummary").innerHTML =
       `Est. Length: <strong>~${ev.estPages} page(s)</strong> (${ev.words} words) • Target PDF: <strong>${esc(buildCvPdfFilename(state.name))}</strong> • Passed <strong>${ev.passed}/${ev.total}</strong> rules`;
-    root.querySelector("#cvChecksGrid").innerHTML = ev.checks.map((c) => {
+    latestCvChecks = ev.checks;
+    const issues = ev.checks.filter((c) => !c.pass);
+    const nBtn = root.querySelector("#cvNextProbBtn");
+    if (nBtn) {
+      nBtn.textContent = issues.length ? `👉 Point to Problem (${issues.length} left)` : "✅ 10/10 Clean!";
+      nBtn.style.background = issues.length ? "#ef4444" : "#16a34a";
+    }
+    const grid = root.querySelector("#cvChecksGrid");
+    grid.innerHTML = ev.checks.map((c, i) => {
       const ico = c.status === "ok" ? "✅" : c.status === "warn" ? "⚠️" : "❌";
-      return `<div class="cv-check-row"><div><strong>${ico} ${c.name}</strong><div class="cv-check-note">${esc(c.detail)}</div></div><span class="pill pill-${c.status}">${c.pillar}</span></div>`;
+      const tag = c.pass ? "" : `<span class="locate-tag ${c.status === "warn" ? "locate-tag-warn" : ""}">👉 Locate</span>`;
+      return `<div class="cv-check-row clickable-issue" data-cidx="${i}" title="Click to point directly at this problem in your CV"><div><strong>${ico} ${c.name}${tag}</strong><div class="cv-check-note">${esc(c.detail)}</div></div><span class="pill pill-${c.status}">${c.pillar}</span></div>`;
     }).join("");
+    grid.querySelectorAll("[data-cidx]").forEach((row) => {
+      row.addEventListener("click", () => {
+        const chk = latestCvChecks[Number(row.dataset.cidx)];
+        if (chk) locateCvProblem(chk);
+      });
+    });
   }
+
+  function locateCvProblem(chk) {
+    if (!chk || !chk.selector) return;
+    switchSub("builder");
+    const field = root.querySelector(chk.selector);
+    if (!field) return;
+    let start = typeof chk.matchStart === "number" ? chk.matchStart : -1;
+    let end = typeof chk.matchEnd === "number" ? chk.matchEnd : -1;
+    let msg = chk.fixHint || chk.detail;
+
+    if (chk.regex && field.value) {
+      const hit = findNextRegexMatch(field.value, chk.regex, `cv_${chk.id}`);
+      if (hit) {
+        start = hit.start;
+        end = hit.end;
+        msg = `${chk.fixHint} (${hit.index}/${hit.total}: "${hit.text.trim().slice(0, 30)}")`;
+      }
+    }
+
+    pointToProblem(root, {
+      selector: chk.selector,
+      start,
+      end,
+      message: msg,
+      severity: chk.status === "warn" ? "warn" : "miss",
+      previewHeading: chk.previewSec || "",
+      previewContainerSelector: "#resumePaper"
+    });
+  }
+
+  root.querySelector("#cvNextProbBtn")?.addEventListener("click", () => {
+    const issues = latestCvChecks.filter((c) => !c.pass);
+    if (!issues.length) { showToast("Your CV passes every single 10/10 check!"); return; }
+    const target = issues[cvNextProbIdx % issues.length];
+    cvNextProbIdx++;
+    locateCvProblem(target);
+  });
 
   // Bind all editor inputs
   ["cvLevelSel", "resFont", "resPt", "resName", "resHeadline", "resContact", "resSummary", "resSkills", "resExp", "resProj", "resEdu", "resCerts", "resRefs"].forEach((id) => {
@@ -907,3 +1046,4 @@ export function renderResumeLinkedin(root) {
     switchSub(activeSub);
   })();
 }
+

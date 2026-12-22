@@ -1,5 +1,5 @@
-﻿import { MPESA_THEMES, drawMpesaCardLayer, normalizeKePhone } from "./mpesaCardWidget.js?v=40";
-import { showToast, sanitizeFilename } from "./safe.js?v=40";
+﻿import { MPESA_THEMES, drawMpesaCardLayer, normalizeKePhone } from "./mpesaCardWidget.js?v=41";
+import { showToast, sanitizeFilename } from "./safe.js?v=41";
 
 export function mountMarketingMpesaQr(workspace) {
   if (!workspace || workspace.querySelector("#mktMpesaQrCard")) return;
@@ -107,4 +107,5 @@ export function mountMarketingMpesaQr(workspace) {
 
   draw();
 }
+
 
