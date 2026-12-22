@@ -2,7 +2,10 @@
   { id: "poster45", label: "Poster / IG Feed (4:5 • 1080×1350)", w: 1080, h: 1350 },
   { id: "story916", label: "WhatsApp Status / IG Story (9:16 • 1080×1920)", w: 1080, h: 1920 },
   { id: "square11", label: "Square Promo (1:1 • 1080×1080)", w: 1080, h: 1080 },
-  { id: "a4print", label: "A4 Print Ready (300 DPI • 2480×3508)", w: 2480, h: 3508 },
+  { id: "a4print", label: "A4 Print Poster / Sticker (2480×3508)", w: 2480, h: 3508 },
+  { id: "a5print", label: "A5 Counter Stand Sticker (1748×2480)", w: 1748, h: 2480 },
+  { id: "a6print", label: "A6 Mini Till Sticker (1240×1748)", w: 1240, h: 1748 },
+  { id: "a3print", label: "A3 Large Wall Poster (2800×3960)", w: 2800, h: 3960 },
   { id: "banner169", label: "YouTube / Web Banner (16:9 • 1920×1080)", w: 1920, h: 1080 },
   { id: "liCover", label: "LinkedIn Banner (1584×396)", w: 1584, h: 396 },
   { id: "bizCard", label: "Business Card (3.5×2 in • 1050×600)", w: 1050, h: 600 }
@@ -243,3 +246,4 @@ export function exportPrintReadyPdfWithMarks({ pages, docName, renderPageToCanva
 
   pdf.save(`${docName}-print-300dpi-cropmarks.pdf`);
 }
+

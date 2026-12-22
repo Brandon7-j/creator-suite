@@ -1,16 +1,17 @@
-﻿import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=33";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=33";
-import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=33";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=33";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=33";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=33";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=33";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=33";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=33";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=33";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=33";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=33";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=33";
+﻿import { MPESA_THEMES, MPESA_TYPES, drawMpesaCardLayer } from "../utils/mpesaCardWidget.js?v=35";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=35";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=35";
+import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=35";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=35";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=35";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=35";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=35";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=35";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=35";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=35";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=35";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=35";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=35";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -58,7 +59,7 @@ export function renderDesign(root) {
   let docW = 1080, docH = 1350, docBg = "#FFFFFF", docBgStyle = "subtle_paper", docName = "lipa-na-mpesa";
   let layers = [];
   let selectedId = null;
-  let showGuides = true, showBleed = false, snapGrid = true, grainOverlay = false;
+  let showGuides = true, showBleed = false, snapGrid = true, grainOverlay = false, freeSqueeze = true, sideLayoutIdx = 0;
   let copiedStyle = null, savedVersions = safeLoad("designVersions", []);
   let paletteIdx = 0;
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
@@ -98,7 +99,7 @@ export function renderDesign(root) {
         </div>
         <div class="row">
           <select id="localBizSel" style="width:auto;padding:5px 8px;font-size:0.76rem;font-weight:700;">
-            <option value="">🇰🇪 All Matatu, Sacco & Local Business Templates (22)...</option>
+            <option value="">🇰🇪 All Matatu, Sacco & Local Business Templates (23)...</option>
             ${LOCAL_BUSINESS_PRESETS.map((p) => `<option value="${p.query}">${p.label}</option>`).join("")}
           </select>
           <span style="font-size:0.75rem;color:var(--muted);">Quick:</span>
@@ -165,7 +166,7 @@ export function renderDesign(root) {
               <button id="addRectBtn" class="btn-outline btn-sm">+ Box</button>
               <button id="addCircBtn" class="btn-outline btn-sm">+ Circle</button>
               <button id="addArrowBtn" class="btn-outline btn-sm">+ Arrow</button>
-              <button id="addChartBtn" class="btn-outline btn-sm">+ Chart</button>
+              <button id="addChartBtn" class="btn-outline btn-sm">+ Chart</button><button id="addMpesaCardBtn" class="btn-sm" style="background:#00A651;color:#ffffff;" title="Insert a free-resizable Lipa na M-Pesa card that squeezes into any space">💚 + M-Pesa Card</button>
               <label style="margin:0;display:inline-block;">
                 <span class="btn-sm" style="background:var(--success);color:#052e16;padding:6px 10px;border-radius:8px;cursor:pointer;display:inline-block;font-weight:800;">+ Upload</span>
                 <input type="file" id="uploadPhotoIn" accept="image/*" style="display:none;" />
@@ -364,6 +365,28 @@ export function renderDesign(root) {
                 <label>Data (Label:Value)</label><input id="chData" value="Q1:40,Q2:68,Q3:95,Q4:130" />
               </div>
 
+              <div id="mpesaProps" style="display:none;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
+                <label style="margin-top:0;color:#4ade80;">💚 Resizable Lipa na M-Pesa Card (Drag Any Edge to Squeeze!)</label>
+                <div class="row" style="margin-top:4px;">
+                  <div style="flex:1;"><label>M-Pesa Type</label><select id="mpTypeSel"><option value="till">Buy Goods (Till)</option><option value="paybill">Paybill + Account</option><option value="pochi">Pochi la Biashara</option><option value="agent">M-Pesa Agent</option></select></div>
+                  <div style="flex:1;"><label>Bank / Color Theme</label><select id="mpThemeSel">${Object.entries(MPESA_THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("")}</select></div>
+                </div>
+                <div class="row">
+                  <div style="flex:1;"><label>Main Number</label><input id="mpNumIn" placeholder="123 456" /></div>
+                  <div style="flex:1;"><label>Account / Store No.</label><input id="mpAccIn" placeholder="Account / Store" /></div>
+                </div>
+                <div class="row">
+                  <div style="flex:1;"><label>Business / Merchant Name</label><input id="mpMerchIn" placeholder="OCHIENG'S SHOP" /></div>
+                  <label style="display:flex;align-items:center;gap:5px;margin:16px 0 0;cursor:pointer;"><input type="checkbox" id="mpQrChk" checked style="width:auto;" /> QR</label>
+                </div>
+                <label>Footer Line</label><input id="mpFootIn" placeholder="FAST • CASHLESS • INSTANT" />
+                <div class="row" style="margin-top:8px;">
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="right">◨ Right of Photo</button>
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="left">◧ Left of Photo</button>
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="bottom">⬓ Bottom Strip</button>
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="corner">◰ Corner Sticker</button>
+                </div>
+              </div>
               <div id="photoProps" style="display:none;">
                 <div class="row">
                   <button id="autoEnhBtn" class="btn-sm">✨ Auto-Enhance</button>
@@ -378,7 +401,7 @@ export function renderDesign(root) {
                   <div style="flex:1;"><label>Soft Edge</label><input type="range" id="imgFeather" min="0" max="45" value="0" /></div>
                 </div>
                 <div class="row">
-                  <div style="flex:1;"><label>Frame</label><select id="imgFrame"><option value="rect">Rect</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></div><div style="flex:1;"><label>Blend</label><select id="imgBlend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="soft-light">Soft Light</option></select></div>
+                  <div style="flex:1;"><label>Frame</label><select id="imgFrame"><option value="rect">Rect</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></div><div style="flex:1;"><label>Fit</label><select id="imgFitMode"><option value="cover">Auto-Cover (No Stretch)</option><option value="stretch">Free Squeeze (Stretch)</option><option value="contain">Fit Inside</option></select></div><div style="flex:1;"><label>Blend</label><select id="imgBlend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="soft-light">Soft Light</option></select></div>
                   <div style="flex:1;"><label>Filter</label><select id="imgDuo"><option value="none">Original</option><option value="pop">Pop</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="noir">Noir</option><option value="duotoneBlue">Duotone Blue</option><option value="duotoneGold">Duotone Gold</option></select></div>
                 </div>
                 <div class="row">
@@ -450,7 +473,7 @@ export function renderDesign(root) {
             <button class="canva-dot tb-swatch" data-c="#F59E0B" style="background:#F59E0B;" title="Gold"></button>
             <button class="canva-dot tb-swatch" data-c="#FFFFFF" style="background:#FFFFFF;" title="White"></button>
             <span class="canva-sep"></span>
-            <button id="tbCropBtn" class="btn-outline" title="Cycle Crop / Zoom Fit">⌌ Crop</button>
+            <button id="tbFreeSqueezeBtn" class="btn-sm" title="Allow free squeezing in any direction (width & height independently)">🔓 Squeeze: ON</button><button id="fitBesidePhotoBtn" class="btn-outline" title="Auto-fit selected M-Pesa card or element neatly beside your photo">◫ Fit Beside Photo</button><button id="tbCropBtn" class="btn-outline" title="Cycle Crop / Zoom Fit">⌌ Crop</button>
             <button id="tbFlipHBtn" class="btn-outline" title="Flip Horizontal">⇄ Flip H</button>
             <button id="tbFlipVBtn" class="btn-outline" title="Flip Vertical">⇅ Flip V</button>
             <span title="Transparency" style="display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--muted);">
@@ -675,7 +698,7 @@ export function renderDesign(root) {
       src: raw.src || "", origSrc: raw.origSrc || raw.src || "",
       frame: raw.frame || "rect", duo: raw.duo || "none",
       bri: raw.bri ?? 100, shadows: Number(raw.shadows) || 0, feather: Number(raw.feather) || 0, con: raw.con ?? 100, sat: raw.sat ?? 100, warm: raw.warm ?? 0, tint: raw.tint ?? 0, vig: raw.vig ?? 0, blur: raw.blur ?? 0,
-      chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130",
+      chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130", fitMode: raw.fitMode || "cover", mpesaType: raw.mpesaType || "till", mpesaTheme: raw.mpesaTheme || "safaricom", mpesaTitle: raw.mpesaTitle || "", mpesaNumber: raw.mpesaNumber || "123 456", mpesaAccount: raw.mpesaAccount || "YOUR SHOP", mpesaMerchant: raw.mpesaMerchant || "OCHIENG'S SHOP", mpesaFooter: raw.mpesaFooter || "FAST • CASHLESS • INSTANT", mpesaShowQr: raw.mpesaShowQr !== false,
       points: Array.isArray(raw.points) ? raw.points : [], brush: raw.brush || "pen", iconifyName: raw.iconifyName || "", iconColor: raw.iconColor || "", _enText: raw._enText ?? null
     };
   }
@@ -740,7 +763,17 @@ export function renderDesign(root) {
     return { x: el.x, y: el.y, w: el.w, h: el.h };
   }
   function getHandles(b) {
-    return { resize: { x: b.x + b.w, y: b.y + b.h }, thicken: { x: b.x + b.w, y: b.y + b.h / 2 }, rotate: { x: b.x + b.w / 2, y: b.y - 36 } };
+    return {
+      nw: { x: b.x, y: b.y },
+      n:  { x: b.x + b.w / 2, y: b.y },
+      ne: { x: b.x + b.w, y: b.y },
+      w:  { x: b.x, y: b.y + b.h / 2 },
+      thicken: { x: b.x + b.w, y: b.y + b.h / 2 },
+      sw: { x: b.x, y: b.y + b.h },
+      s:  { x: b.x + b.w / 2, y: b.y + b.h },
+      resize: { x: b.x + b.w, y: b.y + b.h },
+      rotate: { x: b.x + b.w / 2, y: b.y - 36 }
+    };
   }
   function drawCurvedText(c, el, txt) {
     c.save(); c.font = getFontString(el); c.fillStyle = el.color; c.textAlign = "center";
@@ -811,6 +844,8 @@ export function renderDesign(root) {
           ctx.lineTo(el.x, midY + el.h * 0.22); ctx.closePath(); ctx.fill();
         } else { ctx.roundRect(el.x, el.y, el.w, el.h, el.radius || 0); ctx.fill(); }
         if (el.strokeWidth > 0) { ctx.strokeStyle = el.strokeColor || "#ffffff"; ctx.lineWidth = el.strokeWidth; ctx.stroke(); }
+      } else if (el.type === "mpesa_card") {
+        drawMpesaCardLayer(ctx, el, () => renderStudio(false));
       } else if (el.type === "chart") {
         drawChartLayer(ctx, el);
       } else if (el.type === "draw" && el.points.length > 1) {
@@ -830,8 +865,21 @@ export function renderDesign(root) {
           const warmF = el.warm > 0 ? `sepia(${el.warm / 100})` : "", tintF = el.tint ? `hue-rotate(${el.tint}deg)` : "";
           const shBri = (el.bri || 100) + Math.round((el.shadows || 0) * 0.45); const shCon = Math.max(60, (el.con || 100) - Math.round((el.shadows || 0) * 0.2)); ctx.filter = `brightness(${shBri}%) contrast(${shCon}%) saturate(${el.sat}%) blur(${el.blur}px) ${warmF} ${tintF} ${DUOTONE_FILTERS[el.duo] || ""}`.trim();
           const z = el.cropZoom || 1;
-          const dw = el.w * z, dh = el.h * z;
-          ctx.drawImage(img, el.x - (dw - el.w) / 2, el.y - (dh - el.h) / 2, dw, dh);
+          const mode = el.fitMode || "cover";
+          if (mode === "stretch" || !img.naturalWidth || !img.naturalHeight) {
+            const dw = el.w * z, dh = el.h * z;
+            ctx.drawImage(img, el.x - (dw - el.w) / 2, el.y - (dh - el.h) / 2, dw, dh);
+          } else {
+            const imgR = img.naturalWidth / img.naturalHeight;
+            const boxR = el.w / Math.max(1, el.h);
+            let dw, dh;
+            if ((mode === "cover" && imgR > boxR) || (mode === "contain" && imgR < boxR)) {
+              dh = el.h * z; dw = dh * imgR;
+            } else {
+              dw = el.w * z; dh = dw / imgR;
+            }
+            ctx.drawImage(img, el.x + (el.w - dw) / 2, el.y + (el.h - dh) / 2, dw, dh);
+          }
           ctx.filter = "none";
           if (el.feather > 0) {
             ctx.save();
@@ -947,11 +995,24 @@ export function renderDesign(root) {
           ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x + b.w / 2, b.y - 4); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
           ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(h.rotate.x, h.rotate.y, 12, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#0b1120"; ctx.lineWidth = 3;
-          ctx.fillRect(h.resize.x - 12, h.resize.y - 12, 24, 24); ctx.strokeRect(h.resize.x - 12, h.resize.y - 12, 24, 24);
-          ctx.fillStyle = "#f59e0b"; ctx.beginPath();
-          ctx.moveTo(h.thicken.x, h.thicken.y - 14); ctx.lineTo(h.thicken.x + 14, h.thicken.y);
-          ctx.lineTo(h.thicken.x, h.thicken.y + 14); ctx.lineTo(h.thicken.x - 14, h.thicken.y);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // 4 Corner resize/squeeze handles
+          [h.nw, h.ne, h.sw, h.resize].forEach((pt) => {
+            ctx.fillRect(pt.x - 11, pt.y - 11, 22, 22);
+            ctx.strokeRect(pt.x - 11, pt.y - 11, 22, 22);
+          });
+          if (sel.type === "text") {
+            ctx.fillStyle = "#f59e0b"; ctx.beginPath();
+            ctx.moveTo(h.thicken.x, h.thicken.y - 14); ctx.lineTo(h.thicken.x + 14, h.thicken.y);
+            ctx.lineTo(h.thicken.x, h.thicken.y + 14); ctx.lineTo(h.thicken.x - 14, h.thicken.y);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+          } else {
+            // 4 Side edge free-squeeze pills (Top, Bottom, Left, Right)
+            ctx.fillStyle = "#f59e0b";
+            ctx.beginPath(); ctx.roundRect(h.n.x - 20, h.n.y - 7, 40, 14, 7); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(h.s.x - 20, h.s.y - 7, 40, 14, 7); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(h.w.x - 7, h.w.y - 20, 14, 40, 7); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.roundRect(h.thicken.x - 7, h.thicken.y - 20, 14, 40, 7); ctx.fill(); ctx.stroke();
+          }
         }
         if (dragBadgeText) {
           ctx.font = "800 22px system-ui"; const tw = ctx.measureText(dragBadgeText).width + 24;
@@ -987,7 +1048,7 @@ export function renderDesign(root) {
     root.querySelector("#textProps").style.display = sel.type === "text" ? "block" : "none";
     root.querySelector("#shapeProps").style.display = sel.type === "shape" ? "block" : "none";
     root.querySelector("#photoProps").style.display = sel.type === "image" ? "block" : "none";
-    root.querySelector("#chartProps").style.display = sel.type === "chart" ? "block" : "none";
+    root.querySelector("#chartProps").style.display = sel.type === "chart" ? "block" : "none"; if (root.querySelector("#mpesaProps")) root.querySelector("#mpesaProps").style.display = sel.type === "mpesa_card" ? "block" : "none";
 
     if (sel.type === "text") {
       root.querySelector("#elText").value = sel.text;
@@ -1008,7 +1069,16 @@ export function renderDesign(root) {
     } else if (sel.type === "chart") {
       root.querySelector("#chType").value = sel.chartType; root.querySelector("#chData").value = sel.chartData;
       root.querySelector("#chColor").value = isHex(sel.fill) ? sel.fill : "#38bdf8";
+    } else if (sel.type === "mpesa_card") {
+      if (root.querySelector("#mpTypeSel")) root.querySelector("#mpTypeSel").value = sel.mpesaType || "till";
+      if (root.querySelector("#mpThemeSel")) root.querySelector("#mpThemeSel").value = sel.mpesaTheme || "safaricom";
+      if (root.querySelector("#mpNumIn")) root.querySelector("#mpNumIn").value = sel.mpesaNumber || "";
+      if (root.querySelector("#mpAccIn")) root.querySelector("#mpAccIn").value = sel.mpesaAccount || "";
+      if (root.querySelector("#mpMerchIn")) root.querySelector("#mpMerchIn").value = sel.mpesaMerchant || "";
+      if (root.querySelector("#mpFootIn")) root.querySelector("#mpFootIn").value = sel.mpesaFooter || "";
+      if (root.querySelector("#mpQrChk")) root.querySelector("#mpQrChk").checked = sel.mpesaShowQr !== false;
     } else if (sel.type === "image") {
+      if (root.querySelector("#imgFitMode")) root.querySelector("#imgFitMode").value = sel.fitMode || "cover";
       root.querySelector("#imgFrame").value = sel.frame; if (root.querySelector("#imgBlend")) root.querySelector("#imgBlend").value = sel.blendMode || "source-over"; root.querySelector("#imgDuo").value = sel.duo;
       root.querySelector("#imgBri").value = sel.bri; root.querySelector("#imgCon").value = sel.con;
       root.querySelector("#imgSat").value = sel.sat; root.querySelector("#imgWarm").value = sel.warm || 0;
@@ -1023,7 +1093,7 @@ export function renderDesign(root) {
       const row = document.createElement("div"); row.className = "list-item";
       if (el.id === selectedId) row.style.borderColor = "var(--accent)";
       const name = document.createElement("span"); name.style.cssText = "cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.79rem;";
-      const ico = el.type === "image" ? "🖼" : el.type === "shape" ? "◼" : el.type === "chart" ? "📊" : el.type === "draw" ? "✏" : "T";
+      const ico = el.type === "mpesa_card" ? "💚" : el.type === "image" ? "🖼" : el.type === "shape" ? "◼" : el.type === "chart" ? "📊" : el.type === "draw" ? "✏" : "T";
       name.textContent = `${el.groupId ? "🔗 " : ""}${ico} ${el.name}`;
       name.addEventListener("click", () => { selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
       const btns = document.createElement("div"); btns.style.cssText = "display:flex;gap:3px;";
@@ -1218,9 +1288,17 @@ export function renderDesign(root) {
     const curSel = layers.find((l) => l.id === selectedId);
     if (curSel && !curSel.hidden && !curSel.locked) {
       const h = getHandles(getLayerBounds(curSel));
-      if (near(pt, h.resize, 26)) { pushHistory(); dragAction = "resize"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
-      if (near(pt, h.thicken, 26)) { pushHistory(); dragAction = "thicken"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
       if (near(pt, h.rotate, 26)) { pushHistory(); dragAction = "rotate"; startPt = pt; startState = { ...curSel, b: getLayerBounds(curSel) }; canvas.setPointerCapture(e.pointerId); return; }
+      if (near(pt, h.resize, 26)) { pushHistory(); dragAction = "resize_se"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      if (near(pt, h.nw, 26)) { pushHistory(); dragAction = "resize_nw"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      if (near(pt, h.ne, 26)) { pushHistory(); dragAction = "resize_ne"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      if (near(pt, h.sw, 26)) { pushHistory(); dragAction = "resize_sw"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      if (near(pt, h.thicken, 26)) { pushHistory(); dragAction = curSel.type === "text" ? "thicken" : "squeeze_e"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      if (curSel.type !== "text") {
+        if (near(pt, h.w, 26)) { pushHistory(); dragAction = "squeeze_w"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+        if (near(pt, h.n, 26)) { pushHistory(); dragAction = "squeeze_n"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+        if (near(pt, h.s, 26)) { pushHistory(); dragAction = "squeeze_s"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      }
     }
 
     const hits = [];
@@ -1246,9 +1324,11 @@ export function renderDesign(root) {
       const sel = layers.find((l) => l.id === selectedId);
       if (sel && !sel.locked && !sel.hidden) {
         const h = getHandles(getLayerBounds(sel));
-        if (near(pt, h.resize, 26)) { canvas.style.cursor = "nwse-resize"; return; }
-        if (near(pt, h.thicken, 26)) { canvas.style.cursor = "ew-resize"; return; }
         if (near(pt, h.rotate, 26)) { canvas.style.cursor = "grab"; return; }
+        if (near(pt, h.resize, 26) || near(pt, h.nw, 26)) { canvas.style.cursor = "nwse-resize"; return; }
+        if (near(pt, h.ne, 26) || near(pt, h.sw, 26)) { canvas.style.cursor = "nesw-resize"; return; }
+        if (near(pt, h.thicken, 26) || (sel.type !== "text" && near(pt, h.w, 26))) { canvas.style.cursor = "ew-resize"; return; }
+        if (sel.type !== "text" && (near(pt, h.n, 26) || near(pt, h.s, 26))) { canvas.style.cursor = "ns-resize"; return; }
       }
       canvas.style.cursor = "move"; return;
     }
@@ -1274,9 +1354,52 @@ export function renderDesign(root) {
         sel.x = nx; sel.y = ny;
       }
       dragBadgeText = `X:${Math.round(nx)} Y:${Math.round(ny)}${magneticLines.length ? " 🧲" : ""}`;
-    } else if (dragAction === "resize") {
-      if (sel.type === "text") { sel.fontSize = Math.max(16, Math.min(280, Math.round(startState.fontSize + (dx + dy) * 0.25))); dragBadgeText = `Size: ${sel.fontSize}px`; }
-      else { const nw = Math.max(30, Math.round(startState.w + dx)), ratio = startState.h / Math.max(1, startState.w); sel.w = nw; sel.h = sel.type === "image" ? Math.round(nw * ratio) : Math.max(20, Math.round(startState.h + dy)); dragBadgeText = `${sel.w}×${sel.h}`; }
+    } else if (dragAction && dragAction.startsWith("resize_")) {
+      if (sel.type === "text") {
+        const sign = (dragAction === "resize_nw" || dragAction === "resize_sw") ? -1 : 1;
+        sel.fontSize = Math.max(16, Math.min(280, Math.round(startState.fontSize + (dx * sign + dy) * 0.25)));
+        dragBadgeText = `Size: ${sel.fontSize}px`;
+      } else {
+        const lockRatio = !freeSqueeze && !e.shiftKey && sel.type === "image";
+        const ratio = startState.h / Math.max(1, startState.w);
+        const minW = sel.type === "mpesa_card" ? 120 : 30;
+        const minH = sel.type === "mpesa_card" ? 90 : 24;
+        let nx = startState.x, ny = startState.y, nw = startState.w, nh = startState.h;
+        if (dragAction === "resize_se") {
+          nw = Math.max(minW, Math.round(startState.w + dx));
+          nh = lockRatio ? Math.round(nw * ratio) : Math.max(minH, Math.round(startState.h + dy));
+        } else if (dragAction === "resize_nw") {
+          nw = Math.max(minW, Math.round(startState.w - dx));
+          nh = lockRatio ? Math.round(nw * ratio) : Math.max(minH, Math.round(startState.h - dy));
+          nx = startState.x + (startState.w - nw);
+          ny = startState.y + (startState.h - nh);
+        } else if (dragAction === "resize_ne") {
+          nw = Math.max(minW, Math.round(startState.w + dx));
+          nh = lockRatio ? Math.round(nw * ratio) : Math.max(minH, Math.round(startState.h - dy));
+          ny = startState.y + (startState.h - nh);
+        } else if (dragAction === "resize_sw") {
+          nw = Math.max(minW, Math.round(startState.w - dx));
+          nh = lockRatio ? Math.round(nw * ratio) : Math.max(minH, Math.round(startState.h + dy));
+          nx = startState.x + (startState.w - nw);
+        }
+        sel.x = nx; sel.y = ny; sel.w = nw; sel.h = nh;
+        dragBadgeText = `${sel.w}×${sel.h}`;
+      }
+    } else if (dragAction && dragAction.startsWith("squeeze_")) {
+      const minW = sel.type === "mpesa_card" ? 120 : 24;
+      const minH = sel.type === "mpesa_card" ? 90 : 20;
+      if (dragAction === "squeeze_e") {
+        sel.w = Math.max(minW, Math.round(startState.w + dx));
+      } else if (dragAction === "squeeze_w") {
+        const nw = Math.max(minW, Math.round(startState.w - dx));
+        sel.x = startState.x + (startState.w - nw); sel.w = nw;
+      } else if (dragAction === "squeeze_s") {
+        sel.h = Math.max(minH, Math.round(startState.h + dy));
+      } else if (dragAction === "squeeze_n") {
+        const nh = Math.max(minH, Math.round(startState.h - dy));
+        sel.y = startState.y + (startState.h - nh); sel.h = nh;
+      }
+      dragBadgeText = `Squeeze ${sel.w}×${sel.h}`;
     } else if (dragAction === "thicken") {
       if (sel.type === "text") {
         const ws = [100, 300, 400, 600, 700, 800, 900];
@@ -2157,6 +2280,118 @@ export function renderDesign(root) {
   };
   window.addEventListener("paste", onPasteImage);
 
+  // --- RESIZABLE M-PESA CARD, FREE SQUEEZE & 1-CLICK FIT IMAGE BESIDE IT ---
+  function placeElementBesidePhoto(targetEl, pos = "right") {
+    const ph = [...layers].filter((l) => l.type === "image" && !l.hidden && !l.iconifyName && l.id !== targetEl.id)
+      .sort((a, b) => (b.w * b.h) - (a.w * a.h))[0];
+    const pad = Math.round(Math.min(docW, docH) * 0.04);
+    const gap = Math.round(pad * 0.65);
+
+    pushHistory();
+    if (pos === "right" || pos === "left") {
+      const halfW = Math.round((docW - pad * 2 - gap) / 2);
+      const fullH = docH - pad * 2;
+      if (pos === "right") {
+        if (ph) { ph.x = pad; ph.y = pad; ph.w = halfW; ph.h = fullH; ph.fitMode = "cover"; ph.frame = "rounded"; }
+        targetEl.x = pad + halfW + gap; targetEl.y = pad; targetEl.w = halfW; targetEl.h = fullH;
+      } else {
+        targetEl.x = pad; targetEl.y = pad; targetEl.w = halfW; targetEl.h = fullH;
+        if (ph) { ph.x = pad + halfW + gap; ph.y = pad; ph.w = halfW; ph.h = fullH; ph.fitMode = "cover"; ph.frame = "rounded"; }
+      }
+      targetEl.clipToId = "";
+    } else if (pos === "bottom") {
+      const stripH = Math.round(docH * 0.27);
+      const photoH = docH - pad * 2 - gap - stripH;
+      if (ph) { ph.x = pad; ph.y = pad; ph.w = docW - pad * 2; ph.h = photoH; ph.fitMode = "cover"; ph.frame = "rounded"; }
+      targetEl.x = pad; targetEl.y = pad + photoH + gap; targetEl.w = docW - pad * 2; targetEl.h = stripH;
+      targetEl.clipToId = "";
+    } else if (pos === "corner") {
+      const cw = Math.round(docW * 0.40), ch = Math.round(docH * 0.44);
+      if (ph) { ph.x = 0; ph.y = 0; ph.w = docW; ph.h = docH; ph.fitMode = "cover"; ph.frame = "rect"; }
+      targetEl.x = docW - cw - pad; targetEl.y = docH - ch - pad; targetEl.w = cw; targetEl.h = ch;
+      targetEl.clipToId = "";
+    }
+    selectedId = targetEl.id;
+    syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(`Fitted cleanly (${pos})! Drag any amber edge handle to squeeze further.`);
+  }
+
+  root.querySelector("#addMpesaCardBtn")?.addEventListener("click", () => {
+    const ph = getBasePhotoForInsert();
+    const pad = Math.round(Math.min(docW, docH) * 0.045);
+    const cardW = Math.round(docW * 0.44), cardH = Math.round(docH * 0.56);
+    pushHistory();
+    const card = normalizeLayer({
+      type: "mpesa_card",
+      name: "Resizable Lipa na M-Pesa",
+      x: docW - cardW - pad,
+      y: Math.round((docH - cardH) / 2),
+      w: cardW,
+      h: cardH,
+      mpesaType: "till",
+      mpesaTheme: "safaricom",
+      mpesaTitle: "LIPA NA M-PESA",
+      mpesaNumber: "123 456",
+      mpesaAccount: "YOUR SHOP",
+      mpesaMerchant: "OCHIENG'S SHOP",
+      mpesaFooter: "FAST • CASHLESS • INSTANT",
+      mpesaShowQr: true,
+      shadow: "lift"
+    });
+    layers.push(card);
+    selectedId = card.id;
+    if (ph) {
+      // Automatically position neatly beside the existing photo!
+      placeElementBesidePhoto(card, "right");
+    } else {
+      syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+      showToast("Added Resizable Lipa na M-Pesa Card! Drag any side handle to squeeze or click Fit Beside Photo.");
+    }
+  });
+
+  root.querySelector("#tbFreeSqueezeBtn")?.addEventListener("click", (e) => {
+    freeSqueeze = !freeSqueeze;
+    e.target.textContent = freeSqueeze ? "🔓 Squeeze: ON" : "🔒 Ratio Lock";
+    e.target.className = freeSqueeze ? "btn-sm" : "btn-outline";
+    showToast(freeSqueeze ? "Free Squeeze ON — drag any side or corner handle to squeeze into any shape!" : "Corner aspect ratio locked (side handles still squeeze freely).");
+  });
+
+  root.querySelector("#fitBesidePhotoBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    const target = (sel && sel.type === "mpesa_card")
+      ? sel
+      : layers.find((l) => l.type === "mpesa_card" && !l.hidden) || sel;
+    if (!target) {
+      root.querySelector("#addMpesaCardBtn")?.click();
+      return;
+    }
+    const positions = ["right", "left", "bottom", "corner"];
+    const pos = positions[sideLayoutIdx % positions.length];
+    sideLayoutIdx++;
+    placeElementBesidePhoto(target, pos);
+  });
+
+  root.querySelectorAll(".mp-fit-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (sel) placeElementBesidePhoto(sel, btn.dataset.pos);
+    });
+  });
+
+  root.querySelector("#imgFitMode")?.addEventListener("change", onSel((s) => { s.fitMode = root.querySelector("#imgFitMode").value; }));
+  root.querySelector("#mpTypeSel")?.addEventListener("change", onSel((s) => {
+    s.mpesaType = root.querySelector("#mpTypeSel").value;
+    const spec = MPESA_TYPES[s.mpesaType];
+    if (spec) { s.mpesaTitle = spec.title; s.mpesaNumber = spec.defNum; s.mpesaAccount = spec.defAcc; }
+    syncInspector();
+  }));
+  root.querySelector("#mpThemeSel")?.addEventListener("change", onSel((s) => { s.mpesaTheme = root.querySelector("#mpThemeSel").value; }));
+  root.querySelector("#mpNumIn")?.addEventListener("input", onSel((s) => { s.mpesaNumber = root.querySelector("#mpNumIn").value; }));
+  root.querySelector("#mpAccIn")?.addEventListener("input", onSel((s) => { s.mpesaAccount = root.querySelector("#mpAccIn").value; }));
+  root.querySelector("#mpMerchIn")?.addEventListener("input", onSel((s) => { s.mpesaMerchant = root.querySelector("#mpMerchIn").value; }));
+  root.querySelector("#mpFootIn")?.addEventListener("input", onSel((s) => { s.mpesaFooter = root.querySelector("#mpFootIn").value; }));
+  root.querySelector("#mpQrChk")?.addEventListener("change", onSel((s) => { s.mpesaShowQr = root.querySelector("#mpQrChk").checked; }));
+
   // --- 20/20 PRO PHOTO & POSTER MAKER HANDLERS ---
   root.querySelector("#magicResizeSel")?.addEventListener("change", (e) => {
     const fmt = MAGIC_RESIZE_FORMATS.find((f) => f.id === e.target.value);
@@ -2589,7 +2824,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=33", false);
+  loadCatalog("./templates/catalog.json?v=35", false);
   switchSub(activeSub);
 
   (async () => {
@@ -2627,6 +2862,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

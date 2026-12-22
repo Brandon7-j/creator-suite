@@ -1,4 +1,4 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=33";
+﻿import { generateQrDataUrl } from "./designTemplates.js?v=35";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h || "");
 
@@ -212,7 +212,7 @@ export function evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, get
   const hasAction = /(call|whatsapp|book|visit|register|order|join|scan|pay|buy|apply|rsvp|enroll|vote|learn|attend|piga|agiza|jiunge|weka|lipa|nunua)/i.test(combinedText);
   const hasContactOrDetail = /(\b07\d{2}|\b01\d{2}|\+254|\d{3}\s*\d{3}|https?:\/\/|@|am\b|pm\b|sat|sun|mon|tue|wed|thu|fri|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|ruiru|nairobi|hall|ground|till|paybill)/i.test(combinedText);
   const hasQr = images.some((i) => /qr/i.test(i.name || ""));
-  const ctaOk = hasAction && (hasContactOrDetail || hasQr);
+  const hasMpesaWidget = visible.some((l) => l.type === "mpesa_card"); const ctaOk = hasMpesaWidget || (hasAction && (hasContactOrDetail || hasQr));
   checks.push({
     pillar: "Message",
     name: "Clear Call to Action (CTA)",
@@ -362,6 +362,7 @@ export function buildPosterByType(type = "event", width = 1080, height = 1350) {
     ]
   };
 }
+
 
 
 

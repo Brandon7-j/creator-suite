@@ -1,4 +1,4 @@
-﻿import { translateTextBetweenEnSw } from "./kiswahiliHelper.js?v=33";
+﻿import { translateTextBetweenEnSw } from "./kiswahiliHelper.js?v=35";
 
 export const TOP_LANGUAGES = [
   { code: "sw", label: "🇰🇪 Kiswahili (Swahili)", rtl: false, latinPdf: true },
@@ -157,5 +157,6 @@ export async function generateAutoDescription(title, rawText, fromCode = "auto",
   const translated = await translateChunk(baseDesc, fromCode, targetCode);
   return translated.length > 180 ? translated.slice(0, 177).trim() + "..." : translated;
 }
+
 
 
