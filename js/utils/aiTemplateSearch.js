@@ -1,4 +1,6 @@
-﻿import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=36";
+﻿import { MPESA_CHROME_CHIPS, buildMpesaStyleGallery, getWwwSearchLinks, searchWwwAssetsExpanded } from "./webTemplateSearch.js?v=38";
+export { MPESA_CHROME_CHIPS, getWwwSearchLinks };
+import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=38";
 
 export const LOCAL_BUSINESS_PRESETS = [
   { id: "matatu", label: "🚌 Matatu Route & Fare Poster", query: "Matatu Route & Fare Poster" },
@@ -585,6 +587,12 @@ export function buildPoliticalCampaignTemplate(rawQuery = "Support Our Campaign"
 export function generateAiTemplatesForQuery(query, width = 1080, height = 1350) {
   const q = (query || "").trim();
   const low = q.toLowerCase();
+  if (/send\s*money|bank\s*paybill|pochi|biashara|paybill|m-?pesa|lipa|till|safaricom|buy\s*goods/.test(low)) {
+    const gallery = buildMpesaStyleGallery(q, width, height);
+    if (/agent|float|withdraw|deposit/.test(low)) return [buildMpesaAgentFloatTemplate(q, width, height), ...gallery];
+    if (/pochi|biashara/.test(low)) return [gallery[0], buildPochiSideBySideTemplate(q, width, height), ...gallery.slice(1)];
+    return [...gallery, buildMpesaAgentFloatTemplate(q, width, height)];
+  }
   if (/mca|mp\b|governor|senator|campaign|vote|ward|candidate|election|movement/.test(low)) return [buildPoliticalCampaignTemplate(q, width, height), ...buildLipaNaMpesaTemplates(q, width, height)];
   if (/school|admission|intake|academy|college|cbc|jss|kindergarten|enroll/.test(low)) return [buildSchoolAdmissionTemplate(q, width, height), buildPromptTemplate(q, width, height, "others")];
   if (/graduat|convocat|class\s*of|degree|diploma|congrat/.test(low)) return [buildGraduationTemplate(q, width, height), buildPromptTemplate(q, width, height, "celebration")];
@@ -612,6 +620,12 @@ export function generateAiTemplatesForQuery(query, width = 1080, height = 1350) 
 export function generateCarouselDeckFromQuery(query) {
   const q = (query || "Local Business").trim();
   const low = q.toLowerCase();
+  if (/send\s*money|bank\s*paybill|pochi|biashara|paybill|m-?pesa|lipa|till|safaricom|buy\s*goods/.test(low)) {
+    const gallery = buildMpesaStyleGallery(q, width, height);
+    if (/agent|float|withdraw|deposit/.test(low)) return [buildMpesaAgentFloatTemplate(q, width, height), ...gallery];
+    if (/pochi|biashara/.test(low)) return [gallery[0], buildPochiSideBySideTemplate(q, width, height), ...gallery.slice(1)];
+    return [...gallery, buildMpesaAgentFloatTemplate(q, width, height)];
+  }
   if (/mca|mp\b|governor|senator|campaign|vote|ward|candidate|election|movement/.test(low)) return [buildPoliticalCampaignTemplate(q, width, height), ...buildLipaNaMpesaTemplates(q, width, height)];
   if (/school|admission|intake|academy|college|cbc|jss/.test(low)) {
     return {
@@ -740,40 +754,5 @@ export function generateCarouselDeckFromQuery(query) {
 }
 
 export async function searchOnlineAssets(query) {
-  const q = (query || "").trim();
-  if (!q) return [];
-  const results = [];
-  const openverseFetch = fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=6`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (!data?.results) return;
-      data.results.forEach((item) => {
-        if (item.url) results.push({ title: (item.title || q).slice(0, 38), thumb: item.thumbnail || item.url, url: item.url, source: item.source || "Openverse" });
-      });
-    }).catch(() => {});
-
-  const wikiFetch = fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=640&format=json&origin=*`)
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-      pages.forEach((p) => {
-        const info = p.imageinfo?.[0], url = info?.thumburl || info?.url;
-        if (url && /\.(png|jpg|jpeg|webp)/i.test(url)) results.push({ title: (p.title || "").replace(/^File:/i, "").replace(/\.[^.]+$/, "").slice(0, 38), thumb: info.thumburl || url, url, source: "Wikimedia" });
-      });
-    }).catch(() => {});
-
-  await Promise.allSettled([openverseFetch, wikiFetch]);
-  return results.slice(0, 10);
+  return searchWwwAssetsExpanded(query);
 }
-
-
-
-
-
-
-
-
-
-
-
-

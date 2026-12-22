@@ -1,4 +1,4 @@
-﻿import { showToast } from "./safe.js?v=36";
+﻿import { showToast } from "./safe.js?v=38";
 
 export const CV_TEMPLATES = {
   entry_tech: {
@@ -584,3 +584,4 @@ export function mountCvCoach(workspace) {
 
   runAudit();
 }
+

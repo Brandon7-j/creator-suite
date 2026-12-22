@@ -1,13 +1,13 @@
-﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=36";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=36";
-import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=36";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=36";
-import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=36";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=36";
-import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=36";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=36";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=36";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=36";
+﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=38";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=38";
+import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=38";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=38";
+import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=38";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=38";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=38";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=38";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=38";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=38";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -484,6 +484,13 @@ export function renderCarousel(root) {
       idx = 0; syncBrandInputs(); renderLiSwatches(); switchSub("studio"); showToast(`Loaded "${q}" carousel!`);
     });
 
+    const cWww = document.createElement("div");
+    cWww.id = "cWwwBrowserBar";
+    cWww.style.cssText = "display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px;";
+    cWww.innerHTML = `<span style="font-size:0.73rem;color:#38bdf8;font-weight:700;">🌐 Open in Chrome / WWW:</span>` +
+      getWwwSearchLinks(q).map((lk) => `<a href="${lk.url}" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm" style="text-decoration:none;padding:3px 7px;font-size:0.71rem;">${lk.label}</a>`).join("");
+    box.appendChild(cWww);
+
     const grid = root.querySelector("#cOnlineGrid");
     grid.innerHTML = `<p style="font-size:0.78rem;color:var(--muted);">Searching online images for "${q}"...</p>`;
     const online = await searchOnlineAssets(q);
@@ -665,6 +672,7 @@ export function renderCarousel(root) {
     loadAvatar(brand.avatar, () => { cHydrated = true; renderAllPreviews(); switchSub(activeSub); });
   })();
 }
+
 
 
 
