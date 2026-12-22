@@ -1,9 +1,9 @@
-﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=21";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=21";
-import { generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=21";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=21";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=21";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=21";
+﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=22";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=22";
+import { generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=22";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=22";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=22";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=22";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -170,6 +170,9 @@ export function renderCarousel(root) {
           </div>
           <div class="row">
             <button class="btn-outline btn-sm c-q-chip" data-q="Lipa na M-Pesa">Lipa na M-Pesa</button>
+            <button class="btn-outline btn-sm c-q-chip" data-q="M-Pesa Agent Float">M-Pesa Agent Float</button>
+            <button class="btn-outline btn-sm c-q-chip" data-q="Kinyozi & Salon Price List">Kinyozi / Salon</button>
+            <button class="btn-outline btn-sm c-q-chip" data-q="Prime 50x100 Real Estate Plots">Real Estate Plots</button>
             <button class="btn-outline btn-sm c-q-chip" data-q="Aqualine Laundry Services">Laundry Services</button>
             <button class="btn-outline btn-sm c-q-chip" data-q="Digital Marketing Tips">Digital Marketing</button>
             <button class="btn-outline btn-sm c-q-chip" data-q="Church Crusade Campaign">Crusade Campaign</button>
@@ -552,3 +555,4 @@ export function renderCarousel(root) {
   loadGoogleFontOnDemand(brand.font, renderAllPreviews);
   syncBrandInputs(); renderLiSwatches(); renderKitsUI(); loadAvatar(brand.avatar, () => { renderAllPreviews(); switchSub(activeSub); });
 }
+

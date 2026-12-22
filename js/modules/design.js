@@ -1,8 +1,8 @@
-﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=21";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg } from "../utils/designProTricks.js?v=21";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=21";
-import { generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=21";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=21";
+﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=22";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg } from "../utils/designProTricks.js?v=22";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=22";
+import { generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=22";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=22";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -91,6 +91,9 @@ export function renderDesign(root) {
         <div class="row">
           <span style="font-size:0.75rem;color:var(--muted);">Quick Templates:</span>
           <button class="btn-outline btn-sm qgen-btn" data-q="Lipa na M-Pesa template">Lipa na M-Pesa</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="M-Pesa Agent Float">M-Pesa Agent Float</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Royal Kinyozi & Salon Price List">Kinyozi / Salon</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Prime 50x100 Plots Ruiru">Real Estate Plots</button>
           <button class="btn-outline btn-sm qgen-btn" data-q="Aqualine Laundry Services">Laundry Flyer</button>
           <button class="btn-outline btn-sm qgen-btn" data-q="Cyber Cafe Price List">Cyber Price List</button>
           <button class="btn-outline btn-sm qgen-btn" data-q="Great Gospel Crusade Campaign">Crusade Campaign</button>
@@ -1441,8 +1444,9 @@ export function renderDesign(root) {
 
   // Initialize with Lipa na M-Pesa template ready + load catalog
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=21", false);
+  loadCatalog("./templates/catalog.json?v=22", false);
   const starter = generateAiTemplatesForQuery("Lipa na M-Pesa template", 1080, 1350)[0];
   applyTemplate(starter, false);
   switchSub(activeSub);
 }
+
