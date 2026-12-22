@@ -235,12 +235,47 @@ export function createRimGlowDataUrl(img, glowHex = "#06B6D4") {
 export function knockOutSolidBg(img, tol = 38) {
   const off = document.createElement("canvas"); off.width = img.width; off.height = img.height;
   const octx = off.getContext("2d"); octx.drawImage(img, 0, 0);
-  const idata = octx.getImageData(0, 0, off.width, off.height), d = idata.data;
-  const bgR = d[0], bgG = d[1], bgB = d[2];
-  for (let i = 0; i < d.length; i += 4) {
-    const dist = Math.hypot(d[i] - bgR, d[i + 1] - bgG, d[i + 2] - bgB);
-    if (dist < tol) d[i + 3] = 0;
-    else if (dist < tol + 18) d[i + 3] = Math.round(((dist - tol) / 18) * 255);
+  const W = off.width, H = off.height;
+  const idata = octx.getImageData(0, 0, W, H), d = idata.data;
+  const visited = new Uint8Array(W * H);
+
+  // Sample 4 corners so subject interiors (like white shirts or eyes) are protected
+  const corners = [0, W - 1, (H - 1) * W, H * W - 1];
+  const seeds = [];
+  corners.forEach((p) => {
+    const o = p * 4;
+    seeds.push({ idx: p, r: d[o], g: d[o + 1], b: d[o + 2] });
+  });
+
+  const queue = new Int32Array(W * H);
+  let head = 0, tail = 0;
+  seeds.forEach((s) => {
+    if (!visited[s.idx]) { visited[s.idx] = 1; queue[tail++] = s.idx; }
+  });
+
+  const maxTol = tol + 20;
+  while (head < tail) {
+    const p = queue[head++];
+    const o = p * 4;
+    const r = d[o], g = d[o + 1], b = d[o + 2];
+
+    let bestDist = 999;
+    for (let k = 0; k < seeds.length; k++) {
+      const dist = Math.hypot(r - seeds[k].r, g - seeds[k].g, b - seeds[k].b);
+      if (dist < bestDist) bestDist = dist;
+    }
+
+    if (bestDist <= tol) {
+      d[o + 3] = 0;
+      const x = p % W, y = (p - x) / W;
+      if (x > 0 && !visited[p - 1]) { visited[p - 1] = 1; queue[tail++] = p - 1; }
+      if (x < W - 1 && !visited[p + 1]) { visited[p + 1] = 1; queue[tail++] = p + 1; }
+      if (y > 0 && !visited[p - W]) { visited[p - W] = 1; queue[tail++] = p - W; }
+      if (y < H - 1 && !visited[p + W]) { visited[p + W] = 1; queue[tail++] = p + W; }
+    } else if (bestDist < maxTol) {
+      // Soft anti-aliased transition feather to eliminate jagged edges
+      d[o + 3] = Math.round(((bestDist - tol) / 20) * d[o + 3]);
+    }
   }
   octx.putImageData(idata, 0, 0);
   return off.toDataURL("image/png");
@@ -337,3 +372,4 @@ export function smartPatchPhotoRect(img, relX, relY, relW, relH) {
   c.restore();
   return { dataUrl: off.toDataURL("image/png"), fillCol };
 }
+

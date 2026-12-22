@@ -1,0 +1,9 @@
+﻿{
+  "name": "Ochieng's Tools — 5-in-1 Creator & Design OS",
+  "short_name": "Ochieng's Tools",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0a1f5c",
+  "description": "Zero-cost browser studio for ATS Resumes, Carousels, Graphic Design, Marketing & Notes."
+}

@@ -1,15 +1,16 @@
-﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=32";
-import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=32";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=32";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=32";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=32";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=32";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=32";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=32";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=32";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=32";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=32";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=32";
+﻿import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=33";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=33";
+import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=33";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=33";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=33";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=33";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=33";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=33";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=33";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=33";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=33";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=33";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=33";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -62,7 +63,7 @@ export function renderDesign(root) {
   let paletteIdx = 0;
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
   let eraserMode = false, eraserType = "patch", eraserSize = 36, activeEraseCanvas = null, photoToolMode = "none", boxDragStart = null, boxDragCur = null;
-  let undoStack = [], redoStack = [], dragBadgeText = "";
+  let undoStack = [], redoStack = [], dragBadgeText = "", magneticLines = [], reviewComments = safeLoad("designComments", []), savedBrandKits = safeLoad("designBrandKits", []);
   let timerSec = 0, timerHandle = null, isHydrated = false, autoSaveTimer = null, posterAuditTimer = null, langMode = "en", copiedLayer = null, editingTextId = null;
   const imgCache = new Map();
 
@@ -234,6 +235,21 @@ export function renderDesign(root) {
               </div>
             </div>
 
+            <!-- 1-Click Magic Resize -->
+            <div class="row" style="border-top:1px solid var(--border);padding-top:8px;">
+              <select id="magicResizeSel" style="flex:1;">
+                <option value="">🪄 1-Click Magic Resize (Story, A4, Square, Banner)...</option>
+                ${MAGIC_RESIZE_FORMATS.map((f) => `<option value="${f.id}">${f.label}</option>`).join("")}
+              </select>
+            </div>
+            <!-- Generative AI Text-to-Image -->
+            <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
+              <label style="margin:0 0 4px;color:#c084fc;">✨ Generative AI Text-to-Image (Free)</label>
+              <div class="row" style="margin-top:0;">
+                <input id="aiGenPromptIn" placeholder="Describe an image (e.g. modern Nairobi tech background)..." style="flex:1;" />
+                <button id="aiGenImgBtn" class="btn-sm" style="background:#9333ea;color:#ffffff;">Generate</button>
+              </div>
+            </div>
             <!-- Resize & Canvas Bg -->
             <div class="row" style="border-top:1px solid var(--border);padding-top:8px;">
               <div style="width:70px;"><label>W</label><input type="number" id="custW" value="1080" min="100" /></div>
@@ -321,6 +337,11 @@ export function renderDesign(root) {
                   <div style="flex:1;"><label>Stroke</label><input type="color" id="elStrokeCol" value="#000000" /></div>
                   <div style="flex:1;"><label>Align</label><select id="elAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
                 </div>
+                <div class="row">
+                  <div style="flex:1;"><label>Line Height: <span id="lhVal">1.25</span></label><input type="range" id="elLineH" min="0.85" max="2.2" step="0.05" value="1.25" /></div>
+                  <label style="display:flex;align-items:center;gap:5px;margin:14px 0 0;cursor:pointer;"><input type="checkbox" id="elTextBgOn" style="width:auto;" /> Highlight BG</label>
+                  <div style="width:52px;"><label>BG</label><input type="color" id="elTextBgCol" value="#0f172a" /></div>
+                </div>
               </div>
 
               <div id="shapeProps" style="display:none;">
@@ -346,7 +367,15 @@ export function renderDesign(root) {
               <div id="photoProps" style="display:none;">
                 <div class="row">
                   <button id="autoEnhBtn" class="btn-sm">✨ Auto-Enhance</button>
+                  <button id="upscaleImgBtn" class="btn-outline btn-sm" title="Double resolution & sharpen for crisp printing">🔍 2× Upscale</button>
+                  <button id="expandImgBtn" class="btn-outline btn-sm" title="Smoothly expand photo edges outward">↔ Expand BG</button>
+                  <button id="extractPalBtn" class="btn-outline btn-sm" title="Extract 5 matching brand colors from this photo">🎨 Colors</button>
                   <button id="resetImgBtn" class="btn-outline btn-sm">Reset</button>
+                </div>
+                <div id="extractedPaletteRow" class="swatch-row" style="margin-top:6px;"></div>
+                <div class="row">
+                  <div style="flex:1;"><label>Shadows</label><input type="range" id="imgShadows" min="0" max="60" value="0" /></div>
+                  <div style="flex:1;"><label>Soft Edge</label><input type="range" id="imgFeather" min="0" max="45" value="0" /></div>
                 </div>
                 <div class="row">
                   <div style="flex:1;"><label>Frame</label><select id="imgFrame"><option value="rect">Rect</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></div><div style="flex:1;"><label>Blend</label><select id="imgBlend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="soft-light">Soft Light</option></select></div>
@@ -371,7 +400,7 @@ export function renderDesign(root) {
           </div>
 
           <div class="card">
-            <h3>4. Layers Panel</h3>
+            <h3>4. Layers Panel <span style="display:flex;gap:4px;"><button id="groupLayersBtn" class="btn-outline btn-sm" title="Group selected with layer below">🔗 Group</button><button id="ungroupLayersBtn" class="btn-outline btn-sm" title="Ungroup selected">⛓ Ungroup</button></span></h3>
             <div id="layersList"></div>
           </div>
 
@@ -400,7 +429,7 @@ export function renderDesign(root) {
               <button id="expPngBtn" class="btn-sm">PNG</button>
               <button id="expTransPngBtn" class="btn-outline btn-sm">Trans PNG</button>
               <button id="expJpgBtn" class="btn-outline btn-sm">JPG</button>
-              <button id="expPdfBtn" class="btn-outline btn-sm">PDF (All)</button>
+              <button id="expPdfBtn" class="btn-outline btn-sm">PDF</button><button id="expPrintPdfBtn" class="btn-outline btn-sm" title="300 DPI Print PDF with 3mm Bleed & Crop Marks">🖨 300DPI</button>
               <button id="expSvgBtn" class="btn-outline btn-sm">SVG</button>
               <button id="expTplJsonBtn" class="btn-outline btn-sm">JSON</button>
             </div>
@@ -486,7 +515,7 @@ export function renderDesign(root) {
           <!-- BOTTOM BAR (Notes, Timer, Page Nav, Zoom Slider) -->
           <div class="canva-bottombar">
             <div style="display:flex;gap:6px;align-items:center;">
-              <button id="dNotesBtn" class="btn-outline btn-sm">📝 Notes</button>
+              <button id="dNotesBtn" class="btn-outline btn-sm">📝 Notes</button><button id="commentsBtn" class="btn-outline btn-sm">💬 Review</button><button id="shareSyncBtn" class="btn-outline btn-sm" title="Export or import cross-device sync file">☁ Sync</button><input type="file" id="importSyncFile" accept=".json,.ochieng" style="display:none;" />
               <button id="dTimerBtn" class="btn-outline btn-sm">⏱ Timer</button><button id="dShortcutsBtn" class="btn-outline btn-sm" title="View Keyboard Shortcuts (?)">⌨ Shortcuts</button><button id="dDistanceViewBtn" class="btn-outline btn-sm" title="Simulate reading poster from 6 feet away">👁 6ft View</button>
               <span id="dTimerTxt" style="color:var(--accent);font-weight:700;"></span>
             </div>
@@ -502,7 +531,18 @@ export function renderDesign(root) {
               <span id="dZoomPct">100%</span>
             </div>
           </div>
-          <textarea id="dPageNoteBox" style="display:none;margin-top:8px;min-height:58px;" placeholder="Notes for this design page..."></textarea>
+                    <textarea id="dPageNoteBox" style="display:none;margin-top:8px;min-height:58px;" placeholder="Notes for this design page..."></textarea>
+          <div id="commentsPanel" style="display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel-alt);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="font-size:0.78rem;color:var(--accent);">💬 Client & Team Review Notes (Saved in Project Sync)</strong>
+              <button id="importSyncBtn" class="btn-outline btn-sm">📥 Load Sync File</button>
+            </div>
+            <div class="row" style="margin-top:0;">
+              <input id="commentIn" placeholder="Leave feedback (e.g. Make Till number bigger)..." style="flex:1;" />
+              <button id="addCommentBtn" class="btn-sm">Post</button>
+            </div>
+            <div id="commentsList" style="margin-top:6px;"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -519,9 +559,25 @@ export function renderDesign(root) {
           </div>
           <div id="colorReadout" style="margin-top:10px;"></div>
           <div id="wcagOut" style="margin-top:10px;"></div>
-          <div class="row" style="margin-top:12px;">
+                    <div class="row" style="margin-top:12px;">
             <button id="applyBrandToStudioBtn">Apply Brand Kit to Canvas</button>
             <button id="copyCssBtn" class="btn-outline">Copy CSS + CMYK</button>
+          </div>
+          <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
+            <label style="margin-top:0;">Save Reusable Brand Kit (Colors + Fonts + Logo)</label>
+            <div class="row" style="margin-top:4px;">
+              <input id="designBrandNameIn" placeholder="Brand Kit Name (e.g. Ochieng Dev)" style="flex:1;" />
+              <select id="designBrandFontIn" style="width:140px;">
+                <option value="Montserrat">Montserrat</option>
+                <option value="Space Grotesk">Space Grotesk</option>
+                <option value="Poppins">Poppins</option>
+                <option value="Oswald">Oswald</option>
+                <option value="Cinzel">Cinzel</option>
+              </select>
+              <label style="margin:0;cursor:pointer;"><span class="btn-outline btn-sm" style="padding:6px 8px;border-radius:7px;display:inline-block;">+ Logo</span><input type="file" id="brandLogoFile" accept="image/*" style="display:none;" /></label>
+              <button id="saveDesignBrandBtn" class="btn-sm">Save Kit</button>
+            </div>
+            <div id="designBrandKitsList" style="margin-top:8px;"></div>
           </div>
         </div>
         <div class="card">
@@ -588,7 +644,7 @@ export function renderDesign(root) {
 
   function pushHistory() {
     undoStack.push(JSON.stringify({ docW, docH, docBg, docBgStyle, layers }));
-    if (undoStack.length > 35) undoStack.shift();
+    if (undoStack.length > 60) undoStack.shift();
     redoStack = [];
   }
   function restoreSnapshot(snapStr) {
@@ -613,12 +669,12 @@ export function renderDesign(root) {
       text: raw.text ?? "NEW HEADING", fontSize: Number(raw.fontSize) || 64,
       font: raw.font || "Montserrat", fontWeight: Number(raw.fontWeight) || 800,
       strokeWidth: Number(raw.strokeWidth) || 0, strokeColor: raw.strokeColor || "#000000",
-      letterSpacing: Number(raw.letterSpacing) || 0,
+      letterSpacing: Number(raw.letterSpacing) || 0, lineHeight: Number(raw.lineHeight) || 1.25, textBgOn: Boolean(raw.textBgOn), textBgColor: raw.textBgColor || "#0F172A", groupId: raw.groupId || "",
       color: raw.color || "#0F172A", align: raw.align || "center", effect: raw.effect || "none",
       shape: raw.shape || "rect", fill: raw.fill || "#2563EB", radius: Number(raw.radius) || 0,
       src: raw.src || "", origSrc: raw.origSrc || raw.src || "",
       frame: raw.frame || "rect", duo: raw.duo || "none",
-      bri: raw.bri ?? 100, con: raw.con ?? 100, sat: raw.sat ?? 100, warm: raw.warm ?? 0, tint: raw.tint ?? 0, vig: raw.vig ?? 0, blur: raw.blur ?? 0,
+      bri: raw.bri ?? 100, shadows: Number(raw.shadows) || 0, feather: Number(raw.feather) || 0, con: raw.con ?? 100, sat: raw.sat ?? 100, warm: raw.warm ?? 0, tint: raw.tint ?? 0, vig: raw.vig ?? 0, blur: raw.blur ?? 0,
       chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130",
       points: Array.isArray(raw.points) ? raw.points : [], brush: raw.brush || "pen", iconifyName: raw.iconifyName || "", iconColor: raw.iconColor || "", _enText: raw._enText ?? null
     };
@@ -670,7 +726,7 @@ export function renderDesign(root) {
       const lines = String(el.text || " ").split("\n");
       const maxLineW = Math.max(...lines.map((ln) => measureTrackedWidth(ctx, ln || " ", el.letterSpacing || 0)));
       const tw = Math.max(90, maxLineW + 24);
-      const lineH = Math.max(36, el.fontSize * 1.25);
+      const lineH = Math.max(20, el.fontSize * (el.lineHeight || 1.25));
       const th = lineH * lines.length;
       ctx.restore();
       const left = el.align === "center" ? el.x - tw / 2 : el.align === "right" ? el.x - tw : el.x;
@@ -772,11 +828,24 @@ export function renderDesign(root) {
           else ctx.rect(el.x, el.y, el.w, el.h);
           ctx.clip();
           const warmF = el.warm > 0 ? `sepia(${el.warm / 100})` : "", tintF = el.tint ? `hue-rotate(${el.tint}deg)` : "";
-          ctx.filter = `brightness(${el.bri}%) contrast(${el.con}%) saturate(${el.sat}%) blur(${el.blur}px) ${warmF} ${tintF} ${DUOTONE_FILTERS[el.duo] || ""}`.trim();
+          const shBri = (el.bri || 100) + Math.round((el.shadows || 0) * 0.45); const shCon = Math.max(60, (el.con || 100) - Math.round((el.shadows || 0) * 0.2)); ctx.filter = `brightness(${shBri}%) contrast(${shCon}%) saturate(${el.sat}%) blur(${el.blur}px) ${warmF} ${tintF} ${DUOTONE_FILTERS[el.duo] || ""}`.trim();
           const z = el.cropZoom || 1;
           const dw = el.w * z, dh = el.h * z;
           ctx.drawImage(img, el.x - (dw - el.w) / 2, el.y - (dh - el.h) / 2, dw, dh);
           ctx.filter = "none";
+          if (el.feather > 0) {
+            ctx.save();
+            ctx.globalCompositeOperation = "destination-in";
+            const cxF = el.x + el.w / 2, cyF = el.y + el.h / 2;
+            const maxR = Math.max(el.w, el.h) * 0.56;
+            const innerR = Math.max(4, maxR * (1 - el.feather / 70));
+            const fg = ctx.createRadialGradient(cxF, cyF, innerR, cxF, cyF, maxR);
+            fg.addColorStop(0, "rgba(0,0,0,1)");
+            fg.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = fg;
+            ctx.fillRect(el.x, el.y, el.w, el.h);
+            ctx.restore();
+          }
           if (el.vig > 0) {
             const g = ctx.createRadialGradient(el.x + el.w / 2, el.y + el.h / 2, Math.min(el.w, el.h) * 0.25, el.x + el.w / 2, el.y + el.h / 2, Math.max(el.w, el.h) * 0.72);
             g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${el.vig / 100})`);
@@ -801,7 +870,8 @@ export function renderDesign(root) {
         if (overrideVars) txt = txt.replace(/\{\{TITLE\}\}/g, overrideVars.title).replace(/\{\{SUBTITLE\}\}/g, overrideVars.subtitle);
         if (el.effect === "curve") drawCurvedText(ctx, el, txt);
         else {
-          ctx.font = getFontString(el); ctx.lineJoin = "round"; const tr = el.letterSpacing || 0;
+          ctx.font = getFontString(el); ctx.lineJoin = "round"; const tr = el.letterSpacing || 0; const lhPx = el.fontSize * (el.lineHeight || 1.25);
+          if (el.textBgOn) { const tb = getLayerBounds(el); ctx.save(); ctx.fillStyle = el.textBgColor || "#0F172A"; ctx.beginPath(); ctx.roundRect(tb.x - 10, tb.y - 6, tb.w + 20, tb.h + 12, 14); ctx.fill(); ctx.restore(); }
           if (el.effect === "glitch") {
             ctx.fillStyle = "#06b6d4"; drawTrackedText(ctx, txt, el.x - 5, el.y - 2, el.align, tr);
             ctx.fillStyle = "#ec4899"; drawTrackedText(ctx, txt, el.x + 5, el.y + 2, el.align, tr);
@@ -812,13 +882,13 @@ export function renderDesign(root) {
             ctx.globalAlpha = aOp; drawTrackedText(ctx, txt, el.x, el.y, el.align, tr);
           } else if (el.effect === "splice") {
             ctx.fillStyle = "#f59e0b"; drawTrackedText(ctx, txt, el.x + 6, el.y + 6, el.align, tr);
-            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || 3); drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, true);
+            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || 3); drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, true, false, lhPx);
           } else if (el.effect === "hollow") {
-            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || Math.round(el.fontSize * 0.05)); drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, true);
+            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || Math.round(el.fontSize * 0.05)); drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, true, false, lhPx);
           } else {
             ctx.fillStyle = el.color;
-            if (el.strokeWidth > 0) { ctx.strokeStyle = el.strokeColor || el.color; ctx.lineWidth = el.strokeWidth; drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, false, true); }
-            else drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, false, false);
+            if (el.strokeWidth > 0) { ctx.strokeStyle = el.strokeColor || el.color; ctx.lineWidth = el.strokeWidth; drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, false, true, lhPx); }
+            else drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, false, false, lhPx);
           }
         }
       }
@@ -851,6 +921,20 @@ export function renderDesign(root) {
         const lbl = photoToolMode === "boxErase" ? "▭ Release to Erase & Fill" : "✏ Release to Replace Text";
         ctx.fillStyle = "#0f172a"; ctx.fillRect(bx, Math.max(8, by - 36), ctx.measureText(lbl).width + 20, 30);
         ctx.fillStyle = "#ffffff"; ctx.fillText(lbl, bx + 10, Math.max(30, by - 14));
+        ctx.restore();
+      }
+      if (magneticLines.length) {
+        ctx.save();
+        ctx.strokeStyle = "#ec4899";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 5]);
+        magneticLines.forEach((ln) => {
+          ctx.beginPath();
+          if (ln.type === "v") { ctx.moveTo(ln.pos, 0); ctx.lineTo(ln.pos, docH); }
+          else { ctx.moveTo(0, ln.pos); ctx.lineTo(docW, ln.pos); }
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
         ctx.restore();
       }
       if (sel && !sel.hidden && !drawMode) {
@@ -911,7 +995,7 @@ export function renderDesign(root) {
       if ([...fSel.options].some((o) => o.value === sel.font)) fSel.value = sel.font;
       root.querySelector("#elWeight").value = sel.fontWeight || 800; root.querySelector("#fwVal").textContent = sel.fontWeight || 800;
       root.querySelector("#elStrokeW").value = sel.strokeWidth || 0; root.querySelector("#stVal").textContent = `${sel.strokeWidth || 0}px`;
-      root.querySelector("#elTrack").value = sel.letterSpacing || 0;
+      root.querySelector("#elTrack").value = sel.letterSpacing || 0; if (root.querySelector("#elLineH")) { root.querySelector("#elLineH").value = sel.lineHeight || 1.25; root.querySelector("#lhVal").textContent = (sel.lineHeight || 1.25).toFixed(2); } if (root.querySelector("#elTextBgOn")) root.querySelector("#elTextBgOn").checked = Boolean(sel.textBgOn); if (root.querySelector("#elTextBgCol")) root.querySelector("#elTextBgCol").value = isHex(sel.textBgColor) ? sel.textBgColor : "#0f172a";
       root.querySelector("#elTextFx").value = sel.effect || "none";
       root.querySelector("#elColor").value = isHex(sel.color) ? sel.color : "#0F172A";
       root.querySelector("#elStrokeCol").value = isHex(sel.strokeColor) ? sel.strokeColor : "#000000";
@@ -928,7 +1012,7 @@ export function renderDesign(root) {
       root.querySelector("#imgFrame").value = sel.frame; if (root.querySelector("#imgBlend")) root.querySelector("#imgBlend").value = sel.blendMode || "source-over"; root.querySelector("#imgDuo").value = sel.duo;
       root.querySelector("#imgBri").value = sel.bri; root.querySelector("#imgCon").value = sel.con;
       root.querySelector("#imgSat").value = sel.sat; root.querySelector("#imgWarm").value = sel.warm || 0;
-      root.querySelector("#imgTint").value = sel.tint || 0; root.querySelector("#imgVig").value = sel.vig || 0; root.querySelector("#imgBlur").value = sel.blur;
+      root.querySelector("#imgTint").value = sel.tint || 0; root.querySelector("#imgVig").value = sel.vig || 0; root.querySelector("#imgBlur").value = sel.blur; if (root.querySelector("#imgShadows")) root.querySelector("#imgShadows").value = sel.shadows || 0; if (root.querySelector("#imgFeather")) root.querySelector("#imgFeather").value = sel.feather || 0;
     }
   }
 
@@ -940,7 +1024,7 @@ export function renderDesign(root) {
       if (el.id === selectedId) row.style.borderColor = "var(--accent)";
       const name = document.createElement("span"); name.style.cssText = "cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.79rem;";
       const ico = el.type === "image" ? "🖼" : el.type === "shape" ? "◼" : el.type === "chart" ? "📊" : el.type === "draw" ? "✏" : "T";
-      name.textContent = `${ico} ${el.name}`;
+      name.textContent = `${el.groupId ? "🔗 " : ""}${ico} ${el.name}`;
       name.addEventListener("click", () => { selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
       const btns = document.createElement("div"); btns.style.cssText = "display:flex;gap:3px;";
       const mk = (t, title, fn, cls = "btn-outline btn-sm") => { const b = document.createElement("button"); b.className = cls; b.textContent = t; b.title = title; b.style.padding = "2px 6px"; b.addEventListener("click", fn); return b; };
@@ -1152,7 +1236,7 @@ export function renderDesign(root) {
     }
     selectedId = hit ? hit.id : null;
     syncInspector(); renderLayersPanel(); renderStudio();
-    if (hit && !hit.locked) { pushHistory(); dragAction = "move"; startPt = pt; startState = { x: hit.x, y: hit.y }; canvas.setPointerCapture(e.pointerId); }
+    if (hit && !hit.locked) { pushHistory(); dragAction = "move"; startPt = pt; const groupStarts = hit.groupId ? layers.filter((g) => g.groupId === hit.groupId).map((g) => ({ id: g.id, x: g.x, y: g.y })) : null; startState = { x: hit.x, y: hit.y, groupStarts }; canvas.setPointerCapture(e.pointerId); }
   });
 
   canvas.addEventListener("pointermove", (e) => {
@@ -1175,8 +1259,21 @@ export function renderDesign(root) {
     const dx = pt.x - startPt.x, dy = pt.y - startPt.y;
     if (dragAction === "move") {
       let nx = startState.x + dx, ny = startState.y + dy;
-      if (snapGrid) { nx = Math.round(nx / 8) * 8; ny = Math.round(ny / 8) * 8; }
-      sel.x = nx; sel.y = ny; dragBadgeText = `X:${Math.round(nx)} Y:${Math.round(ny)}`;
+      magneticLines = [];
+      if (snapGrid) {
+        const snapped = computeMagneticSnap(sel, nx, ny, docW, docH, layers, getLayerBounds);
+        nx = snapped.x; ny = snapped.y; magneticLines = snapped.lines;
+      }
+      const adx = nx - startState.x, ady = ny - startState.y;
+      if (startState.groupStarts) {
+        startState.groupStarts.forEach((gs) => {
+          const member = layers.find((l) => l.id === gs.id);
+          if (member && !member.locked) { member.x = Math.round(gs.x + adx); member.y = Math.round(gs.y + ady); }
+        });
+      } else {
+        sel.x = nx; sel.y = ny;
+      }
+      dragBadgeText = `X:${Math.round(nx)} Y:${Math.round(ny)}${magneticLines.length ? " 🧲" : ""}`;
     } else if (dragAction === "resize") {
       if (sel.type === "text") { sel.fontSize = Math.max(16, Math.min(280, Math.round(startState.fontSize + (dx + dy) * 0.25))); dragBadgeText = `Size: ${sel.fontSize}px`; }
       else { const nw = Math.max(30, Math.round(startState.w + dx)), ratio = startState.h / Math.max(1, startState.w); sel.w = nw; sel.h = sel.type === "image" ? Math.round(nw * ratio) : Math.max(20, Math.round(startState.h + dy)); dragBadgeText = `${sel.w}×${sel.h}`; }
@@ -1195,7 +1292,7 @@ export function renderDesign(root) {
     }
     syncInspector(); renderStudio();
   });
-  canvas.addEventListener("pointerup", () => { if ((dragAction === "editText" || dragAction === "boxErase") && boxDragStart && boxDragCur) { finishPhotoBoxAction(dragAction, boxDragStart, boxDragCur); } if (dragAction === "draw") renderLayersPanel(); dragAction = null; boxDragStart = null; boxDragCur = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; renderStudio(); flushAutoSave(); });
+  canvas.addEventListener("pointerup", () => { if ((dragAction === "editText" || dragAction === "boxErase") && boxDragStart && boxDragCur) { finishPhotoBoxAction(dragAction, boxDragStart, boxDragCur); } if (dragAction === "draw") renderLayersPanel(); dragAction = null; boxDragStart = null; boxDragCur = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; magneticLines = []; renderStudio(); flushAutoSave(); });
 
     // --- DOUBLE-CLICK INLINE TEXT EDITOR DIRECTLY ON CANVAS ---
   let activeInlineEditor = null;
@@ -2060,6 +2157,242 @@ export function renderDesign(root) {
   };
   window.addEventListener("paste", onPasteImage);
 
+  // --- 20/20 PRO PHOTO & POSTER MAKER HANDLERS ---
+  root.querySelector("#magicResizeSel")?.addEventListener("change", (e) => {
+    const fmt = MAGIC_RESIZE_FORMATS.find((f) => f.id === e.target.value);
+    if (!fmt) return;
+    pushHistory();
+    magicResizeLayers(layers, docW, docH, fmt.w, fmt.h);
+    docW = fmt.w; docH = fmt.h;
+    syncActivePageToArray();
+    root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+    root.querySelector("#custW").value = docW; root.querySelector("#custH").value = docH;
+    syncInspector(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(`Magic Resized to ${fmt.label}!`);
+    e.target.value = "";
+  });
+
+  // Generative AI Text-to-Image
+  root.querySelector("#aiGenImgBtn")?.addEventListener("click", async (e) => {
+    const prompt = (root.querySelector("#aiGenPromptIn")?.value || "").trim();
+    if (!prompt) { showToast("Describe what you want the AI image to generate."); return; }
+    const btn = e.target;
+    btn.disabled = true; btn.textContent = "⏳ AI...";
+    showToast("Generating AI visual (takes ~4–8s)...");
+    try {
+      const url = buildAiImageUrl(prompt, 1024, 1024);
+      const editable = await loadEditableImageSrc(url);
+      if (getBasePhotoForInsert()) await addPhotoInsideBasePhoto(editable, `AI: ${prompt.slice(0, 14)}`, "rounded");
+      else await replaceSelectedPhoto(editable, `AI: ${prompt.slice(0, 14)}`);
+    } catch {
+      showToast("AI image generator is busy — try again in a moment.");
+    } finally {
+      btn.disabled = false; btn.textContent = "Generate";
+    }
+  });
+
+  // 2x Photo Upscaler & Sharpener
+  root.querySelector("#upscaleImgBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel || sel.type !== "image") { showToast("Select a photo first to upscale & sharpen."); return; }
+    const im = imgCache.get(sel.src); if (!im) return;
+    try {
+      pushHistory();
+      const up = upscaleAndSharpenImage(im, 2);
+      const ni = new Image();
+      ni.onload = () => { imgCache.set(up.dataUrl, ni); sel.src = up.dataUrl; sel.origSrc = up.dataUrl; renderStudio(); runPosterAudit(); flushAutoSave(); showToast(`Upscaled & sharpened to ${up.width}×${up.height}px!`); };
+      ni.src = up.dataUrl;
+    } catch { showToast("Click Open Photo or upload from PC to upscale."); }
+  });
+
+  // Smart Background Expander
+  root.querySelector("#expandImgBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel || sel.type !== "image") { showToast("Select a photo first to expand its background."); return; }
+    const im = imgCache.get(sel.src); if (!im) return;
+    try {
+      pushHistory();
+      const expanded = smartExpandPhotoCanvas(im, 0.16);
+      const ni = new Image();
+      ni.onload = () => { imgCache.set(expanded, ni); sel.src = expanded; renderStudio(); flushAutoSave(); showToast("Expanded photo background edges smoothly!"); };
+      ni.src = expanded;
+    } catch { showToast("Upload photo from PC to expand its background."); }
+  });
+
+  // Smart Color Palette Extractor from Photo
+  root.querySelector("#extractPalBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId) || getTargetPhotoLayer();
+    if (!sel || sel.type !== "image") { showToast("Select an uploaded photo to extract colors."); return; }
+    const im = imgCache.get(sel.src); if (!im) return;
+    try {
+      const hexes = extractSmartPaletteFromImage(im, 5);
+      const box = root.querySelector("#extractedPaletteRow");
+      if (!box) return;
+      box.innerHTML = "";
+      hexes.forEach((hx) => {
+        const sw = document.createElement("button");
+        sw.className = "swatch-dot"; sw.style.background = hx; sw.title = `Apply ${hx} to Canvas Bg (Shift+Click for Text)`;
+        sw.addEventListener("click", (ev) => {
+          pushHistory();
+          if (ev.shiftKey) layers.forEach((l) => { if (l.type === "text" && !l.locked) l.color = hx; });
+          else { docBg = hx; root.querySelector("#canvasBgIn").value = hx; }
+          renderStudio(); runPosterAudit(); flushAutoSave();
+          showToast(`Applied extracted color ${hx}!`);
+        });
+        box.appendChild(sw);
+      });
+      showToast("Extracted 5 matching colors from photo! Click any swatch to apply.");
+    } catch { showToast("Upload photo from PC to extract its palette."); }
+  });
+
+  // Line Height, Text Highlight BG, Shadows & Soft Edge Inspector listeners
+  root.querySelector("#elLineH")?.addEventListener("input", onSel((s) => { s.lineHeight = Number(root.querySelector("#elLineH").value); root.querySelector("#lhVal").textContent = s.lineHeight.toFixed(2); }));
+  root.querySelector("#elTextBgOn")?.addEventListener("change", onSel((s) => { s.textBgOn = root.querySelector("#elTextBgOn").checked; }));
+  root.querySelector("#elTextBgCol")?.addEventListener("input", onSel((s) => { s.textBgColor = root.querySelector("#elTextBgCol").value; s.textBgOn = true; if (root.querySelector("#elTextBgOn")) root.querySelector("#elTextBgOn").checked = true; }));
+  root.querySelector("#imgShadows")?.addEventListener("input", onSel((s) => { s.shadows = Number(root.querySelector("#imgShadows").value); }));
+  root.querySelector("#imgFeather")?.addEventListener("input", onSel((s) => { s.feather = Number(root.querySelector("#imgFeather").value); }));
+
+  // Layer Grouping / Ungrouping
+  root.querySelector("#groupLayersBtn")?.addEventListener("click", () => {
+    const i = layers.findIndex((l) => l.id === selectedId);
+    if (i <= 0) { showToast("Select a layer above another layer to group them together."); return; }
+    pushHistory();
+    const gid = layers[i].groupId || layers[i - 1].groupId || ("grp_" + Date.now());
+    layers[i].groupId = gid; layers[i - 1].groupId = gid;
+    renderLayersPanel(); flushAutoSave();
+    showToast(`Grouped "${layers[i].name}" with "${layers[i - 1].name}" — drag together!`);
+  });
+  root.querySelector("#ungroupLayersBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel || !sel.groupId) { showToast("Selected layer is not in a group."); return; }
+    pushHistory();
+    const gid = sel.groupId;
+    layers.forEach((l) => { if (l.groupId === gid) l.groupId = ""; });
+    renderLayersPanel(); flushAutoSave();
+    showToast("Ungrouped layers!");
+  });
+
+  // 300 DPI Print-Ready PDF with 3mm Bleed & Crop Marks
+  root.querySelector("#expPrintPdfBtn")?.addEventListener("click", () => {
+    if (!window.jspdf) { showToast("PDF engine offline."); return; }
+    syncActivePageToArray();
+    const origIdx = pageIdx;
+    exportPrintReadyPdfWithMarks({
+      pages,
+      docName,
+      jsPDF: window.jspdf.jsPDF,
+      renderPageToCanvas: (p) => {
+        docW = p.w; docH = p.h; docBg = p.bg; docBgStyle = p.bgStyle || "solid"; layers = p.layers;
+        renderStudio(true, false);
+        return canvas;
+      }
+    });
+    loadPageFromArray(origIdx);
+    showToast("Exported 300 DPI Print-Ready PDF with 3mm bleed & crop marks!");
+  });
+
+  // Saved Brand Kits (Logo + Colors + Fonts) inside Graphic Design
+  let pendingBrandLogo = "";
+  root.querySelector("#brandLogoFile")?.addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => { pendingBrandLogo = r.result; showToast("Brand logo attached — click Save Kit!"); }; r.readAsDataURL(f);
+  });
+  function renderDesignBrandKits() {
+    safeSave("designBrandKits", savedBrandKits);
+    const box = root.querySelector("#designBrandKitsList"); if (!box) return;
+    box.innerHTML = "";
+    if (!savedBrandKits.length) { box.innerHTML = `<p style="font-size:0.75rem;color:var(--muted);">No saved kits yet — pick colors above and click Save Kit.</p>`; return; }
+    savedBrandKits.forEach((k, idx) => {
+      const row = document.createElement("div"); row.className = "list-item";
+      row.innerHTML = `<span style="font-size:0.78rem;"><strong>${k.name}</strong> (${k.font}) <span style="display:inline-block;width:12px;height:12px;border-radius:99px;background:${k.c60};border:1px solid #fff;"></span> <span style="display:inline-block;width:12px;height:12px;border-radius:99px;background:${k.c30};"></span> <span style="display:inline-block;width:12px;height:12px;border-radius:99px;background:${k.c10};"></span></span>`;
+      const wrap = document.createElement("div"); wrap.style.cssText = "display:flex;gap:4px;";
+      const appBtn = document.createElement("button"); appBtn.className = "btn-outline btn-sm"; appBtn.textContent = "Apply";
+      appBtn.addEventListener("click", () => {
+        pushHistory();
+        docBg = k.c60; root.querySelector("#canvasBgIn").value = k.c60;
+        layers.forEach((l) => {
+          if (l.type === "text" && !l.locked) { l.color = k.c30; l.font = k.font; loadGoogleFontOnDemand(k.font, () => renderStudio()); }
+          else if (l.type === "shape" && !l.locked) l.fill = k.c10;
+        });
+        if (k.logo) {
+          const li = new Image();
+          li.onload = () => {
+            imgCache.set(k.logo, li);
+            layers.push(normalizeLayer({ type: "image", name: `${k.name} Logo`, src: k.logo, origSrc: k.logo, x: docW - 190, y: 48, w: 130, h: Math.round((li.height / Math.max(1, li.width)) * 130) }));
+            renderLayersPanel(); renderStudio();
+          };
+          li.src = k.logo;
+        }
+        switchSub("studio"); syncInspector(); renderStudio(); flushAutoSave();
+        showToast(`Applied Brand Kit: ${k.name}!`);
+      });
+      const delBtn = document.createElement("button"); delBtn.className = "btn-danger btn-sm"; delBtn.textContent = "×";
+      delBtn.addEventListener("click", () => { savedBrandKits.splice(idx, 1); renderDesignBrandKits(); });
+      wrap.append(appBtn, delBtn); row.appendChild(wrap); box.appendChild(row);
+    });
+  }
+  root.querySelector("#saveDesignBrandBtn")?.addEventListener("click", () => {
+    const nm = (root.querySelector("#designBrandNameIn")?.value || "").trim() || `Brand Kit ${savedBrandKits.length + 1}`;
+    savedBrandKits.unshift({
+      name: nm,
+      c60: root.querySelector("#d60").value,
+      c30: root.querySelector("#d30").value,
+      c10: root.querySelector("#d10").value,
+      font: root.querySelector("#designBrandFontIn")?.value || "Montserrat",
+      logo: pendingBrandLogo
+    });
+    pendingBrandLogo = "";
+    if (root.querySelector("#designBrandNameIn")) root.querySelector("#designBrandNameIn").value = "";
+    renderDesignBrandKits();
+    showToast(`Saved Brand Kit: ${nm}!`);
+  });
+  renderDesignBrandKits();
+
+  // Cross-Device Sync File + Client Review Comments
+  function renderComments() {
+    safeSave("designComments", reviewComments);
+    const box = root.querySelector("#commentsList"); if (!box) return;
+    if (!reviewComments.length) { box.innerHTML = `<p style="font-size:0.74rem;color:var(--muted);">No review comments yet.</p>`; return; }
+    box.innerHTML = "";
+    reviewComments.forEach((c, idx) => {
+      const row = document.createElement("div"); row.className = "list-item"; row.style.fontSize = "0.75rem";
+      row.innerHTML = `<span><strong>Page ${c.page}:</strong> ${c.text} <em style="color:var(--muted);">(${c.time})</em></span>`;
+      const db = document.createElement("button"); db.className = "btn-outline btn-sm"; db.textContent = "✓";
+      db.addEventListener("click", () => { reviewComments.splice(idx, 1); renderComments(); });
+      row.appendChild(db); box.appendChild(row);
+    });
+  }
+  root.querySelector("#commentsBtn")?.addEventListener("click", () => {
+    const p = root.querySelector("#commentsPanel");
+    if (p) { p.style.display = p.style.display === "none" ? "block" : "none"; renderComments(); }
+  });
+  root.querySelector("#addCommentBtn")?.addEventListener("click", () => {
+    const inp = root.querySelector("#commentIn");
+    const txt = (inp?.value || "").trim(); if (!txt) return;
+    reviewComments.unshift({ page: pageIdx + 1, text: txt, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    inp.value = ""; renderComments();
+  });
+  root.querySelector("#shareSyncBtn")?.addEventListener("click", () => {
+    const payload = { ...buildWorkspacePayload(), reviewComments };
+    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${docName}-sync.ochieng.json`; a.click();
+    showToast("Downloaded cross-device sync file! Send via WhatsApp/Drive and click Load Sync File on any device.");
+  });
+  root.querySelector("#importSyncBtn")?.addEventListener("click", () => root.querySelector("#importSyncFile")?.click());
+  root.querySelector("#importSyncFile")?.addEventListener("change", async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(data.pages) || !data.pages.length) throw new Error();
+      pages = data.pages.map((p) => ({ ...p, layers: (p.layers || []).map(normalizeLayer) }));
+      if (Array.isArray(data.reviewComments)) { reviewComments = data.reviewComments; renderComments(); }
+      loadPageFromArray(Number(data.pageIdx) || 0);
+      flushAutoSave();
+      showToast("Loaded synced project & review comments!");
+    } catch { showToast("Invalid .ochieng.json sync file."); }
+    e.target.value = "";
+  });
+
   // --- 10/10 POSTER QUALITY COACH, AUTO-FIX, 6FT DISTANCE VIEW & POSTER-TYPE STARTERS ---
   function runPosterAudit() {
     const res = evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, getBounds: getLayerBounds });
@@ -2256,7 +2589,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=32", false);
+  loadCatalog("./templates/catalog.json?v=33", false);
   switchSub(activeSub);
 
   (async () => {
@@ -2294,6 +2627,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
