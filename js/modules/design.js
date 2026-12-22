@@ -1292,7 +1292,7 @@ export function renderDesign(root) {
     }
     syncInspector(); renderStudio();
   });
-  canvas.addEventListener("pointerup", () => { if ((dragAction === "editText" || dragAction === "boxErase") && boxDragStart && boxDragCur) { finishPhotoBoxAction(dragAction, boxDragStart, boxDragCur); } if (dragAction === "draw") renderLayersPanel(); dragAction = null; boxDragStart = null; boxDragCur = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; magneticLines = []; renderStudio(); flushAutoSave(); });
+  canvas.addEventListener("pointerup", () => { if ((dragAction === "editText" || dragAction === "boxErase") && boxDragStart && boxDragCur) { finishPhotoBoxAction(dragAction, boxDragStart, boxDragCur); } if (dragAction === "draw") renderLayersPanel(); dragAction = null; boxDragStart = null; boxDragCur = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; magneticLines = []; magneticLines = []; renderStudio(); flushAutoSave(); });
 
     // --- DOUBLE-CLICK INLINE TEXT EDITOR DIRECTLY ON CANVAS ---
   let activeInlineEditor = null;
@@ -2627,6 +2627,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

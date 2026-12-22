@@ -158,3 +158,4 @@ export async function generateAutoDescription(title, rawText, fromCode = "auto",
   return translated.length > 180 ? translated.slice(0, 177).trim() + "..." : translated;
 }
 
+
