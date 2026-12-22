@@ -1,6 +1,6 @@
-﻿import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=20";
-import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=20";
-import { RESUME_ACCENT_COLORS, RESUME_NEUTRAL_COLORS, hexToRgbArray } from "../utils/colorPalettes.js?v=20";
+﻿import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=21";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=21";
+import { RESUME_ACCENT_COLORS, RESUME_NEUTRAL_COLORS, hexToRgbArray } from "../utils/colorPalettes.js?v=21";
 
 const STOP = new Set([
   "the","and","for","with","that","this","from","your","will","have","are","you","our","not","but","can",
@@ -518,6 +518,7 @@ export function renderResumeLinkedin(root) {
 
   renderResumeSwatches(); renderOrderControls(); renderResumePreview(); updateXyz(); renderProfileAudit(); updateHl(); updateAb(); updateLi(); renderCal(); switchSub(activeSub);
 }
+
 
 
 

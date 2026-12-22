@@ -1,7 +1,8 @@
-﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=20";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=20";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg } from "../utils/designProTricks.js?v=20";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=20";
+﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=21";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg } from "../utils/designProTricks.js?v=21";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=21";
+import { generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=21";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=21";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -37,28 +38,30 @@ const DUOTONE_FILTERS = {
 const FORMAT_SPECS = {
   igCarousel: { name: "Instagram / LinkedIn (4:5)", dims: "1080 × 1350 px", mode: "RGB", dpi: "72–150 PPI", tip: "Keep 80px+ outer margins for mobile feeds." },
   logoMaster: { name: "Brand Logo Master Pack", dims: "Vector (1000 × 1000 px)", mode: "RGB + CMYK", dpi: "Vector SVG", tip: "Export SVG + Transparent PNG for signage." },
-  printFlyer: { name: "A4 Print Flyer / Crusade Poster", dims: "2480 × 3508 px + 3mm Bleed", mode: "CMYK", dpi: "300 DPI Min", tip: "Turn on Print Bleed guides before exporting PDF." },
+  printFlyer: { name: "A4 Print Flyer / Lipa na M-Pesa Stand", dims: "2480 × 3508 px + 3mm Bleed", mode: "CMYK", dpi: "300 DPI Min", tip: "Turn on Print Bleed guides before exporting PDF." },
   businessCard: { name: "Business Card", dims: "1050 × 600 px (3.5×2 in)", mode: "CMYK", dpi: "300 DPI", tip: "Keep text 0.25 in inside the trim edge." }
 };
 
 export function renderDesign(root) {
   let activeSub = safeLoad("designSubTab", "studio");
   let templates = [];
-  let activeCat = "all";
-  let docW = 1080, docH = 1350, docBg = "#120926", docBgStyle = "soft_mesh", docName = "crusade-campaign";
+  let pages = [];
+  let pageIdx = 0;
+  let docW = 1080, docH = 1350, docBg = "#FFFFFF", docBgStyle = "subtle_paper", docName = "lipa-na-mpesa";
   let layers = [];
   let selectedId = null;
-  let showGuides = true, showBleed = false, snapGrid = true, grainOverlay = false, copiedStyle = null, savedVersions = safeLoad("designVersions", []);
+  let showGuides = true, showBleed = false, snapGrid = true, grainOverlay = false;
+  let copiedStyle = null, savedVersions = safeLoad("designVersions", []);
   let paletteIdx = 0;
-  let drawMode = false, drawBrush = "pen", drawColor = "#f59e0b", drawSize = 10;
-  let undoStack = [], redoStack = [];
-  let dragBadgeText = "";
+  let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
+  let eraserMode = false, eraserSize = 36, activeEraseCanvas = null;
+  let undoStack = [], redoStack = [], dragBadgeText = "";
+  let timerSec = 0, timerHandle = null;
   const imgCache = new Map();
-  const customFonts = [];
 
   root.innerHTML = `
-    <h2 class="page-title">3. Pro Graphic Design Studio (Templates, Top 20 Fonts & Mouse Editing)</h2>
-    <p class="page-sub">Type any template idea (e.g. Crusade Campaign) or click Others, drag handles with your mouse to resize or thicken letters, add QR codes, charts, drawings & photos.</p>
+    <h2 class="page-title">3. Pro Graphic Design Studio (AI Online Template Search & Full Canva Toolbar)</h2>
+    <p class="page-sub">Search online templates (Lipa na M-Pesa, Laundry, Crusade, Cyber Café), replace/erase/flip/crop/delete elements, add pages, and export multi-page PDFs.</p>
 
     <div class="subtabs" id="dTabs">
       <button class="subtab-btn" data-sub="studio">1. Pro Design Studio</button>
@@ -68,36 +71,44 @@ export function renderDesign(root) {
 
     <!-- SUBTAB 1: PRO STUDIO -->
     <div class="subpanel" data-panel="studio">
-      <!-- INSTANT PROMPT-TO-TEMPLATE GENERATOR -->
+      <!-- AI ONLINE TEMPLATE & PHOTO SEARCH BAR -->
       <div class="card">
         <h3>
-          Instant Template Generator (Type Any Campaign or Pick "Others")
-          <span id="tplCountBadge" class="pill pill-ok">Ready</span>
+          🤖 AI Online Template & Photo Search (Lipa na M-Pesa, Laundry, Crusade & More)
+          <span id="tplCountBadge" class="pill pill-ok">Online Ready</span>
         </h3>
         <div class="row" style="margin-top:0;">
-          <input id="promptTplInput" placeholder="Type template type: e.g. Crusade Campaign, Youth Conference, Laundry Promo, Real Estate..." value="Crusade Campaign" style="flex:3;" />
+          <input id="promptTplInput" placeholder="Search online templates: e.g. Lipa na M-Pesa template, Aqualine Laundry, Cyber Cafe Price List..." value="Lipa na M-Pesa template" style="flex:3;" />
           <select id="promptSizeSel" style="flex:1;">
-            <option value="1080x1350">Flyer / Portrait (1080×1350)</option>
+            <option value="1080x1350">Flyer / Poster (1080×1350)</option>
             <option value="1080x1080">Square Post (1080×1080)</option>
-            <option value="1280x720">Banner / 16:9 (1280×720)</option>
+            <option value="1280x720">Banner 16:9 (1280×720)</option>
             <option value="1050x600">Business Card (1050×600)</option>
             <option value="1584x396">LinkedIn Cover (1584×396)</option>
           </select>
-          <button id="genPromptBtn">✨ Generate Design</button>
+          <button id="aiSearchOnlineBtn">🔍 AI Search Online</button>
         </div>
         <div class="row">
-          <span style="font-size:0.76rem;color:var(--muted);">Quick Start:</span>
-          <button class="btn-outline btn-sm qgen-btn" data-t="crusade" data-label="Great Gospel Crusade Campaign">Crusade Campaign</button>
-          <button class="btn-outline btn-sm qgen-btn" data-t="promo" data-label="Weekend Mega Sale Promo">Business Promo</button>
-          <button class="btn-outline btn-sm qgen-btn" data-t="tech" data-label="AI & Web Tech Workshop">Tech Workshop</button>
-          <button class="btn-outline btn-sm qgen-btn" data-t="event" data-label="Live Worship & Music Night">Event / Concert</button>
-          <button class="btn-outline btn-sm qgen-btn" data-t="realestate" data-label="Prime Plots For Sale">Real Estate</button>
-          <button class="btn-outline btn-sm qgen-btn" data-t="others" data-label="Custom Brand Announcement">Others (Custom)</button>
-          <button id="shuffleStyleBtn" class="btn-outline btn-sm">🎨 Shuffle Style</button><select id="masterPresetSel" style="width:auto;padding:5px 8px;font-size:0.78rem;"><option value="">★ Master Font & Color Guide...</option>${MASTER_STYLE_PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join("")}</select>
+          <span style="font-size:0.75rem;color:var(--muted);">Quick Templates:</span>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Lipa na M-Pesa template">Lipa na M-Pesa</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Aqualine Laundry Services">Laundry Flyer</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Cyber Cafe Price List">Cyber Price List</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Great Gospel Crusade Campaign">Crusade Campaign</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Weekend Mega Sale Promo">Business Promo</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Custom Brand Announcement">Others</button>
+          <button id="shuffleStyleBtn" class="btn-outline btn-sm">🎨 Shuffle</button>
+          <select id="masterPresetSel" style="width:auto;padding:5px 8px;font-size:0.76rem;">
+            <option value="">★ Master Font & Color Guide...</option>
+            ${MASTER_STYLE_PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join("")}
+          </select>
         </div>
 
-        <details style="margin-top:10px;">
-          <summary style="cursor:pointer;font-size:0.82rem;color:var(--accent);font-weight:700;">Browse Saved Catalog & Load External Internet JSON Packs ▾</summary>
+        <!-- Live AI Template Matches & Internet Photos -->
+        <div id="aiTplMatches" style="margin-top:8px;"></div>
+        <div id="onlinePhotoResults" class="online-res-grid" style="display:none;"></div>
+
+        <details style="margin-top:8px;">
+          <summary style="cursor:pointer;font-size:0.8rem;color:var(--accent);font-weight:700;">Browse Saved Catalog & Import External JSON Template Pack ▾</summary>
           <div class="row">
             <input id="tplSearch" placeholder="Filter catalog..." style="flex:1;" />
             <input id="remoteTplUrl" placeholder="Paste external HTTPS .json pack URL..." style="flex:2;" />
@@ -108,82 +119,80 @@ export function renderDesign(root) {
       </div>
 
       <div class="studio-wrap">
+        <!-- LEFT TOOL SIDEBAR -->
         <div>
-          <!-- 1. ELEMENTS, PHOTOS, QR, CHARTS, STICKERS & DRAW -->
           <div class="card">
-            <h3>1. Elements, Photos, QR, Charts & Draw</h3>
+            <h3>1. Elements, Uploads, QR, Charts & Draw</h3>
             <div class="row" style="margin-top:0;">
-              <button id="addTextBtn" class="btn-sm">+ Heading</button>
+              <button id="addTextBtn" class="btn-sm">+ Text</button>
               <button id="addRectBtn" class="btn-outline btn-sm">+ Box</button>
               <button id="addCircBtn" class="btn-outline btn-sm">+ Circle</button>
               <button id="addArrowBtn" class="btn-outline btn-sm">+ Arrow</button>
               <button id="addChartBtn" class="btn-outline btn-sm">+ Chart</button>
               <label style="margin:0;display:inline-block;">
-                <span class="btn-sm" style="background:var(--success);color:#052e16;padding:6px 10px;border-radius:8px;cursor:pointer;display:inline-block;font-weight:800;">+ Photo</span>
+                <span class="btn-sm" style="background:var(--success);color:#052e16;padding:6px 10px;border-radius:8px;cursor:pointer;display:inline-block;font-weight:800;">+ Upload</span>
                 <input type="file" id="uploadPhotoIn" accept="image/*" style="display:none;" />
               </label>
             </div>
             <div class="row">
               <select id="stickerSel" style="flex:1;">
-                <option value="">-- Add Vector Icon / Sticker --</option>
+                <option value="">-- Vector Icon / Sticker --</option>
                 ${STICKER_LIBRARY.map((s) => `<option value="${s.glyph}">${s.glyph} ${s.label}</option>`).join("")}
               </select>
               <button id="addStickerBtn" class="btn-outline btn-sm">Insert</button>
             </div>
             <div class="row">
-              <input id="qrInput" placeholder="QR URL / Phone / Text..." value="https://brandon7-j.github.io/creator-suite/" style="flex:1;" />
+              <input id="qrInput" placeholder="QR URL / Till / Phone..." value="M-PESA TILL: 123456" style="flex:1;" />
               <button id="addQrBtn" class="btn-outline btn-sm">+ QR Code</button>
             </div>
             <div class="row">
-              <input id="photoUrlIn" placeholder="Paste HTTPS stock photo URL..." style="flex:1;" />
+              <input id="photoUrlIn" placeholder="Paste HTTPS photo URL..." style="flex:1;" />
               <button id="addPhotoUrlBtn" class="btn-outline btn-sm">Add URL</button>
             </div>
 
-            <!-- Freehand Draw Tool -->
+            <!-- Freehand Draw -->
             <div class="row" style="border-top:1px solid var(--border);padding-top:8px;">
-              <button id="toggleDrawBtn" class="btn-outline btn-sm">✏ Draw Mode: OFF</button>
-              <select id="drawBrushSel" style="width:105px;">
-                <option value="pen">Pen</option>
-                <option value="marker">Marker</option>
-                <option value="highlighter">Highlighter</option>
-              </select>
-              <input type="color" id="drawColorIn" value="#f59e0b" style="width:42px;height:32px;" />
-              <input type="range" id="drawSizeIn" min="2" max="42" value="10" style="width:76px;" title="Brush thickness" />
+              <button id="toggleDrawBtn" class="btn-outline btn-sm">✏ Draw: OFF</button>
+              <select id="drawBrushSel" style="width:98px;"><option value="pen">Pen</option><option value="marker">Marker</option><option value="highlighter">Highlighter</option></select>
+              <input type="color" id="drawColorIn" value="#06B6D4" style="width:38px;height:30px;" />
+              <input type="range" id="drawSizeIn" min="2" max="42" value="10" style="width:70px;" />
             </div>
 
-            <!-- Pro Depth, Lighting & Secret Elements (1-Click Canva Hacks) -->
+            <!-- Pro Depth, Lighting & Secret Elements -->
             <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
-              <label style="margin:0 0 5px;color:var(--accent);">✨ Pro Depth, Lighting & Secret Elements</label>
+              <label style="margin:0 0 4px;color:var(--accent);">✨ Pro Depth, Lighting & Secret Elements</label>
               <div class="row" style="margin-top:0;">
-                <button id="trickBehindBtn" class="btn-outline btn-sm" title="Select a photo first">Text Behind Subject</button>
-                <button id="trickRimBtn" class="btn-outline btn-sm" title="Select a cutout photo">Rim Glow</button>
+                <button id="trickBehindBtn" class="btn-outline btn-sm">Text Behind Subject</button>
+                <button id="trickRimBtn" class="btn-outline btn-sm">Rim Glow</button>
                 <button id="trickShadowBtn" class="btn-outline btn-sm">+ Floor Shadow</button>
                 <button id="trickScrimBtn" class="btn-outline btn-sm">+ Dark Scrim</button>
                 <button id="trickSpotBtn" class="btn-outline btn-sm">+ Spotlight</button>
                 <button id="trickGlassBtn" class="btn-outline btn-sm">+ Glass Card</button>
-                <button id="trickBlobBtn" class="btn-outline btn-sm">+ Organic Blob</button>
+                <button id="trickBlobBtn" class="btn-outline btn-sm">+ Blob</button>
                 <button id="trickTearBtn" class="btn-outline btn-sm">+ Paper Tear</button>
-                <button id="trickMicroBtn" class="btn-outline btn-sm">+ Micro-Contrast</button>
+                <button id="trickMicroBtn" class="btn-outline btn-sm">+ Micro Pair</button>
                 <button id="trickGrainBtn" class="btn-outline btn-sm">Grain: OFF</button>
               </div>
             </div>
 
-            <!-- Custom Dimensions & Canvas Colors -->
+            <!-- Resize & Canvas Bg -->
             <div class="row" style="border-top:1px solid var(--border);padding-top:8px;">
-              <div style="width:72px;"><label>W</label><input type="number" id="custW" value="1080" min="100" /></div>
-              <div style="width:72px;"><label>H</label><input type="number" id="custH" value="1350" min="100" /></div>
-              <div style="width:66px;"><label>Unit</label><select id="custUnit"><option value="px">px</option><option value="in">in</option><option value="mm">mm</option></select></div>
+              <div style="width:70px;"><label>W</label><input type="number" id="custW" value="1080" min="100" /></div>
+              <div style="width:70px;"><label>H</label><input type="number" id="custH" value="1350" min="100" /></div>
+              <div style="width:62px;"><label>Unit</label><select id="custUnit"><option value="px">px</option><option value="in">in</option><option value="mm">mm</option></select></div>
               <button id="applyDimBtn" class="btn-outline btn-sm" style="align-self:flex-end;">Resize</button>
             </div>
             <div class="row">
-              <div style="flex:1;"><label>Canvas Bg</label><input type="color" id="canvasBgIn" value="#120926" /></div>
-              <div style="flex:1;"><label>All Text Color</label><input type="color" id="canvasTextIn" value="#ffffff" /></div></div><div class="row"><div style="flex:1;"><label>Canvas Background Style</label><select id="canvasBgStyleSel">${CANVAS_BG_STYLES.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select></div>
+              <div style="flex:1;"><label>Canvas Bg</label><input type="color" id="canvasBgIn" value="#FFFFFF" /></div>
+              <div style="flex:1;"><label>All Text</label><input type="color" id="canvasTextIn" value="#0F172A" /></div>
             </div>
+            <label>Canvas Background Style</label>
+            <select id="canvasBgStyleSel">${CANVAS_BG_STYLES.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select>
           </div>
 
-          <!-- 2. SMART ALIGNMENT & GUIDES (GRAPHIC DESIGN ONLY) -->
+          <!-- 2. ALIGNMENT & GUIDES (GRAPHIC DESIGN ONLY) -->
           <div class="card">
-            <h3>2. Alignment, Tidy Up & Print Guides</h3>
+            <h3>2. Position, Alignment & Guides</h3>
             <div class="align-grid">
               <button class="btn-outline btn-sm al-btn" data-al="left">⇤ Left</button>
               <button class="btn-outline btn-sm al-btn" data-al="centerX">↔ Center X</button>
@@ -203,78 +212,56 @@ export function renderDesign(root) {
             </div>
           </div>
 
-          <!-- 3. SELECTED ELEMENT, TOP 20 FONTS, THICKNESS & PHOTO EDITOR -->
+          <!-- 3. INSPECTOR -->
           <div class="card">
-            <h3>3. Selected Element & Typography Studio</h3>
-            <div id="noSelHint" style="font-size:0.8rem;color:var(--muted);">Click any element on the canvas to edit. Drag <strong>blue corner</strong> to resize, <strong>amber diamond</strong> to thicken letters, <strong>green dot</strong> to rotate.</div>
-            <div id="inspectorBox" style="display:none;"><div class="row" style="margin:0 0 8px;"><button id="copyStyleBtn" class="btn-outline btn-sm" title="Ctrl+Alt+C">Copy Style</button><button id="pasteStyleBtn" class="btn-outline btn-sm" title="Ctrl+Alt+V">Paste Style</button></div>
+            <h3>3. Selected Element Inspector</h3>
+            <div id="noSelHint" style="font-size:0.8rem;color:var(--muted);">Click any element on canvas to edit, replace, flip, erase, or press <strong>Delete</strong> to remove.</div>
+            <div id="inspectorBox" style="display:none;">
               <div class="row" style="margin-top:0;">
                 <div style="flex:1;"><label>X</label><input type="number" id="elX" /></div>
                 <div style="flex:1;"><label>Y</label><input type="number" id="elY" /></div>
-                <div style="flex:1;"><label>Size / W</label><input type="number" id="elSize" /></div>
-                <div style="flex:1;"><label>Rot (°)</label><input type="number" id="elRot" /></div>
+                <div style="flex:1;"><label>Size/W</label><input type="number" id="elSize" /></div>
+                <div style="flex:1;"><label>Rot°</label><input type="number" id="elRot" /></div>
               </div>
               <div class="row">
-                <div style="flex:1;"><label>Opacity</label><input type="range" id="elOp" min="0.1" max="1" step="0.05" value="1" /></div>
-                <div style="flex:1;">
-                  <label>Shadow / Glow</label>
-                  <select id="elShadow">
-                    <option value="none">None</option><option value="lift">Soft Lift</option><option value="deep">Deep Angled</option><option value="neon">Neon Glow</option>
-                  </select>
-                </div>
+                <div style="flex:1;"><label>Shadow / Glow</label><select id="elShadow"><option value="none">None</option><option value="lift">Soft Lift</option><option value="deep">Deep Angled</option><option value="neon">Neon Glow</option></select></div>
+                <div style="flex:1;"><label>Eraser Size: <span id="erVal">36px</span></label><input type="range" id="eraserSizeIn" min="8" max="90" value="36" /></div>
               </div>
 
-              <!-- TEXT / HEADING CONTROLS (TOP 20 FONTS + THICKNESS) -->
               <div id="textProps" style="display:none;">
-                <label>Text / Heading Copy</label>
-                <input id="elText" />
-                <label>Top 20 On-Demand Fonts + Custom Upload</label>
-                <div class="row" style="margin-top:2px;">
+                <label>Text Copy</label><input id="elText" />
+                <div class="row">
                   <select id="elFont" style="flex:1;">
-                    <optgroup label="Top 20 Most In-Demand Fonts">
+                    <optgroup label="Top 22 On-Demand Fonts">
                       ${TOP_20_FONTS.map((f) => `<option value="${f.name}">${f.name} — ${f.category}</option>`).join("")}
                     </optgroup>
-                    <optgroup label="System Fallback">
+                    <optgroup label="System">
                       <option value="system-ui, sans-serif">System Sans</option>
                       <option value="Georgia, serif">Georgia Serif</option>
-                      <option value="Impact, sans-serif">Impact Display</option>
+                      <option value="Impact, sans-serif">Impact</option>
                     </optgroup>
                   </select>
-                  <label style="margin:0;">
-                    <span class="btn-outline btn-sm" style="padding:6px 8px;border-radius:7px;cursor:pointer;display:inline-block;">+ .TTF</span>
-                    <input type="file" id="uploadFontIn" accept=".ttf,.otf,.woff,.woff2" style="display:none;" />
-                  </label>
+                  <label style="margin:0;"><span class="btn-outline btn-sm" style="padding:6px 8px;border-radius:7px;cursor:pointer;display:inline-block;">+.TTF</span><input type="file" id="uploadFontIn" accept=".ttf,.otf,.woff,.woff2" style="display:none;" /></label>
                 </div>
                 <div class="row">
                   <div style="flex:1;"><label>Weight: <span id="fwVal">800</span></label><input type="range" id="elWeight" min="100" max="900" step="100" value="800" /></div>
-                  <div style="flex:1;"><label>Thickness / Stroke: <span id="stVal">0px</span></label><input type="range" id="elStrokeW" min="0" max="16" step="1" value="0" /></div>
+                  <div style="flex:1;"><label>Stroke: <span id="stVal">0px</span></label><input type="range" id="elStrokeW" min="0" max="16" value="0" /></div>
                 </div>
                 <div class="row">
-                  <div style="flex:1;"><label>Letter Spacing</label><input type="range" id="elTrack" min="-4" max="24" value="0" /></div>
-                  <div style="flex:1;">
-                    <label>Text Effect</label>
-                    <select id="elTextFx">
-                      <option value="none">Normal</option><option value="lift">Lift Shadow</option><option value="hollow">Hollow Outline</option>
-                      <option value="neon">Neon Glow</option><option value="glitch">Glitch</option><option value="splice">Splice</option>
-                      <option value="echo">Echo</option><option value="curve">Curved Arc</option>
-                    </select>
-                  </div>
+                  <div style="flex:1;"><label>Spacing</label><input type="range" id="elTrack" min="-4" max="24" value="0" /></div>
+                  <div style="flex:1;"><label>Effect</label><select id="elTextFx"><option value="none">Normal</option><option value="lift">Lift</option><option value="hollow">Hollow</option><option value="neon">Neon</option><option value="glitch">Glitch</option><option value="splice">Splice</option><option value="echo">Echo</option><option value="curve">Curved</option></select></div>
                 </div>
                 <div class="row">
-                  <div style="flex:1;"><label>Text Color</label><input type="color" id="elColor" /></div>
-                  <div style="flex:1;"><label>Stroke Color</label><input type="color" id="elStrokeCol" value="#000000" /></div>
-                  <div style="flex:1;">
-                    <label>Align</label>
-                    <select id="elAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
-                  </div>
+                  <div style="flex:1;"><label>Color</label><input type="color" id="elColor" /></div>
+                  <div style="flex:1;"><label>Stroke</label><input type="color" id="elStrokeCol" value="#000000" /></div>
+                  <div style="flex:1;"><label>Align</label><select id="elAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div>
                 </div>
               </div>
 
-              <!-- SHAPE CONTROLS -->
               <div id="shapeProps" style="display:none;">
                 <div class="row">
                   <div style="flex:1;"><label>Height</label><input type="range" id="elH" min="8" max="1400" /></div>
-                  <div style="flex:1;"><label>Radius</label><input type="range" id="elRad" min="0" max="200" /></div>
+                  <div style="flex:1;"><label>Corners</label><input type="range" id="elRad" min="0" max="200" /></div>
                 </div>
                 <div class="row">
                   <div style="flex:1;"><label>Border px</label><input type="range" id="elShapeBW" min="0" max="24" value="0" /></div>
@@ -283,28 +270,22 @@ export function renderDesign(root) {
                 </div>
               </div>
 
-              <!-- CHART CONTROLS -->
               <div id="chartProps" style="display:none;">
                 <div class="row">
-                  <div style="flex:1;">
-                    <label>Chart Style</label>
-                    <select id="chType"><option value="bar">Bar Chart</option><option value="pie">Pie Chart</option><option value="donut">Donut Chart</option></select>
-                  </div>
-                  <div style="width:70px;"><label>Accent</label><input type="color" id="chColor" value="#38bdf8" /></div>
+                  <select id="chType" style="flex:1;"><option value="bar">Bar Chart</option><option value="pie">Pie Chart</option><option value="donut">Donut Chart</option></select>
+                  <input type="color" id="chColor" value="#38bdf8" style="width:64px;" />
                 </div>
-                <label>Data (Label:Value comma-separated)</label>
-                <input id="chData" value="Q1:40,Q2:68,Q3:95,Q4:130" />
+                <label>Data (Label:Value)</label><input id="chData" value="Q1:40,Q2:68,Q3:95,Q4:130" />
               </div>
 
-              <!-- PHOTO CONTROLS -->
               <div id="photoProps" style="display:none;">
                 <div class="row">
                   <button id="autoEnhBtn" class="btn-sm">✨ Auto-Enhance</button>
                   <button id="resetImgBtn" class="btn-outline btn-sm">Reset</button>
                 </div>
                 <div class="row">
-                  <div style="flex:1;"><label>Frame</label><select id="imgFrame"><option value="rect">Rectangle</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></div>
-                  <div style="flex:1;"><label>Filter / Duotone</label><select id="imgDuo"><option value="none">Original</option><option value="pop">Pop</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="noir">Noir</option><option value="duotoneBlue">Duotone Blue</option><option value="duotoneGold">Duotone Gold</option></select></div>
+                  <div style="flex:1;"><label>Frame</label><select id="imgFrame"><option value="rect">Rect</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></div>
+                  <div style="flex:1;"><label>Filter</label><select id="imgDuo"><option value="none">Original</option><option value="pop">Pop</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="noir">Noir</option><option value="duotoneBlue">Duotone Blue</option><option value="duotoneGold">Duotone Gold</option></select></div>
                 </div>
                 <div class="row">
                   <div style="flex:1;"><label>Bright</label><input type="range" id="imgBri" min="50" max="170" value="100" /></div>
@@ -312,60 +293,126 @@ export function renderDesign(root) {
                   <div style="flex:1;"><label>Saturate</label><input type="range" id="imgSat" min="0" max="200" value="100" /></div>
                 </div>
                 <div class="row">
-                  <div style="flex:1;"><label>Temp</label><input type="range" id="imgWarm" min="0" max="60" value="0" /></div><div style="flex:1;"><label>Tint</label><input type="range" id="imgTint" min="-45" max="45" value="0" /></div>
-                  <div style="flex:1;"><label>Vignette</label><input type="range" id="imgVig" min="0" max="80" value="0" /></div>
+                  <div style="flex:1;"><label>Temp</label><input type="range" id="imgWarm" min="0" max="60" value="0" /></div>
+                  <div style="flex:1;"><label>Tint</label><input type="range" id="imgTint" min="-45" max="45" value="0" /></div>
                   <div style="flex:1;"><label>Blur</label><input type="range" id="imgBlur" min="0" max="16" value="0" /></div>
                 </div>
-                <div class="row" style="border-top:1px solid var(--border);padding-top:8px;">
-                  <div style="flex:1;"><label>BG Removal Tol: <span id="bgTolVal">38</span></label><input type="range" id="bgTol" min="10" max="110" value="38" /></div>
-                  <button id="rmBgBtn" class="btn-outline btn-sm" style="align-self:flex-end;">Remove Solid BG</button>
+                <div class="row">
+                  <div style="flex:1;"><label>BG Tol: <span id="bgTolVal">38</span></label><input type="range" id="bgTol" min="10" max="110" value="38" /></div>
+                  <div style="flex:1;"><label>Vignette</label><input type="range" id="imgVig" min="0" max="80" value="0" /></div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- 4. LAYERS PANEL -->
           <div class="card">
-            <h3>4. Layers Panel <span style="font-size:0.74rem;color:var(--muted);">Drag order / Lock / Dup</span></h3>
+            <h3>4. Layers Panel</h3>
             <div id="layersList"></div>
           </div>
 
-          <!-- 5. BULK CREATE -->
           <div class="card">
             <h3>5. Bulk Create (Batch PNGs)</h3>
-            <textarea id="bulkDesignIn" style="min-height:64px;" placeholder="Title 1 | Subtitle 1&#10;Title 2 | Subtitle 2"></textarea>
+            <textarea id="bulkDesignIn" style="min-height:60px;" placeholder="Title 1 | Subtitle 1&#10;Title 2 | Subtitle 2"></textarea>
             <div class="row"><button id="runBulkDesignBtn" class="btn-outline btn-sm">Batch Export PNGs</button></div>
           </div>
         </div>
 
-        <!-- RIGHT LIVE INTERACTIVE CANVAS -->
-        <div class="card" style="position:sticky;top:16px;">
-          <h3>
-            Interactive Canvas
-            <span><button id="studioMobileZoomBtn" class="btn-outline btn-sm" style="margin-right:6px;">25% Mobile Check</button><span id="studioDimPill" class="pill pill-ok">1080×1350</span></span>
-          </h3>
-          <div class="row" style="margin-top:0;margin-bottom:8px;">
-            <button id="undoBtn" class="btn-outline btn-sm" title="Ctrl+Z">↶ Undo</button>
-            <button id="redoBtn" class="btn-outline btn-sm" title="Ctrl+Y">↷ Redo</button><button id="saveVerBtn" class="btn-outline btn-sm">💾 Save Ver</button><select id="verHistorySel" style="width:92px;"><option value="">Versions</option></select>
-            <select id="mockupSel" style="width:auto;">
-              <option value="none">Flat Canvas</option>
-              <option value="phone">Phone Mockup</option>
-              <option value="laptop">Laptop Mockup</option>
-              <option value="billboard">Billboard Frame</option>
+        <!-- RIGHT CANVA-STYLE WORKSPACE (TOP TOOLBAR + FLOATING PILL + CANVAS + BOTTOM PAGE BAR) -->
+        <div class="card" style="position:sticky;top:12px;">
+          <!-- FILE / UNDO / EXPORT STRIP -->
+          <div class="row" style="margin:0 0 8px;justify-content:space-between;">
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <button id="undoBtn" class="btn-outline btn-sm" title="Ctrl+Z">↶</button>
+              <button id="redoBtn" class="btn-outline btn-sm" title="Ctrl+Y">↷</button>
+              <button id="saveVerBtn" class="btn-outline btn-sm">💾 Ver</button>
+              <select id="verHistorySel" style="width:86px;padding:4px;"><option value="">Versions</option></select>
+              <select id="mockupSel" style="width:auto;padding:4px 6px;">
+                <option value="none">Flat Canvas</option><option value="phone">Phone</option><option value="laptop">Laptop</option><option value="billboard">Billboard</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <span id="studioDimPill" class="pill pill-ok">1080×1350</span>
+              <button id="expPngBtn" class="btn-sm">PNG</button>
+              <button id="expTransPngBtn" class="btn-outline btn-sm">Trans PNG</button>
+              <button id="expJpgBtn" class="btn-outline btn-sm">JPG</button>
+              <button id="expPdfBtn" class="btn-outline btn-sm">PDF (All)</button>
+              <button id="expSvgBtn" class="btn-outline btn-sm">SVG</button>
+              <button id="expTplJsonBtn" class="btn-outline btn-sm">JSON</button>
+            </div>
+          </div>
+
+          <!-- CANVA CONTEXTUAL TOP TOOLBAR (EXACT FEATURES FROM SCREENSHOT) -->
+          <div class="canva-topbar">
+            <button id="tbEditBtn" class="btn-outline">Edit</button>
+            <label style="margin:0;cursor:pointer;">
+              <span class="btn-outline" style="padding:5px 9px;font-size:0.76rem;border-radius:7px;display:inline-block;">Replace</span>
+              <input type="file" id="tbReplaceFile" accept="image/*" style="display:none;" />
+            </label>
+            <button id="rmBgBtn" class="btn-outline">BG Remover</button>
+            <button id="tbEraserBtn" class="btn-outline">Eraser</button>
+            <span class="canva-sep"></span>
+            <button class="canva-dot tb-swatch" data-c="#1D4ED8" style="background:#1D4ED8;" title="Royal Blue"></button>
+            <button class="canva-dot tb-swatch" data-c="#00A651" style="background:#00A651;" title="M-Pesa Green"></button>
+            <button class="canva-dot tb-swatch" data-c="#F59E0B" style="background:#F59E0B;" title="Gold"></button>
+            <button class="canva-dot tb-swatch" data-c="#FFFFFF" style="background:#FFFFFF;" title="White"></button>
+            <span class="canva-sep"></span>
+            <button id="tbCropBtn" class="btn-outline" title="Cycle Crop / Zoom Fit">⌌ Crop</button>
+            <button id="tbFlipHBtn" class="btn-outline" title="Flip Horizontal">⇄ Flip H</button>
+            <button id="tbFlipVBtn" class="btn-outline" title="Flip Vertical">⇅ Flip V</button>
+            <span title="Transparency" style="display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--muted);">
+              🏁<input type="range" id="elOp" min="0.1" max="1" step="0.05" value="1" style="width:58px;" />
+            </span>
+            <span class="canva-sep"></span>
+            <select id="tbAnimSel" style="width:94px;">
+              <option value="none">✨ Animate</option>
+              <option value="fade">Fade In</option>
+              <option value="rise">Rise Up</option>
+              <option value="pop">Pop Scale</option>
+              <option value="slide">Slide In</option>
             </select>
-            <button id="expPngBtn" class="btn-sm">PNG</button>
-            <button id="expTransPngBtn" class="btn-outline btn-sm">Trans PNG</button>
-            <button id="expJpgBtn" class="btn-outline btn-sm">JPG</button>
-            <button id="expPdfBtn" class="btn-outline btn-sm">PDF</button>
-            <button id="expSvgBtn" class="btn-outline btn-sm">SVG</button>
-            <button id="expTplJsonBtn" class="btn-outline btn-sm">JSON</button>
+            <button id="tbPosFrontBtn" class="btn-outline" title="Bring Forward">↑ Front</button>
+            <button id="tbPosBackBtn" class="btn-outline" title="Send Backward">↓ Back</button>
+            <button id="copyStyleBtn" class="btn-outline" title="Ctrl+Alt+C">🖌 Style</button>
+            <button id="pasteStyleBtn" class="btn-outline" title="Ctrl+Alt+V">Paste</button>
           </div>
+
+          <!-- FLOATING ELEMENT ACTION PILL (Replace / Lock / Duplicate / Delete — like Canva screenshot) -->
+          <div id="floatingBar" class="canva-float-pill" style="display:none;">
+            <span id="floatSelName" style="font-size:0.74rem;color:#94a3b8;font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Element</span>
+            <button id="flReplaceBtn" class="btn-outline" title="Replace Photo or Text">⇄ Replace</button>
+            <button id="flLockBtn" class="btn-outline" title="Lock / Unlock">🔓</button>
+            <button id="flDupBtn" class="btn-outline" title="Duplicate Element">⧉</button>
+            <button id="flDelBtn" class="btn-danger" title="Delete (Del Key)">🗑 Delete</button>
+          </div>
+
+          <!-- LIVE CANVAS -->
           <div id="mockupFrame" style="padding:8px;border-radius:14px;background:#080d1a;transition:all 0.2s;">
-            <canvas id="studioCanvas" width="1080" height="1350" style="max-height:630px;cursor:default;touch-action:none;"></canvas>
+            <canvas id="studioCanvas" width="1080" height="1350" style="max-height:610px;cursor:default;touch-action:none;"></canvas>
           </div>
-          <p style="font-size:0.75rem;color:var(--muted);margin-top:8px;text-align:center;">
-            <strong>Mouse Controls:</strong> Drag element to move • Drag <span style="color:#38bdf8;">■ Blue Corner</span> to resize • Drag <span style="color:#f59e0b;">◆ Amber Side</span> to thicken heading letters • Drag <span style="color:#22c55e;">● Green Top</span> to rotate
-          </p>
+
+          <!-- + ADD PAGE BUTTON (matching Canva screenshot) -->
+          <button id="addPageStudioBtn" class="add-page-btn">+ Add page</button>
+
+          <!-- BOTTOM BAR (Notes, Timer, Page Nav, Zoom Slider) -->
+          <div class="canva-bottombar">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="dNotesBtn" class="btn-outline btn-sm">📝 Notes</button>
+              <button id="dTimerBtn" class="btn-outline btn-sm">⏱ Timer</button>
+              <span id="dTimerTxt" style="color:var(--accent);font-weight:700;"></span>
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <button id="prevPageBtn" class="btn-outline btn-sm">←</button>
+              <span id="pagesCountLbl" style="font-weight:700;">Pages 1/1</span>
+              <button id="nextPageBtn" class="btn-outline btn-sm">→</button>
+              <button id="dupPageBtn" class="btn-outline btn-sm" title="Duplicate Page">⧉</button>
+              <button id="delPageBtn" class="btn-danger btn-sm" title="Delete Page">🗑</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input type="range" id="dZoomRange" min="150" max="760" value="540" style="width:86px;" />
+              <span id="dZoomPct">100%</span>
+            </div>
+          </div>
+          <textarea id="dPageNoteBox" style="display:none;margin-top:8px;min-height:58px;" placeholder="Notes for this design page..."></textarea>
         </div>
       </div>
     </div>
@@ -376,9 +423,9 @@ export function renderDesign(root) {
         <div class="card">
           <h3>60-30-10 Brand Color System (RGB + CMYK)</h3>
           <div class="row">
-            <div style="flex:1;"><label>60% Bg</label><input type="color" id="d60" value="#120926" /></div>
-            <div style="flex:1;"><label>30% Primary</label><input type="color" id="d30" value="#ffffff" /></div>
-            <div style="flex:1;"><label>10% Accent</label><input type="color" id="d10" value="#f59e0b" /></div>
+            <div style="flex:1;"><label>60% Bg</label><input type="color" id="d60" value="#FFFFFF" /></div>
+            <div style="flex:1;"><label>30% Primary</label><input type="color" id="d30" value="#0F172A" /></div>
+            <div style="flex:1;"><label>10% Accent</label><input type="color" id="d10" value="#00A651" /></div>
           </div>
           <div id="colorReadout" style="margin-top:10px;"></div>
           <div id="wcagOut" style="margin-top:10px;"></div>
@@ -388,12 +435,10 @@ export function renderDesign(root) {
           </div>
         </div>
         <div class="card">
-          <h3>7 Pro Design Categories Built Into Your Studio</h3>
-          <div class="list-item"><span><strong>1. Layout & Precision:</strong> Prompt templates, custom px/in/mm dimensions, layers, X/Y coords, alignment, Tidy Up, rulers, print bleed & Undo/Redo.</span></div>
-          <div class="list-item"><span><strong>2. Typography:</strong> Top 20 Google Fonts on-demand, custom .TTF/.OTF uploads, mouse-drag letter thickening, tracking & 8 text effects.</span></div>
-          <div class="list-item"><span><strong>3. Elements & Data:</strong> Shapes, arrows, vector stickers, freehand Draw tool, Bar/Pie/Donut charts & scannable QR codes.</span></div>
-          <div class="list-item"><span><strong>4. Photo Editing:</strong> Auto-Enhance, light/warmth/vignette/blur sliders, duotones, frames, solid BG knock-out & smart mockups.</span></div>
-          <div class="list-item"><span><strong>5. Export & Automation:</strong> Bulk Create + PNG, Transparent PNG, JPG, Print PDF, Vector SVG & JSON template export.</span></div>
+          <h3>Canva Pro Controls Built In</h3>
+          <div class="list-item"><span><strong>AI Online Search:</strong> Generates Lipa na M-Pesa, Laundry, Cyber & Campaign templates + fetches live internet photos.</span></div>
+          <div class="list-item"><span><strong>Element Actions:</strong> Replace, BG Remover, Interactive Pixel Eraser, Flip H/V, Crop Zoom, Animate, Lock, Duplicate & Delete.</span></div>
+          <div class="list-item"><span><strong>Multi-Page Workspace:</strong> Add/duplicate/delete pages, zoom slider, sprint timer, page notes & multi-page PDF export.</span></div>
         </div>
       </div>
     </div>
@@ -423,8 +468,7 @@ export function renderDesign(root) {
   `;
 
   function switchSub(name) {
-    activeSub = name;
-    safeSave("designSubTab", name);
+    activeSub = name; safeSave("designSubTab", name);
     root.querySelectorAll(".subtab-btn").forEach((b) => b.classList.toggle("active", b.dataset.sub === name));
     root.querySelectorAll(".subpanel").forEach((p) => (p.style.display = p.dataset.panel === name ? "block" : "none"));
   }
@@ -432,19 +476,36 @@ export function renderDesign(root) {
 
   const canvas = root.querySelector("#studioCanvas");
   const ctx = canvas.getContext("2d");
-
   function uid() { return "l_" + Math.random().toString(36).slice(2, 9); }
 
+  function syncActivePageToArray() {
+    if (!pages[pageIdx]) pages[pageIdx] = { note: "" };
+    pages[pageIdx] = { ...pages[pageIdx], w: docW, h: docH, bg: docBg, bgStyle: docBgStyle, layers };
+  }
+  function loadPageFromArray(newIdx) {
+    syncActivePageToArray();
+    pageIdx = Math.max(0, Math.min(pages.length - 1, newIdx));
+    const p = pages[pageIdx];
+    docW = p.w; docH = p.h; docBg = p.bg; docBgStyle = p.bgStyle || "solid"; layers = p.layers;
+    selectedId = layers[layers.length - 1]?.id || null;
+    root.querySelector("#canvasBgIn").value = isHex(docBg) ? docBg : "#FFFFFF";
+    root.querySelector("#canvasBgStyleSel").value = docBgStyle;
+    root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+    root.querySelector("#pagesCountLbl").textContent = `Pages ${pageIdx + 1}/${pages.length}`;
+    root.querySelector("#dPageNoteBox").value = p.note || "";
+    syncInspector(); renderLayersPanel(); renderStudio();
+  }
+
   function pushHistory() {
-    undoStack.push(JSON.stringify({ docW, docH, docBg, layers }));
+    undoStack.push(JSON.stringify({ docW, docH, docBg, docBgStyle, layers }));
     if (undoStack.length > 35) undoStack.shift();
     redoStack = [];
   }
-
   function restoreSnapshot(snapStr) {
     const s = JSON.parse(snapStr);
-    docW = s.docW; docH = s.docH; docBg = s.docBg; layers = s.layers;
-    root.querySelector("#canvasBgIn").value = isHex(docBg) ? docBg : "#0f172a";
+    docW = s.docW; docH = s.docH; docBg = s.docBg; docBgStyle = s.docBgStyle || "solid"; layers = s.layers;
+    syncActivePageToArray();
+    root.querySelector("#canvasBgIn").value = isHex(docBg) ? docBg : "#FFFFFF";
     root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
     syncInspector(); renderLayersPanel(); renderStudio();
   }
@@ -457,13 +518,14 @@ export function renderDesign(root) {
       x: Number(raw.x) || 100, y: Number(raw.y) || 100,
       w: Number(raw.w) || 320, h: Number(raw.h) || 200,
       rot: Number(raw.rot) || 0, opacity: raw.opacity ?? 1,
+      flipH: Boolean(raw.flipH), flipV: Boolean(raw.flipV), cropZoom: Number(raw.cropZoom) || 1,
       shadow: raw.shadow || "none", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
       text: raw.text ?? "NEW HEADING", fontSize: Number(raw.fontSize) || 64,
       font: raw.font || "Montserrat", fontWeight: Number(raw.fontWeight) || 800,
       strokeWidth: Number(raw.strokeWidth) || 0, strokeColor: raw.strokeColor || "#000000",
       letterSpacing: Number(raw.letterSpacing) || 0,
-      color: raw.color || "#ffffff", align: raw.align || "center", effect: raw.effect || "none",
-      shape: raw.shape || "rect", fill: raw.fill || "#2563eb", radius: Number(raw.radius) || 0,
+      color: raw.color || "#0F172A", align: raw.align || "center", effect: raw.effect || "none",
+      shape: raw.shape || "rect", fill: raw.fill || "#2563EB", radius: Number(raw.radius) || 0,
       src: raw.src || "", origSrc: raw.origSrc || raw.src || "",
       frame: raw.frame || "rect", duo: raw.duo || "none",
       bri: raw.bri ?? 100, con: raw.con ?? 100, sat: raw.sat ?? 100, warm: raw.warm ?? 0, tint: raw.tint ?? 0, vig: raw.vig ?? 0, blur: raw.blur ?? 0,
@@ -475,8 +537,7 @@ export function renderDesign(root) {
   function getImageObj(src, onReady) {
     if (!src) return null;
     if (imgCache.has(src)) return imgCache.get(src);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
+    const img = new Image(); img.crossOrigin = "anonymous";
     img.onload = () => { imgCache.set(src, img); onReady?.(); };
     img.src = src;
     return null;
@@ -486,23 +547,19 @@ export function renderDesign(root) {
     const fam = el.font.includes(",") ? el.font : `"${el.font}", system-ui, sans-serif`;
     return `${el.fontWeight || 800} ${el.fontSize}px ${fam}`;
   }
-
   function measureTrackedWidth(c, text, track) {
     const chars = [...(text || " ")];
     if (!track) return c.measureText(text || " ").width;
-    return chars.reduce((sum, ch) => sum + c.measureText(ch).width + track, 0) - track;
+    return chars.reduce((s, ch) => s + c.measureText(ch).width + track, 0) - track;
   }
-
   function drawTrackedText(c, text, x, y, align, track, strokeOnly = false, doStroke = false) {
     if (!track) {
       c.textAlign = align || "center";
       if (!strokeOnly) c.fillText(text, x, y);
       if (strokeOnly || doStroke) c.strokeText(text, x, y);
-      c.textAlign = "left";
-      return;
+      c.textAlign = "left"; return;
     }
-    const chars = [...(text || "")];
-    const totalW = measureTrackedWidth(c, text, track);
+    const chars = [...(text || "")], totalW = measureTrackedWidth(c, text, track);
     let curX = align === "center" ? x - totalW / 2 : align === "right" ? x - totalW : x;
     c.textAlign = "left";
     for (const ch of chars) {
@@ -511,14 +568,11 @@ export function renderDesign(root) {
       curX += c.measureText(ch).width + track;
     }
   }
-
   function getLayerBounds(el) {
     if (el.type === "text") {
-      ctx.save();
-      ctx.font = getFontString(el);
+      ctx.save(); ctx.font = getFontString(el);
       const tw = Math.max(90, measureTrackedWidth(ctx, el.text || " ", el.letterSpacing || 0) + 24);
-      const th = Math.max(40, el.fontSize * 1.25);
-      ctx.restore();
+      const th = Math.max(40, el.fontSize * 1.25); ctx.restore();
       const left = el.align === "center" ? el.x - tw / 2 : el.align === "right" ? el.x - tw : el.x;
       return { x: left, y: el.y - th * 0.78, w: tw, h: th };
     }
@@ -529,204 +583,156 @@ export function renderDesign(root) {
     }
     return { x: el.x, y: el.y, w: el.w, h: el.h };
   }
-
   function getHandles(b) {
-    return {
-      resize: { x: b.x + b.w, y: b.y + b.h },          // Bottom-Right blue corner
-      thicken: { x: b.x + b.w, y: b.y + b.h / 2 },     // Right-Middle amber diamond (thicken text / widen shape)
-      rotate: { x: b.x + b.w / 2, y: b.y - 38 }        // Top green circle
-    };
+    return { resize: { x: b.x + b.w, y: b.y + b.h }, thicken: { x: b.x + b.w, y: b.y + b.h / 2 }, rotate: { x: b.x + b.w / 2, y: b.y - 36 } };
   }
-
   function drawCurvedText(c, el, txt) {
-    c.save();
-    c.font = getFontString(el);
-    c.fillStyle = el.color;
-    c.textAlign = "center";
-    const radius = Math.max(200, el.fontSize * 5.0);
-    const chars = [...txt];
-    const step = ((el.fontSize * 0.7) + (el.letterSpacing || 0)) / radius;
-    const total = step * (chars.length - 1);
-    c.translate(el.x, el.y + radius * 0.65);
-    c.rotate(-total / 2);
-    chars.forEach((ch) => {
-      c.fillText(ch, 0, -radius * 0.65);
-      if (el.strokeWidth > 0) { c.lineWidth = el.strokeWidth; c.strokeStyle = el.strokeColor; c.strokeText(ch, 0, -radius * 0.65); }
-      c.rotate(step);
-    });
+    c.save(); c.font = getFontString(el); c.fillStyle = el.color; c.textAlign = "center";
+    const r = Math.max(200, el.fontSize * 5.0), chars = [...txt], step = ((el.fontSize * 0.7) + (el.letterSpacing || 0)) / r;
+    c.translate(el.x, el.y + r * 0.65); c.rotate(-(step * (chars.length - 1)) / 2);
+    chars.forEach((ch) => { c.fillText(ch, 0, -r * 0.65); c.rotate(step); });
     c.restore();
   }
 
-  function renderStudio(exporting = false, transparentBg = false, overrideVars = null) {
+  function renderStudio(exporting = false, transparentBg = false, overrideVars = null, animState = null) {
     if (canvas.width !== docW || canvas.height !== docH) { canvas.width = docW; canvas.height = docH; }
     ctx.clearRect(0, 0, docW, docH);
-    if (!transparentBg) { drawCanvasBackground(ctx, docW, docH, docBg, "#06B6D4", docBgStyle); if (grainOverlay) { ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = getGrainPattern(ctx); ctx.fillRect(0, 0, docW, docH); ctx.restore(); } }
+    if (!transparentBg) {
+      drawCanvasBackground(ctx, docW, docH, docBg, "#06B6D4", docBgStyle);
+      if (grainOverlay) { ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = getGrainPattern(ctx); ctx.fillRect(0, 0, docW, docH); ctx.restore(); }
+    }
 
     layers.forEach((el) => {
       if (el.hidden) return;
       ctx.save();
-      ctx.globalAlpha = el.opacity;
+      let aOp = el.opacity;
+      let aDx = 0, aDy = 0, aSc = 1;
+      if (animState) {
+        const t = animState.t;
+        if (animState.type === "fade") aOp *= t;
+        else if (animState.type === "rise") { aOp *= t; aDy = Math.round((1 - t) * 70); }
+        else if (animState.type === "slide") { aOp *= t; aDx = Math.round((1 - t) * -90); }
+        else if (animState.type === "pop") { aOp *= t; aSc = 0.72 + t * 0.28; }
+      }
+      ctx.globalAlpha = aOp;
 
-      if (el.shadow === "lift" || el.effect === "lift") { ctx.shadowColor = "rgba(0,0,0,0.4)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8; }
-      else if (el.shadow === "deep") { ctx.shadowColor = "rgba(0,0,0,0.65)"; ctx.shadowBlur = 28; ctx.shadowOffsetX = 12; ctx.shadowOffsetY = 16; }
-      else if (el.shadow === "neon" || el.effect === "neon") { ctx.shadowColor = el.type === "text" ? el.color : "#38bdf8"; ctx.shadowBlur = 28; }
+      if (el.shadow === "lift" || el.effect === "lift") { ctx.shadowColor = "rgba(0,0,0,0.38)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8; }
+      else if (el.shadow === "deep") { ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 28; ctx.shadowOffsetX = 12; ctx.shadowOffsetY = 16; }
+      else if (el.shadow === "neon" || el.effect === "neon") { ctx.shadowColor = el.type === "text" ? el.color : "#38bdf8"; ctx.shadowBlur = 26; }
 
       const b = getLayerBounds(el);
       const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-      if (el.rot) { ctx.translate(cx, cy); ctx.rotate((el.rot * Math.PI) / 180); ctx.translate(-cx, -cy); }
+      if (aDx || aDy) ctx.translate(aDx, aDy);
+      if (el.rot || el.flipH || el.flipV || aSc !== 1) {
+        ctx.translate(cx, cy);
+        if (el.rot) ctx.rotate((el.rot * Math.PI) / 180);
+        ctx.scale((el.flipH ? -1 : 1) * aSc, (el.flipV ? -1 : 1) * aSc);
+        ctx.translate(-cx, -cy);
+      }
 
-      if (el.type === "shape") { if (drawSpecialShape(ctx, el)) { ctx.restore(); return; }
+      if (el.type === "shape") {
+        if (drawSpecialShape(ctx, el)) { ctx.restore(); return; }
         ctx.fillStyle = el.fill;
         ctx.beginPath();
-        if (el.shape === "circle") {
-          ctx.ellipse(el.x + el.w / 2, el.y + el.h / 2, el.w / 2, el.h / 2, 0, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (el.shape === "arrow") {
-          const midY = el.y + el.h / 2, headW = Math.min(el.w * 0.35, 70);
-          ctx.moveTo(el.x, midY - el.h * 0.22); ctx.lineTo(el.x + el.w - headW, midY - el.h * 0.22);
-          ctx.lineTo(el.x + el.w - headW, el.y); ctx.lineTo(el.x + el.w, midY);
-          ctx.lineTo(el.x + el.w - headW, el.y + el.h); ctx.lineTo(el.x + el.w - headW, midY + el.h * 0.22);
+        if (el.shape === "circle") { ctx.ellipse(el.x + el.w / 2, el.y + el.h / 2, el.w / 2, el.h / 2, 0, 0, Math.PI * 2); ctx.fill(); }
+        else if (el.shape === "arrow") {
+          const midY = el.y + el.h / 2, hw = Math.min(el.w * 0.35, 70);
+          ctx.moveTo(el.x, midY - el.h * 0.22); ctx.lineTo(el.x + el.w - hw, midY - el.h * 0.22);
+          ctx.lineTo(el.x + el.w - hw, el.y); ctx.lineTo(el.x + el.w, midY);
+          ctx.lineTo(el.x + el.w - hw, el.y + el.h); ctx.lineTo(el.x + el.w - hw, midY + el.h * 0.22);
           ctx.lineTo(el.x, midY + el.h * 0.22); ctx.closePath(); ctx.fill();
-        } else {
-          ctx.roundRect(el.x, el.y, el.w, el.h, el.radius || 0);
-          ctx.fill();
-        }
-        if (el.strokeWidth > 0) {
-          ctx.strokeStyle = el.strokeColor || "#ffffff";
-          ctx.lineWidth = el.strokeWidth;
-          ctx.stroke();
-        }
+        } else { ctx.roundRect(el.x, el.y, el.w, el.h, el.radius || 0); ctx.fill(); }
+        if (el.strokeWidth > 0) { ctx.strokeStyle = el.strokeColor || "#ffffff"; ctx.lineWidth = el.strokeWidth; ctx.stroke(); }
       } else if (el.type === "chart") {
         drawChartLayer(ctx, el);
       } else if (el.type === "draw" && el.points.length > 1) {
-        ctx.lineCap = "round"; ctx.lineJoin = "round";
-        ctx.strokeStyle = el.color;
-        ctx.lineWidth = el.strokeWidth || 10;
-        if (el.brush === "highlighter") ctx.globalAlpha = el.opacity * 0.42;
-        ctx.beginPath();
-        ctx.moveTo(el.points[0].x + el.x, el.points[0].y + el.y);
-        for (let i = 1; i < el.points.length; i++) {
-          const prev = el.points[i - 1], curr = el.points[i];
-          ctx.quadraticCurveTo(prev.x + el.x, prev.y + el.y, (prev.x + curr.x) / 2 + el.x, (prev.y + curr.y) / 2 + el.y);
-        }
+        ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = el.color; ctx.lineWidth = el.strokeWidth || 10;
+        if (el.brush === "highlighter") ctx.globalAlpha = aOp * 0.42;
+        ctx.beginPath(); ctx.moveTo(el.points[0].x + el.x, el.points[0].y + el.y);
+        for (let i = 1; i < el.points.length; i++) ctx.lineTo(el.points[i].x + el.x, el.points[i].y + el.y);
         ctx.stroke();
       } else if (el.type === "image") {
         const img = getImageObj(el.src, () => renderStudio(false));
         if (img) {
-          ctx.save();
-          ctx.beginPath();
+          ctx.save(); ctx.beginPath();
           if (el.frame === "circle") ctx.ellipse(el.x + el.w / 2, el.y + el.h / 2, el.w / 2, el.h / 2, 0, 0, Math.PI * 2);
-          else if (el.frame === "rounded") ctx.roundRect(el.x, el.y, el.w, el.h, 36);
+          else if (el.frame === "rounded") ctx.roundRect(el.x, el.y, el.w, el.h, 32);
           else ctx.rect(el.x, el.y, el.w, el.h);
           ctx.clip();
-          const warmF = el.warm > 0 ? `sepia(${el.warm / 100})` : ""; const tintF = el.tint ? `hue-rotate(${el.tint}deg)` : "";
+          const warmF = el.warm > 0 ? `sepia(${el.warm / 100})` : "", tintF = el.tint ? `hue-rotate(${el.tint}deg)` : "";
           ctx.filter = `brightness(${el.bri}%) contrast(${el.con}%) saturate(${el.sat}%) blur(${el.blur}px) ${warmF} ${tintF} ${DUOTONE_FILTERS[el.duo] || ""}`.trim();
-          ctx.drawImage(img, el.x, el.y, el.w, el.h);
+          const z = el.cropZoom || 1;
+          const dw = el.w * z, dh = el.h * z;
+          ctx.drawImage(img, el.x - (dw - el.w) / 2, el.y - (dh - el.h) / 2, dw, dh);
           ctx.filter = "none";
           if (el.vig > 0) {
             const g = ctx.createRadialGradient(el.x + el.w / 2, el.y + el.h / 2, Math.min(el.w, el.h) * 0.25, el.x + el.w / 2, el.y + el.h / 2, Math.max(el.w, el.h) * 0.72);
-            g.addColorStop(0, "rgba(0,0,0,0)");
-            g.addColorStop(1, `rgba(0,0,0,${el.vig / 100})`);
-            ctx.fillStyle = g;
-            ctx.fillRect(el.x, el.y, el.w, el.h);
+            g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, `rgba(0,0,0,${el.vig / 100})`);
+            ctx.fillStyle = g; ctx.fillRect(el.x, el.y, el.w, el.h);
           }
           ctx.restore();
         }
       } else if (el.type === "text") {
         let txt = el.text || "";
         if (overrideVars) txt = txt.replace(/\{\{TITLE\}\}/g, overrideVars.title).replace(/\{\{SUBTITLE\}\}/g, overrideVars.subtitle);
-        if (el.effect === "curve") {
-          drawCurvedText(ctx, el, txt);
-        } else {
-          ctx.font = getFontString(el);
-          ctx.lineJoin = "round";
-          const track = el.letterSpacing || 0;
+        if (el.effect === "curve") drawCurvedText(ctx, el, txt);
+        else {
+          ctx.font = getFontString(el); ctx.lineJoin = "round"; const tr = el.letterSpacing || 0;
           if (el.effect === "glitch") {
-            ctx.fillStyle = "#06b6d4"; drawTrackedText(ctx, txt, el.x - 5, el.y - 2, el.align, track);
-            ctx.fillStyle = "#ec4899"; drawTrackedText(ctx, txt, el.x + 5, el.y + 2, el.align, track);
-            ctx.fillStyle = el.color; drawTrackedText(ctx, txt, el.x, el.y, el.align, track);
+            ctx.fillStyle = "#06b6d4"; drawTrackedText(ctx, txt, el.x - 5, el.y - 2, el.align, tr);
+            ctx.fillStyle = "#ec4899"; drawTrackedText(ctx, txt, el.x + 5, el.y + 2, el.align, tr);
+            ctx.fillStyle = el.color; drawTrackedText(ctx, txt, el.x, el.y, el.align, tr);
           } else if (el.effect === "echo") {
-            ctx.fillStyle = el.color; ctx.globalAlpha = el.opacity * 0.25; drawTrackedText(ctx, txt, el.x + 12, el.y + 12, el.align, track);
-            ctx.globalAlpha = el.opacity * 0.5; drawTrackedText(ctx, txt, el.x + 6, el.y + 6, el.align, track);
-            ctx.globalAlpha = el.opacity; drawTrackedText(ctx, txt, el.x, el.y, el.align, track);
+            ctx.fillStyle = el.color; ctx.globalAlpha = aOp * 0.25; drawTrackedText(ctx, txt, el.x + 12, el.y + 12, el.align, tr);
+            ctx.globalAlpha = aOp * 0.5; drawTrackedText(ctx, txt, el.x + 6, el.y + 6, el.align, tr);
+            ctx.globalAlpha = aOp; drawTrackedText(ctx, txt, el.x, el.y, el.align, tr);
           } else if (el.effect === "splice") {
-            ctx.fillStyle = "#f59e0b"; drawTrackedText(ctx, txt, el.x + 6, el.y + 6, el.align, track);
-            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || 3);
-            drawTrackedText(ctx, txt, el.x, el.y, el.align, track, true);
+            ctx.fillStyle = "#f59e0b"; drawTrackedText(ctx, txt, el.x + 6, el.y + 6, el.align, tr);
+            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || 3); drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, true);
           } else if (el.effect === "hollow") {
-            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || Math.round(el.fontSize * 0.05));
-            drawTrackedText(ctx, txt, el.x, el.y, el.align, track, true);
+            ctx.strokeStyle = el.color; ctx.lineWidth = Math.max(3, el.strokeWidth || Math.round(el.fontSize * 0.05)); drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, true);
           } else {
             ctx.fillStyle = el.color;
-            if (el.strokeWidth > 0) {
-              ctx.strokeStyle = el.strokeColor || el.color;
-              ctx.lineWidth = el.strokeWidth;
-              drawTrackedText(ctx, txt, el.x, el.y, el.align, track, false, true);
-            } else {
-              drawTrackedText(ctx, txt, el.x, el.y, el.align, track, false, false);
-            }
+            if (el.strokeWidth > 0) { ctx.strokeStyle = el.strokeColor || el.color; ctx.lineWidth = el.strokeWidth; drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, false, true); }
+            else drawTrackedText(ctx, txt, el.x, el.y, el.align, tr, false, false);
           }
         }
       }
       ctx.restore();
     });
 
-    if (!exporting) {
+    if (!exporting && !animState) {
       if (showGuides) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(56,189,248,0.42)"; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
-        const m = Math.round(Math.min(docW, docH) * 0.06);
-        ctx.strokeRect(m, m, docW - m * 2, docH - m * 2);
-        ctx.strokeStyle = "rgba(34,197,94,0.3)";
-        ctx.beginPath(); ctx.moveTo(docW / 2, 0); ctx.lineTo(docW / 2, docH); ctx.moveTo(0, docH / 2); ctx.lineTo(docW, docH / 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
-      if (showBleed) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(239,68,68,0.8)"; ctx.lineWidth = 3; ctx.setLineDash([14, 6]);
-        ctx.strokeRect(24, 24, docW - 48, docH - 48);
+        ctx.save(); ctx.strokeStyle = "rgba(56,189,248,0.4)"; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+        const m = Math.round(Math.min(docW, docH) * 0.06); ctx.strokeRect(m, m, docW - m * 2, docH - m * 2);
+        ctx.strokeStyle = "rgba(34,197,94,0.28)"; ctx.beginPath(); ctx.moveTo(docW / 2, 0); ctx.lineTo(docW / 2, docH); ctx.moveTo(0, docH / 2); ctx.lineTo(docW, docH / 2); ctx.stroke();
         ctx.setLineDash([]); ctx.restore();
       }
-
+      if (showBleed) {
+        ctx.save(); ctx.strokeStyle = "rgba(239,68,68,0.8)"; ctx.lineWidth = 3; ctx.setLineDash([14, 6]);
+        ctx.strokeRect(24, 24, docW - 48, docH - 48); ctx.setLineDash([]); ctx.restore();
+      }
       const sel = layers.find((l) => l.id === selectedId);
       if (sel && !sel.hidden && !drawMode) {
-        const b = getLayerBounds(sel);
-        const h = getHandles(b);
+        const b = getLayerBounds(sel), h = getHandles(b);
         ctx.save();
-        ctx.strokeStyle = sel.locked ? "#f59e0b" : "#38bdf8";
-        ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+        ctx.strokeStyle = eraserMode ? "#ef4444" : sel.locked ? "#f59e0b" : "#8b5cf6";
+        ctx.lineWidth = 4;
         ctx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
-        ctx.setLineDash([]);
-
-        if (!sel.locked) {
-          // Top rotation connector + green dot
-          ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(b.x + b.w / 2, b.y - 4); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
+        if (!sel.locked && !eraserMode) {
+          ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x + b.w / 2, b.y - 4); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
           ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(h.rotate.x, h.rotate.y, 12, 0, Math.PI * 2); ctx.fill();
-
-          // Bottom-Right Blue Resize Handle
           ctx.fillStyle = "#38bdf8"; ctx.strokeStyle = "#0b1120"; ctx.lineWidth = 3;
-          ctx.fillRect(h.resize.x - 12, h.resize.y - 12, 24, 24);
-          ctx.strokeRect(h.resize.x - 12, h.resize.y - 12, 24, 24);
-
-          // Right-Middle Amber Diamond (Drag to Thicken Letters / Widen)
-          ctx.fillStyle = "#f59e0b";
-          ctx.beginPath();
-          ctx.moveTo(h.thicken.x, h.thicken.y - 14);
-          ctx.lineTo(h.thicken.x + 14, h.thicken.y);
-          ctx.lineTo(h.thicken.x, h.thicken.y + 14);
-          ctx.lineTo(h.thicken.x - 14, h.thicken.y);
+          ctx.fillRect(h.resize.x - 12, h.resize.y - 12, 24, 24); ctx.strokeRect(h.resize.x - 12, h.resize.y - 12, 24, 24);
+          ctx.fillStyle = "#f59e0b"; ctx.beginPath();
+          ctx.moveTo(h.thicken.x, h.thicken.y - 14); ctx.lineTo(h.thicken.x + 14, h.thicken.y);
+          ctx.lineTo(h.thicken.x, h.thicken.y + 14); ctx.lineTo(h.thicken.x - 14, h.thicken.y);
           ctx.closePath(); ctx.fill(); ctx.stroke();
         }
-
         if (dragBadgeText) {
-          ctx.font = "800 22px system-ui, sans-serif";
-          const tw = ctx.measureText(dragBadgeText).width + 26;
-          ctx.fillStyle = "#0f172a";
-          ctx.beginPath(); ctx.roundRect(b.x, Math.max(10, b.y - 46), tw, 36, 8); ctx.fill();
-          ctx.fillStyle = "#38bdf8";
-          ctx.fillText(dragBadgeText, b.x + 13, Math.max(35, b.y - 21));
+          ctx.font = "800 22px system-ui"; const tw = ctx.measureText(dragBadgeText).width + 24;
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.roundRect(b.x, Math.max(10, b.y - 44), tw, 34, 8); ctx.fill();
+          ctx.fillStyle = "#38bdf8"; ctx.fillText(dragBadgeText, b.x + 12, Math.max(34, b.y - 20));
         }
         ctx.restore();
       }
@@ -737,8 +743,12 @@ export function renderDesign(root) {
     const sel = layers.find((l) => l.id === selectedId);
     root.querySelector("#noSelHint").style.display = sel ? "none" : "block";
     root.querySelector("#inspectorBox").style.display = sel ? "block" : "none";
+    const fbar = root.querySelector("#floatingBar");
+    fbar.style.display = sel ? "flex" : "none";
     if (!sel) return;
 
+    root.querySelector("#floatSelName").textContent = sel.name;
+    root.querySelector("#flLockBtn").textContent = sel.locked ? "🔒" : "🔓";
     root.querySelector("#elX").value = Math.round(sel.x);
     root.querySelector("#elY").value = Math.round(sel.y);
     root.querySelector("#elSize").value = Math.round(sel.type === "text" ? sel.fontSize : sel.w);
@@ -755,63 +765,48 @@ export function renderDesign(root) {
       root.querySelector("#elText").value = sel.text;
       const fSel = root.querySelector("#elFont");
       if ([...fSel.options].some((o) => o.value === sel.font)) fSel.value = sel.font;
-      root.querySelector("#elWeight").value = sel.fontWeight || 800;
-      root.querySelector("#fwVal").textContent = sel.fontWeight || 800;
-      root.querySelector("#elStrokeW").value = sel.strokeWidth || 0;
-      root.querySelector("#stVal").textContent = `${sel.strokeWidth || 0}px`;
+      root.querySelector("#elWeight").value = sel.fontWeight || 800; root.querySelector("#fwVal").textContent = sel.fontWeight || 800;
+      root.querySelector("#elStrokeW").value = sel.strokeWidth || 0; root.querySelector("#stVal").textContent = `${sel.strokeWidth || 0}px`;
       root.querySelector("#elTrack").value = sel.letterSpacing || 0;
       root.querySelector("#elTextFx").value = sel.effect || "none";
-      root.querySelector("#elColor").value = isHex(sel.color) ? sel.color : "#ffffff";
+      root.querySelector("#elColor").value = isHex(sel.color) ? sel.color : "#0F172A";
       root.querySelector("#elStrokeCol").value = isHex(sel.strokeColor) ? sel.strokeColor : "#000000";
       root.querySelector("#elAlign").value = sel.align || "center";
     } else if (sel.type === "shape") {
-      root.querySelector("#elH").value = sel.h;
-      root.querySelector("#elRad").value = sel.radius;
+      root.querySelector("#elH").value = sel.h; root.querySelector("#elRad").value = sel.radius;
       root.querySelector("#elShapeBW").value = sel.strokeWidth || 0;
-      root.querySelector("#elFill").value = isHex(sel.fill) ? sel.fill : "#2563eb";
-      root.querySelector("#elShapeBC").value = isHex(sel.strokeColor) ? sel.strokeColor : "#ffffff";
+      root.querySelector("#elFill").value = isHex(sel.fill) ? sel.fill : "#2563EB";
+      root.querySelector("#elShapeBC").value = isHex(sel.strokeColor) ? sel.strokeColor : "#FFFFFF";
     } else if (sel.type === "chart") {
-      root.querySelector("#chType").value = sel.chartType;
-      root.querySelector("#chData").value = sel.chartData;
+      root.querySelector("#chType").value = sel.chartType; root.querySelector("#chData").value = sel.chartData;
       root.querySelector("#chColor").value = isHex(sel.fill) ? sel.fill : "#38bdf8";
     } else if (sel.type === "image") {
-      root.querySelector("#imgFrame").value = sel.frame;
-      root.querySelector("#imgDuo").value = sel.duo;
-      root.querySelector("#imgBri").value = sel.bri;
-      root.querySelector("#imgCon").value = sel.con;
-      root.querySelector("#imgSat").value = sel.sat;
-      root.querySelector("#imgWarm").value = sel.warm || 0;
-      root.querySelector("#imgVig").value = sel.vig || 0;
-      root.querySelector("#imgBlur").value = sel.blur;
+      root.querySelector("#imgFrame").value = sel.frame; root.querySelector("#imgDuo").value = sel.duo;
+      root.querySelector("#imgBri").value = sel.bri; root.querySelector("#imgCon").value = sel.con;
+      root.querySelector("#imgSat").value = sel.sat; root.querySelector("#imgWarm").value = sel.warm || 0;
+      root.querySelector("#imgTint").value = sel.tint || 0; root.querySelector("#imgVig").value = sel.vig || 0; root.querySelector("#imgBlur").value = sel.blur;
     }
   }
 
   function renderLayersPanel() {
-    const box = root.querySelector("#layersList");
-    box.innerHTML = "";
+    const box = root.querySelector("#layersList"); box.innerHTML = "";
     [...layers].reverse().forEach((el) => {
       const realIdx = layers.indexOf(el);
-      const row = document.createElement("div");
-      row.className = "list-item";
+      const row = document.createElement("div"); row.className = "list-item";
       if (el.id === selectedId) row.style.borderColor = "var(--accent)";
-      const name = document.createElement("span");
-      name.style.cssText = "cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.8rem;";
+      const name = document.createElement("span"); name.style.cssText = "cursor:pointer;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.79rem;";
       const ico = el.type === "image" ? "🖼" : el.type === "shape" ? "◼" : el.type === "chart" ? "📊" : el.type === "draw" ? "✏" : "T";
       name.textContent = `${ico} ${el.name}`;
       name.addEventListener("click", () => { selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
-
       const btns = document.createElement("div"); btns.style.cssText = "display:flex;gap:3px;";
-      const mkBtn = (txt, title, fn, cls = "btn-outline btn-sm") => {
-        const b = document.createElement("button"); b.className = cls; b.textContent = txt; b.title = title;
-        b.style.padding = "2px 6px"; b.addEventListener("click", fn); return b;
-      };
+      const mk = (t, title, fn, cls = "btn-outline btn-sm") => { const b = document.createElement("button"); b.className = cls; b.textContent = t; b.title = title; b.style.padding = "2px 6px"; b.addEventListener("click", fn); return b; };
       btns.append(
-        mkBtn("↑", "Forward", () => { if (realIdx < layers.length - 1) { pushHistory(); [layers[realIdx], layers[realIdx + 1]] = [layers[realIdx + 1], layers[realIdx]]; renderLayersPanel(); renderStudio(); } }),
-        mkBtn("↓", "Backward", () => { if (realIdx > 0) { pushHistory(); [layers[realIdx], layers[realIdx - 1]] = [layers[realIdx - 1], layers[realIdx]]; renderLayersPanel(); renderStudio(); } }),
-        mkBtn("⧉", "Duplicate", () => { pushHistory(); const copy = normalizeLayer({ ...el, id: uid(), x: el.x + 25, y: el.y + 25, name: el.name + " Copy" }); layers.push(copy); selectedId = copy.id; syncInspector(); renderLayersPanel(); renderStudio(); }),
-        mkBtn(el.locked ? "🔒" : "🔓", "Lock", () => { el.locked = !el.locked; renderLayersPanel(); renderStudio(); }),
-        mkBtn(el.hidden ? "🚫" : "👁", "Hide", () => { el.hidden = !el.hidden; renderLayersPanel(); renderStudio(); }),
-        mkBtn("×", "Delete", () => { pushHistory(); layers.splice(realIdx, 1); if (selectedId === el.id) selectedId = layers[layers.length - 1]?.id || null; syncInspector(); renderLayersPanel(); renderStudio(); }, "btn-danger btn-sm")
+        mk("↑", "Forward", () => { if (realIdx < layers.length - 1) { pushHistory(); [layers[realIdx], layers[realIdx + 1]] = [layers[realIdx + 1], layers[realIdx]]; renderLayersPanel(); renderStudio(); } }),
+        mk("↓", "Back", () => { if (realIdx > 0) { pushHistory(); [layers[realIdx], layers[realIdx - 1]] = [layers[realIdx - 1], layers[realIdx]]; renderLayersPanel(); renderStudio(); } }),
+        mk("⧉", "Dup", () => { pushHistory(); const c = normalizeLayer({ ...el, id: uid(), x: el.x + 25, y: el.y + 25, name: el.name + " Copy" }); layers.push(c); selectedId = c.id; syncInspector(); renderLayersPanel(); renderStudio(); }),
+        mk(el.locked ? "🔒" : "🔓", "Lock", () => { el.locked = !el.locked; syncInspector(); renderLayersPanel(); renderStudio(); }),
+        mk(el.hidden ? "🚫" : "👁", "Hide", () => { el.hidden = !el.hidden; renderLayersPanel(); renderStudio(); }),
+        mk("×", "Delete", () => { pushHistory(); layers.splice(realIdx, 1); if (selectedId === el.id) selectedId = layers[layers.length - 1]?.id || null; syncInspector(); renderLayersPanel(); renderStudio(); }, "btn-danger btn-sm")
       );
       row.append(name, btns); box.appendChild(row);
     });
@@ -820,84 +815,126 @@ export function renderDesign(root) {
   function applyTemplate(tpl, recordUndo = true) {
     if (recordUndo && layers.length) pushHistory();
     docW = Number(tpl.width) || 1080; docH = Number(tpl.height) || 1350;
-    docBg = tpl.bg || "#120926"; docName = sanitizeFilename(tpl.name, "design");
+    docBg = tpl.bg || "#FFFFFF"; docBgStyle = tpl.bgStyle || "solid";
+    docName = sanitizeFilename(tpl.name, "design");
     layers = (tpl.layers || []).map(normalizeLayer);
-    selectedId = layers.find((l) => l.type === "text")?.id || layers[layers.length - 1]?.id || null;
-    root.querySelector("#canvasBgIn").value = isHex(docBg) ? docBg : "#120926";
+    if (!pages.length) pages = [{ w: docW, h: docH, bg: docBg, bgStyle: docBgStyle, layers, note: "" }];
+    else pages[pageIdx] = { ...pages[pageIdx], w: docW, h: docH, bg: docBg, bgStyle: docBgStyle, layers };
+    selectedId = layers.find((l) => l.type === "image" || l.type === "text")?.id || layers[layers.length - 1]?.id || null;
+    root.querySelector("#canvasBgIn").value = isHex(docBg) ? docBg : "#FFFFFF";
+    root.querySelector("#canvasBgStyleSel").value = docBgStyle;
     root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+    root.querySelector("#pagesCountLbl").textContent = `Pages ${pageIdx + 1}/${pages.length}`;
     root.querySelector("#custW").value = docW; root.querySelector("#custH").value = docH;
     layers.forEach((l) => { if (l.type === "text") loadGoogleFontOnDemand(l.font, () => renderStudio()); });
     syncInspector(); renderLayersPanel(); renderStudio();
     showToast(`Loaded: ${tpl.name}`);
   }
 
-  // --- INTERACTIVE MOUSE DRAG (MOVE + RESIZE CORNER + THICKEN LETTERS + ROTATE + FREEHAND DRAW) ---
-  let dragAction = null, startPt = null, startState = null, activeDrawLayer = null;
+  function replaceSelectedPhoto(src, label = "Replaced Photo") {
+    const sel = layers.find((l) => l.id === selectedId);
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => {
+      pushHistory();
+      imgCache.set(src, img);
+      if (sel && sel.type === "image") {
+        sel.src = src; sel.origSrc = src; sel.name = label; sel.cropZoom = 1;
+        syncInspector(); renderLayersPanel(); renderStudio();
+        showToast("Replaced selected photo!");
+      } else if (sel && sel.type === "shape") {
+        // Replace a photo placeholder shape slot directly in place!
+        const idx = layers.indexOf(sel);
+        const newImgLayer = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: sel.x, y: sel.y, w: sel.w, h: sel.h, frame: sel.radius > 8 ? "rounded" : "rect" });
+        layers.splice(idx, 1, newImgLayer);
+        selectedId = newImgLayer.id; syncInspector(); renderLayersPanel(); renderStudio();
+        showToast("Replaced frame with photo!");
+      } else {
+        const tw = Math.min(docW * 0.72, img.width), th = (img.height / img.width) * tw;
+        const el = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: (docW - tw) / 2, y: (docH - th) / 2, w: Math.round(tw), h: Math.round(th) });
+        layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
+        showToast("Added photo to canvas!");
+      }
+    };
+    img.onerror = () => showToast("Host blocked hotlinking — upload image from PC instead.");
+    img.src = src;
+  }
 
+  // --- INTERACTIVE POINTER ENGINE (MOVE, RESIZE, THICKEN, ROTATE, FREEHAND DRAW, PIXEL ERASER) ---
+  let dragAction = null, startPt = null, startState = null, activeDrawLayer = null;
   function getCanvasCoords(e) {
     const rect = canvas.getBoundingClientRect();
     return { x: ((e.clientX - rect.left) / rect.width) * docW, y: ((e.clientY - rect.top) / rect.height) * docH };
   }
   const near = (pt, h, r = 24) => Math.hypot(pt.x - h.x, pt.y - h.y) <= r;
 
+  function eraseAtPoint(sel, pt) {
+    if (!activeEraseCanvas) return;
+    const ec = activeEraseCanvas.getContext("2d");
+    const relX = ((pt.x - sel.x) / sel.w) * activeEraseCanvas.width;
+    const relY = ((pt.y - sel.y) / sel.h) * activeEraseCanvas.height;
+    const r = (eraserSize / sel.w) * activeEraseCanvas.width;
+    ec.save();
+    ec.globalCompositeOperation = "destination-out";
+    ec.beginPath(); ec.arc(relX, relY, Math.max(4, r), 0, Math.PI * 2); ec.fill();
+    ec.restore();
+    const url = activeEraseCanvas.toDataURL("image/png");
+    const ni = new Image();
+    ni.onload = () => { imgCache.set(url, ni); sel.src = url; renderStudio(); };
+    ni.src = url;
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
     const pt = getCanvasCoords(e);
-    if (drawMode) {
-      pushHistory();
-      activeDrawLayer = normalizeLayer({ type: "draw", name: `Sketch (${drawBrush})`, x: 0, y: 0, color: drawColor, strokeWidth: drawSize, brush: drawBrush, points: [pt] });
-      layers.push(activeDrawLayer);
-      selectedId = activeDrawLayer.id;
-      dragAction = "draw";
-      canvas.setPointerCapture(e.pointerId);
-      renderStudio();
+    if (eraserMode) {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel || sel.type !== "image") { showToast("Select an uploaded photo first to erase."); return; }
+      const img = imgCache.get(sel.src); if (!img) return;
+      try {
+        pushHistory();
+        const off = document.createElement("canvas"); off.width = img.width; off.height = img.height;
+        off.getContext("2d").drawImage(img, 0, 0);
+        off.getContext("2d").getImageData(0, 0, 1, 1); // verify non-tainted
+        activeEraseCanvas = off; dragAction = "erase"; canvas.setPointerCapture(e.pointerId);
+        eraseAtPoint(sel, pt);
+      } catch { showToast("Eraser works on uploaded photos from PC (external URLs are protected)."); }
       return;
     }
 
-    // Check active element's handles first
+    if (drawMode) {
+      pushHistory();
+      activeDrawLayer = normalizeLayer({ type: "draw", name: `Sketch (${drawBrush})`, x: 0, y: 0, color: drawColor, strokeWidth: drawSize, brush: drawBrush, points: [pt] });
+      layers.push(activeDrawLayer); selectedId = activeDrawLayer.id; dragAction = "draw";
+      canvas.setPointerCapture(e.pointerId); renderStudio(); return;
+    }
+
     const curSel = layers.find((l) => l.id === selectedId);
     if (curSel && !curSel.hidden && !curSel.locked) {
       const h = getHandles(getLayerBounds(curSel));
-      if (near(pt, h.resize, 26)) {
-        pushHistory(); dragAction = "resize"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return;
-      }
-      if (near(pt, h.thicken, 26)) {
-        pushHistory(); dragAction = "thicken"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return;
-      }
-      if (near(pt, h.rotate, 26)) {
-        pushHistory(); dragAction = "rotate"; startPt = pt; startState = { ...curSel, b: getLayerBounds(curSel) }; canvas.setPointerCapture(e.pointerId); return;
-      }
+      if (near(pt, h.resize, 26)) { pushHistory(); dragAction = "resize"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      if (near(pt, h.thicken, 26)) { pushHistory(); dragAction = "thicken"; startPt = pt; startState = { ...curSel }; canvas.setPointerCapture(e.pointerId); return; }
+      if (near(pt, h.rotate, 26)) { pushHistory(); dragAction = "rotate"; startPt = pt; startState = { ...curSel, b: getLayerBounds(curSel) }; canvas.setPointerCapture(e.pointerId); return; }
     }
 
-    // Hit-test layers top-to-bottom (Ctrl/Cmd+Click cycles through buried stacked layers!)
     const hits = [];
     for (let i = layers.length - 1; i >= 0; i--) {
-      const el = layers[i];
-      if (el.hidden) continue;
+      const el = layers[i]; if (el.hidden) continue;
       const b = getLayerBounds(el);
       if (pt.x >= b.x - 10 && pt.x <= b.x + b.w + 10 && pt.y >= b.y - 10 && pt.y <= b.y + b.h + 10) hits.push(el);
     }
     let hit = hits[0] || null;
     if ((e.ctrlKey || e.metaKey) && hits.length > 1) {
-      const curPos = hits.findIndex((h) => h.id === selectedId);
-      hit = hits[(curPos + 1) % hits.length];
-      showToast(`Selected buried layer: ${hit.name}`);
+      hit = hits[(hits.findIndex((h) => h.id === selectedId) + 1) % hits.length];
+      showToast(`Buried layer: ${hit.name}`);
     }
     selectedId = hit ? hit.id : null;
     syncInspector(); renderLayersPanel(); renderStudio();
-    if (hit && !hit.locked) {
-      pushHistory();
-      dragAction = "move";
-      startPt = pt;
-      startState = { x: hit.x, y: hit.y };
-      canvas.setPointerCapture(e.pointerId);
-    }
+    if (hit && !hit.locked) { pushHistory(); dragAction = "move"; startPt = pt; startState = { x: hit.x, y: hit.y }; canvas.setPointerCapture(e.pointerId); }
   });
 
   canvas.addEventListener("pointermove", (e) => {
     const pt = getCanvasCoords(e);
     if (!dragAction) {
-      // Update cursor affordance on hover
-      if (drawMode) { canvas.style.cursor = "crosshair"; return; }
+      if (drawMode || eraserMode) { canvas.style.cursor = "crosshair"; return; }
       const sel = layers.find((l) => l.id === selectedId);
       if (sel && !sel.locked && !sel.hidden) {
         const h = getHandles(getLayerBounds(sel));
@@ -905,85 +942,53 @@ export function renderDesign(root) {
         if (near(pt, h.thicken, 26)) { canvas.style.cursor = "ew-resize"; return; }
         if (near(pt, h.rotate, 26)) { canvas.style.cursor = "grab"; return; }
       }
-      canvas.style.cursor = "move";
-      return;
+      canvas.style.cursor = "move"; return;
     }
-
-    if (dragAction === "draw" && activeDrawLayer) {
-      activeDrawLayer.points.push(pt);
-      renderStudio();
-      return;
-    }
-
-    const sel = layers.find((l) => l.id === selectedId);
-    if (!sel || sel.locked) return;
+    if (dragAction === "erase") { const sel = layers.find((l) => l.id === selectedId); if (sel) eraseAtPoint(sel, pt); return; }
+    if (dragAction === "draw" && activeDrawLayer) { activeDrawLayer.points.push(pt); renderStudio(); return; }
+    const sel = layers.find((l) => l.id === selectedId); if (!sel || sel.locked) return;
     const dx = pt.x - startPt.x, dy = pt.y - startPt.y;
-
     if (dragAction === "move") {
       let nx = startState.x + dx, ny = startState.y + dy;
       if (snapGrid) { nx = Math.round(nx / 8) * 8; ny = Math.round(ny / 8) * 8; }
-      sel.x = nx; sel.y = ny;
-      dragBadgeText = `X: ${Math.round(nx)}  Y: ${Math.round(ny)}`;
+      sel.x = nx; sel.y = ny; dragBadgeText = `X:${Math.round(nx)} Y:${Math.round(ny)}`;
     } else if (dragAction === "resize") {
-      if (sel.type === "text") {
-        sel.fontSize = Math.max(16, Math.min(280, Math.round(startState.fontSize + (dx + dy) * 0.25)));
-        dragBadgeText = `Font Size: ${sel.fontSize}px`;
-      } else {
-        const nw = Math.max(30, Math.round(startState.w + dx));
-        const ratio = startState.h / Math.max(1, startState.w);
-        sel.w = nw;
-        sel.h = sel.type === "image" ? Math.round(nw * ratio) : Math.max(20, Math.round(startState.h + dy));
-        dragBadgeText = `${sel.w} × ${sel.h}px`;
-      }
+      if (sel.type === "text") { sel.fontSize = Math.max(16, Math.min(280, Math.round(startState.fontSize + (dx + dy) * 0.25))); dragBadgeText = `Size: ${sel.fontSize}px`; }
+      else { const nw = Math.max(30, Math.round(startState.w + dx)), ratio = startState.h / Math.max(1, startState.w); sel.w = nw; sel.h = sel.type === "image" ? Math.round(nw * ratio) : Math.max(20, Math.round(startState.h + dy)); dragBadgeText = `${sel.w}×${sel.h}`; }
     } else if (dragAction === "thicken") {
       if (sel.type === "text") {
-        // Dragging right thickens font weight (100-900) and adds smooth bold stroke!
-        const weightSteps = [100, 300, 400, 600, 700, 800, 900];
-        const baseIdx = Math.max(0, weightSteps.indexOf(startState.fontWeight || 700));
-        const shift = Math.round(dx / 24);
-        const nextIdx = Math.max(0, Math.min(weightSteps.length - 1, baseIdx + shift));
-        sel.fontWeight = weightSteps[nextIdx];
-        const extraStroke = dx > 45 ? Math.min(14, Math.round((dx - 45) / 14)) : Math.max(0, (startState.strokeWidth || 0) + Math.round(dx / 25));
-        sel.strokeWidth = Math.max(0, Math.min(16, extraStroke));
-        if (sel.strokeWidth > 0 && sel.strokeColor === "#000000" && sel.color !== "#000000") sel.strokeColor = sel.color;
-        dragBadgeText = `Weight: ${sel.fontWeight} | Thickness: ${sel.strokeWidth}px`;
-      } else {
-        sel.w = Math.max(20, Math.round(startState.w + dx));
-        dragBadgeText = `Width: ${sel.w}px`;
-      }
+        const ws = [100, 300, 400, 600, 700, 800, 900];
+        const nextIdx = Math.max(0, Math.min(ws.length - 1, Math.max(0, ws.indexOf(startState.fontWeight || 700)) + Math.round(dx / 24)));
+        sel.fontWeight = ws[nextIdx];
+        sel.strokeWidth = Math.max(0, Math.min(16, dx > 45 ? Math.round((dx - 45) / 14) : (startState.strokeWidth || 0) + Math.round(dx / 25)));
+        dragBadgeText = `Weight:${sel.fontWeight} Stroke:${sel.strokeWidth}px`;
+      } else { sel.w = Math.max(20, Math.round(startState.w + dx)); dragBadgeText = `W:${sel.w}px`; }
     } else if (dragAction === "rotate") {
       const cx = startState.b.x + startState.b.w / 2, cy = startState.b.y + startState.b.h / 2;
-      const angle = Math.atan2(pt.y - cy, pt.x - cx) * (180 / Math.PI) + 90;
-      sel.rot = snapGrid ? Math.round(angle / 5) * 5 : Math.round(angle);
-      dragBadgeText = `Rotate: ${sel.rot}°`;
+      const ang = Math.atan2(pt.y - cy, pt.x - cx) * (180 / Math.PI) + 90;
+      sel.rot = snapGrid ? Math.round(ang / 5) * 5 : Math.round(ang); dragBadgeText = `${sel.rot}°`;
     }
-    syncInspector();
-    renderStudio();
+    syncInspector(); renderStudio();
   });
+  canvas.addEventListener("pointerup", () => { if (dragAction === "draw") renderLayersPanel(); dragAction = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; renderStudio(); });
 
-  canvas.addEventListener("pointerup", () => {
-    if (dragAction === "draw") renderLayersPanel();
-    dragAction = null; activeDrawLayer = null; dragBadgeText = "";
-    renderStudio();
-  });
-
-  // Keyboard shortcuts (Undo, Redo, Arrow Nudge)
+  // Keyboard shortcuts (Delete, Undo, Redo, T/R/C/L, Copy/Paste Style, 1px/10px Nudge)
   const keyHandler = (e) => {
     if (!document.body.contains(canvas)) { window.removeEventListener("keydown", keyHandler); return; }
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); root.querySelector("#undoBtn").click(); }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); root.querySelector("#redoBtn").click(); }
-    const sel = layers.find((l) => l.id === selectedId);
-    if (!sel || sel.locked) return;
     const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); root.querySelector("#undoBtn").click(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); root.querySelector("#redoBtn").click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.altKey && k === "c") { e.preventDefault(); root.querySelector("#copyStyleBtn").click(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.altKey && k === "v") { e.preventDefault(); root.querySelector("#pasteStyleBtn").click(); return; }
     if (!e.ctrlKey && !e.metaKey && !e.altKey) {
       if (k === "t") { e.preventDefault(); root.querySelector("#addTextBtn").click(); return; }
       if (k === "r") { e.preventDefault(); root.querySelector("#addRectBtn").click(); return; }
       if (k === "c") { e.preventDefault(); root.querySelector("#addCircBtn").click(); return; }
-      if (k === "l") { e.preventDefault(); pushHistory(); const ln = normalizeLayer({ type: "shape", name: "Line", shape: "line", x: docW / 2 - 200, y: docH / 2, w: 400, h: 6, fill: "#06B6D4" }); layers.push(ln); selectedId = ln.id; syncInspector(); renderLayersPanel(); renderStudio(); showToast("Added Line (L)"); return; }
+      if (k === "l") { e.preventDefault(); pushHistory(); const ln = normalizeLayer({ type: "shape", name: "Line", shape: "line", x: docW / 2 - 200, y: docH / 2, w: 400, h: 6, fill: "#06B6D4" }); layers.push(ln); selectedId = ln.id; syncInspector(); renderLayersPanel(); renderStudio(); return; }
     }
-    if ((e.ctrlKey || e.metaKey) && e.altKey && k === "c") { e.preventDefault(); root.querySelector("#copyStyleBtn")?.click(); return; }
-    if ((e.ctrlKey || e.metaKey) && e.altKey && k === "v") { e.preventDefault(); root.querySelector("#pasteStyleBtn")?.click(); return; }
+    const sel = layers.find((l) => l.id === selectedId); if (!sel || sel.locked) return;
+    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); root.querySelector("#flDelBtn").click(); return; }
     const step = e.shiftKey ? 10 : 1;
     if (e.key === "ArrowLeft") { e.preventDefault(); sel.x -= step; renderStudio(); syncInspector(); }
     if (e.key === "ArrowRight") { e.preventDefault(); sel.x += step; renderStudio(); syncInspector(); }
@@ -992,544 +997,452 @@ export function renderDesign(root) {
   };
   window.addEventListener("keydown", keyHandler);
 
-  // --- PROMPT TEMPLATE GENERATOR EVENTS ---
-  function runPromptGen(forcedTheme = "auto", customLabel = null) {
-    const topic = customLabel || root.querySelector("#promptTplInput").value.trim() || "Custom Campaign";
-    root.querySelector("#promptTplInput").value = topic;
+  // --- AI ONLINE TEMPLATE & PHOTO SEARCH ---
+  async function runOnlineSearch(customQ = null) {
+    const q = (customQ || root.querySelector("#promptTplInput").value || "").trim() || "Lipa na M-Pesa template";
+    root.querySelector("#promptTplInput").value = q;
     const [w, h] = root.querySelector("#promptSizeSel").value.split("x").map(Number);
-    const tpl = buildPromptTemplate(topic, w, h, forcedTheme);
-    applyTemplate(tpl, true);
-  }
-  root.querySelector("#genPromptBtn").addEventListener("click", () => runPromptGen("auto"));
-  root.querySelector("#promptTplInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runPromptGen("auto"); });
-  root.querySelectorAll(".qgen-btn").forEach((b) =>
-    b.addEventListener("click", () => runPromptGen(b.dataset.t, b.dataset.label))
-  );
+    const aiTpls = generateAiTemplatesForQuery(q, w, h);
 
-  root.querySelector("#shuffleStyleBtn").addEventListener("click", () => {
-    pushHistory();
-    paletteIdx = (paletteIdx + 1) % STYLE_PALETTES.length;
-    const p = STYLE_PALETTES[paletteIdx];
-    docBg = p.bg;
-    root.querySelector("#canvasBgIn").value = p.bg;
-    layers.forEach((el, idx) => {
-      if (el.type === "text") {
-        el.color = idx % 2 === 0 ? p.text : p.muted;
-        el.font = idx < 3 ? p.headFont : p.bodyFont;
-        loadGoogleFontOnDemand(el.font, () => renderStudio());
-      } else if (el.type === "shape") {
-        el.fill = idx % 2 === 0 ? p.panel : p.accent;
-      }
+    // Immediately load the best AI template onto canvas + display all generated matches
+    applyTemplate(aiTpls[0], true);
+    const matchBox = root.querySelector("#aiTplMatches");
+    matchBox.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;"><span style="font-size:0.74rem;color:var(--accent);font-weight:700;">AI Templates:</span></div>`;
+    const wrap = matchBox.firstChild;
+    aiTpls.forEach((t) => {
+      const b = document.createElement("button"); b.className = "btn-outline btn-sm"; b.textContent = `✨ ${t.name.slice(0, 34)}`;
+      b.addEventListener("click", () => applyTemplate(t, true));
+      wrap.appendChild(b);
     });
-    syncInspector(); renderStudio();
-    showToast(`Applied Style: ${p.name}`);
+
+    // Live online asset search via Openverse & Wikimedia Commons
+    const grid = root.querySelector("#onlinePhotoResults");
+    grid.style.display = "grid";
+    grid.innerHTML = `<p style="font-size:0.76rem;color:var(--muted);">Searching online images for "${q}"...</p>`;
+    const assets = await searchOnlineAssets(q);
+    grid.innerHTML = "";
+    if (!assets.length) {
+      grid.innerHTML = `<p style="font-size:0.75rem;color:var(--muted);">No online photos matched "${q}". Use the AI template above or click + Upload.</p>`;
+      return;
+    }
+    assets.forEach((a) => {
+      const card = document.createElement("div"); card.className = "online-card";
+      card.innerHTML = `<img src="${a.thumb}" alt="" /><div class="online-card-title">${a.title}</div>`;
+      const row = document.createElement("div"); row.style.cssText = "display:flex;gap:4px;";
+      const addB = document.createElement("button"); addB.className = "btn-outline btn-sm"; addB.style.flex = "1"; addB.textContent = "+ Add";
+      addB.addEventListener("click", () => { selectedId = null; replaceSelectedPhoto(a.url, a.title); });
+      const repB = document.createElement("button"); repB.className = "btn-sm"; repB.style.flex = "1"; repB.textContent = "⇄ Replace";
+      repB.addEventListener("click", () => replaceSelectedPhoto(a.url, a.title));
+      row.append(addB, repB); card.appendChild(row); grid.appendChild(card);
+    });
+  }
+  root.querySelector("#aiSearchOnlineBtn").addEventListener("click", () => runOnlineSearch());
+  root.querySelector("#promptTplInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runOnlineSearch(); });
+  root.querySelectorAll(".qgen-btn").forEach((b) => b.addEventListener("click", () => runOnlineSearch(b.dataset.q)));
+
+  // --- CANVA TOP TOOLBAR & FLOATING PILL EVENTS ---
+  root.querySelector("#tbEditBtn").addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel) { showToast("Click an element on the canvas first."); return; }
+    if (sel.type === "text") { root.querySelector("#elText").focus(); root.querySelector("#elText").select(); }
+    else root.querySelector("#inspectorBox").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+  root.querySelector("#tbReplaceFile").addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => replaceSelectedPhoto(r.result, f.name.slice(0, 18)); r.readAsDataURL(f); e.target.value = "";
+  });
+  root.querySelector("#flReplaceBtn").addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (sel && sel.type === "text") { root.querySelector("#elText").focus(); root.querySelector("#elText").select(); }
+    else root.querySelector("#tbReplaceFile").click();
+  });
+  root.querySelector("#tbEraserBtn").addEventListener("click", (e) => {
+    eraserMode = !eraserMode;
+    if (eraserMode) { drawMode = false; root.querySelector("#toggleDrawBtn").textContent = "✏ Draw: OFF"; }
+    e.target.textContent = eraserMode ? "Eraser: ON" : "Eraser";
+    e.target.className = eraserMode ? "btn-sm" : "btn-outline";
+    renderStudio();
+    if (eraserMode) showToast("Eraser ON — drag over a selected uploaded photo to erase pixels.");
+  });
+  root.querySelector("#eraserSizeIn").addEventListener("input", (e) => { eraserSize = Number(e.target.value); root.querySelector("#erVal").textContent = `${eraserSize}px`; });
+  root.querySelectorAll(".tb-swatch").forEach((b) =>
+    b.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId); if (!sel || sel.locked) return;
+      pushHistory();
+      if (sel.type === "text") sel.color = b.dataset.c;
+      else if (sel.type === "shape" || sel.type === "chart") sel.fill = b.dataset.c;
+      else docBg = b.dataset.c;
+      syncInspector(); renderStudio();
+    })
+  );
+  root.querySelector("#tbCropBtn").addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel || sel.type !== "image") { showToast("Select a photo to crop/zoom."); return; }
+    pushHistory();
+    const steps = [1, 1.25, 1.5, 1.85];
+    sel.cropZoom = steps[(steps.indexOf(sel.cropZoom || 1) + 1) % steps.length];
+    renderStudio(); showToast(`Photo crop zoom: ${Math.round(sel.cropZoom * 100)}%`);
+  });
+  root.querySelector("#tbFlipHBtn").addEventListener("click", () => { const s = layers.find((l) => l.id === selectedId); if (!s || s.locked) return; pushHistory(); s.flipH = !s.flipH; renderStudio(); });
+  root.querySelector("#tbFlipVBtn").addEventListener("click", () => { const s = layers.find((l) => l.id === selectedId); if (!s || s.locked) return; pushHistory(); s.flipV = !s.flipV; renderStudio(); });
+  root.querySelector("#tbAnimSel").addEventListener("change", (e) => {
+    const type = e.target.value; if (type === "none") return;
+    let frame = 0;
+    const step = () => {
+      frame++; const t = Math.min(1, frame / 22);
+      renderStudio(false, false, null, { type, t });
+      if (t < 1) requestAnimationFrame(step); else renderStudio(false);
+    };
+    requestAnimationFrame(step);
+  });
+  root.querySelector("#tbPosFrontBtn").addEventListener("click", () => {
+    const i = layers.findIndex((l) => l.id === selectedId);
+    if (i >= 0 && i < layers.length - 1) { pushHistory(); [layers[i], layers[i + 1]] = [layers[i + 1], layers[i]]; renderLayersPanel(); renderStudio(); }
+  });
+  root.querySelector("#tbPosBackBtn").addEventListener("click", () => {
+    const i = layers.findIndex((l) => l.id === selectedId);
+    if (i > 0) { pushHistory(); [layers[i], layers[i - 1]] = [layers[i - 1], layers[i]]; renderLayersPanel(); renderStudio(); }
+  });
+  root.querySelector("#flLockBtn").addEventListener("click", () => { const s = layers.find((l) => l.id === selectedId); if (!s) return; s.locked = !s.locked; syncInspector(); renderLayersPanel(); renderStudio(); });
+  root.querySelector("#flDupBtn").addEventListener("click", () => {
+    const s = layers.find((l) => l.id === selectedId); if (!s) return;
+    pushHistory(); const c = normalizeLayer({ ...s, id: uid(), x: s.x + 28, y: s.y + 28, name: s.name + " Copy" });
+    layers.push(c); selectedId = c.id; syncInspector(); renderLayersPanel(); renderStudio();
+  });
+  root.querySelector("#flDelBtn").addEventListener("click", () => {
+    const i = layers.findIndex((l) => l.id === selectedId); if (i < 0) return;
+    if (layers[i].locked) { showToast("Unlock element before deleting."); return; }
+    pushHistory(); layers.splice(i, 1); selectedId = layers[layers.length - 1]?.id || null;
+    syncInspector(); renderLayersPanel(); renderStudio(); showToast("Element deleted");
   });
 
-  // --- CATALOG LOADER ---
+  // --- MULTI-PAGE BAR (+ Add Page, Prev/Next, Dup, Delete, Zoom, Notes, Timer) ---
+  root.querySelector("#addPageStudioBtn").addEventListener("click", () => {
+    syncActivePageToArray();
+    pages.splice(pageIdx + 1, 0, {
+      w: docW, h: docH, bg: docBg, bgStyle: docBgStyle, note: "",
+      layers: [normalizeLayer({ type: "text", name: "Page Headline", text: `PAGE ${pages.length + 1} HEADLINE`, x: docW / 2, y: docH / 2, fontSize: 68, font: "Montserrat", color: luminance(docBg) > 0.5 ? "#0F172A" : "#FFFFFF" })]
+    });
+    loadPageFromArray(pageIdx + 1); showToast(`Added Page ${pageIdx + 1}`);
+  });
+  root.querySelector("#prevPageBtn").addEventListener("click", () => { if (pageIdx > 0) loadPageFromArray(pageIdx - 1); });
+  root.querySelector("#nextPageBtn").addEventListener("click", () => { if (pageIdx < pages.length - 1) loadPageFromArray(pageIdx + 1); });
+  root.querySelector("#dupPageBtn").addEventListener("click", () => {
+    syncActivePageToArray();
+    const clone = JSON.parse(JSON.stringify(pages[pageIdx]));
+    pages.splice(pageIdx + 1, 0, clone);
+    loadPageFromArray(pageIdx + 1); showToast("Duplicated page");
+  });
+  root.querySelector("#delPageBtn").addEventListener("click", () => {
+    if (pages.length <= 1) { showToast("Cannot delete the only page."); return; }
+    pages.splice(pageIdx, 1);
+    loadPageFromArray(Math.max(0, pageIdx - 1)); showToast("Deleted page");
+  });
+  root.querySelector("#dZoomRange").addEventListener("input", (e) => {
+    const px = Number(e.target.value);
+    canvas.style.maxHeight = `${px}px`;
+    root.querySelector("#dZoomPct").textContent = `${Math.round((px / 540) * 100)}%`;
+  });
+  root.querySelector("#dNotesBtn").addEventListener("click", () => {
+    const b = root.querySelector("#dPageNoteBox"); b.style.display = b.style.display === "none" ? "block" : "none";
+  });
+  root.querySelector("#dPageNoteBox").addEventListener("input", (e) => { if (pages[pageIdx]) pages[pageIdx].note = e.target.value; });
+  root.querySelector("#dTimerBtn").addEventListener("click", () => {
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; root.querySelector("#dTimerTxt").textContent = ""; return; }
+    timerSec = 300;
+    const tick = () => {
+      const m = Math.floor(timerSec / 60), s = String(timerSec % 60).padStart(2, "0");
+      root.querySelector("#dTimerTxt").textContent = `${m}:${s}`;
+      if (timerSec <= 0) { clearInterval(timerHandle); timerHandle = null; showToast("Sprint timer done!"); }
+      timerSec--;
+    };
+    tick(); timerHandle = setInterval(tick, 1000);
+  });
+
+  // --- SHUFFLE, MASTER PRESETS & CATALOG ---
+  root.querySelector("#shuffleStyleBtn").addEventListener("click", () => {
+    pushHistory(); paletteIdx = (paletteIdx + 1) % STYLE_PALETTES.length; const p = STYLE_PALETTES[paletteIdx];
+    docBg = p.bg; root.querySelector("#canvasBgIn").value = p.bg;
+    layers.forEach((el, i) => {
+      if (el.type === "text") { el.color = i % 2 === 0 ? p.text : p.muted; el.font = i < 3 ? p.headFont : p.bodyFont; loadGoogleFontOnDemand(el.font, () => renderStudio()); }
+      else if (el.type === "shape") el.fill = i % 2 === 0 ? p.panel : p.accent;
+    });
+    syncInspector(); renderStudio(); showToast(`Style: ${p.name}`);
+  });
+  root.querySelector("#masterPresetSel").addEventListener("change", (e) => {
+    const p = MASTER_STYLE_PRESETS.find((x) => x.id === e.target.value); if (!p) return;
+    pushHistory(); docBg = p.bg; docBgStyle = p.bgStyle;
+    root.querySelector("#canvasBgIn").value = p.bg; root.querySelector("#canvasBgStyleSel").value = p.bgStyle;
+    layers.forEach((el, i) => {
+      if (el.type === "text") { el.color = i === 0 ? p.accent : p.text; el.font = i < 2 ? p.headFont : p.bodyFont; loadGoogleFontOnDemand(el.font, () => renderStudio()); }
+      else if (el.type === "shape") el.fill = i % 2 === 0 ? p.card : p.accent;
+    });
+    syncInspector(); renderStudio(); showToast(`Master Guide: ${p.name}`); e.target.value = "";
+  });
+
   function renderTemplateGrid() {
     const q = (root.querySelector("#tplSearch").value || "").toLowerCase().trim();
     const list = templates.filter((t) => !q || (t.name + " " + t.category).toLowerCase().includes(q));
-    root.querySelector("#tplCountBadge").textContent = `${list.length} Catalog + Prompt AI Ready`;
+    root.querySelector("#tplCountBadge").textContent = `${list.length} Saved + Online AI`;
     const grid = root.querySelector("#tplGrid"); grid.innerHTML = "";
     list.forEach((tpl) => {
       const card = document.createElement("button"); card.className = "tpl-card";
-      const sw = document.createElement("div"); sw.className = "tpl-swatch";
-      sw.style.background = tpl.bg || "#0f172a";
-      sw.style.color = luminance(tpl.bg || "#0f172a") > 0.5 ? "#0f172a" : "#f8fafc";
-      sw.textContent = `${tpl.width}×${tpl.height}`;
+      const sw = document.createElement("div"); sw.className = "tpl-swatch"; sw.style.background = tpl.bg || "#0f172a"; sw.style.color = luminance(tpl.bg || "#0f172a") > 0.5 ? "#0f172a" : "#f8fafc"; sw.textContent = `${tpl.width}×${tpl.height}`;
       const nm = document.createElement("div"); nm.style.cssText = "font-size:0.78rem;font-weight:700;color:var(--text);"; nm.textContent = tpl.name;
-      card.append(sw, nm);
-      card.addEventListener("click", () => applyTemplate(tpl, true));
-      grid.appendChild(card);
+      card.append(sw, nm); card.addEventListener("click", () => applyTemplate(tpl, true)); grid.appendChild(card);
     });
   }
   async function loadCatalog(url, append = false) {
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      if (!Array.isArray(data)) throw new Error();
-      templates = append ? [...data, ...templates] : data;
-      renderTemplateGrid();
-      if (append) showToast(`Loaded ${data.length} templates from internet!`);
+      const res = await fetch(url); if (!res.ok) throw new Error();
+      const data = await res.json(); if (!Array.isArray(data)) throw new Error();
+      templates = append ? [...data, ...templates] : data; renderTemplateGrid();
+      if (append) showToast(`Loaded ${data.length} remote templates!`);
     } catch { if (append) showToast("Could not load remote JSON URL."); }
   }
   root.querySelector("#tplSearch").addEventListener("input", renderTemplateGrid);
   root.querySelector("#loadRemoteTplBtn").addEventListener("click", () => {
-    const url = root.querySelector("#remoteTplUrl").value.trim();
-    if (!isValidHttpUrl(url)) { showToast("Enter a valid https:// JSON URL."); return; }
-    loadCatalog(url, true);
+    const u = root.querySelector("#remoteTplUrl").value.trim(); if (!isValidHttpUrl(u)) { showToast("Enter a valid https:// JSON URL."); return; }
+    loadCatalog(u, true);
   });
 
-  // --- ADD ELEMENTS, STICKERS, QR, CHARTS, PHOTOS & DRAW ---
-  root.querySelector("#addTextBtn").addEventListener("click", () => {
-    pushHistory();
-    const el = normalizeLayer({ type: "text", name: "Heading", text: "BOLD HEADING", x: docW / 2, y: docH / 2, fontSize: 72, font: "Montserrat", fontWeight: 800, color: luminance(docBg) > 0.5 ? "#0f172a" : "#ffffff" });
-    loadGoogleFontOnDemand(el.font, () => renderStudio());
-    layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-  });
-  root.querySelector("#addRectBtn").addEventListener("click", () => {
-    pushHistory();
-    const el = normalizeLayer({ type: "shape", name: "Box / CTA", shape: "rect", x: docW / 2 - 200, y: docH / 2 - 55, w: 400, h: 110, fill: "#2563eb", radius: 20 });
-    layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-  });
-  root.querySelector("#addCircBtn").addEventListener("click", () => {
-    pushHistory();
-    const el = normalizeLayer({ type: "shape", name: "Circle", shape: "circle", x: docW / 2 - 130, y: docH / 2 - 130, w: 260, h: 260, fill: "#f59e0b" });
-    layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-  });
-  root.querySelector("#addArrowBtn").addEventListener("click", () => {
-    pushHistory();
-    const el = normalizeLayer({ type: "shape", name: "Arrow", shape: "arrow", x: docW / 2 - 140, y: docH / 2 - 40, w: 280, h: 80, fill: "#38bdf8" });
-    layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-  });
-  root.querySelector("#addChartBtn").addEventListener("click", () => {
-    pushHistory();
-    const el = normalizeLayer({ type: "chart", name: "Infographic Chart", x: 140, y: Math.round(docH * 0.35), w: Math.min(760, docW - 200), h: 360, chartType: "bar", chartData: "Q1:42,Q2:74,Q3:98,Q4:135", fill: "#38bdf8" });
-    layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-    showToast("Chart added — edit data in panel!");
-  });
-  root.querySelector("#addStickerBtn").addEventListener("click", () => {
-    const g = root.querySelector("#stickerSel").value;
-    if (!g) return;
-    pushHistory();
-    const el = normalizeLayer({ type: "text", name: `Icon ${g}`, text: g, x: docW / 2, y: docH / 2, fontSize: 110, font: "system-ui, sans-serif", color: "#f59e0b" });
-    layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-  });
+  // --- ADD ELEMENTS, PHOTOS, DRAW, TRICKS, ALIGNMENT & INSPECTOR ---
+  root.querySelector("#addTextBtn").addEventListener("click", () => { pushHistory(); const el = normalizeLayer({ type: "text", name: "Heading", text: "BOLD HEADING", x: docW / 2, y: docH / 2, fontSize: 72, font: "Montserrat", color: luminance(docBg) > 0.5 ? "#0F172A" : "#FFFFFF" }); loadGoogleFontOnDemand(el.font, () => renderStudio()); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
+  root.querySelector("#addRectBtn").addEventListener("click", () => { pushHistory(); const el = normalizeLayer({ type: "shape", name: "Box / CTA", shape: "rect", x: docW / 2 - 200, y: docH / 2 - 55, w: 400, h: 110, fill: "#2563EB", radius: 20 }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
+  root.querySelector("#addCircBtn").addEventListener("click", () => { pushHistory(); const el = normalizeLayer({ type: "shape", name: "Circle", shape: "circle", x: docW / 2 - 130, y: docH / 2 - 130, w: 260, h: 260, fill: "#00A651" }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
+  root.querySelector("#addArrowBtn").addEventListener("click", () => { pushHistory(); const el = normalizeLayer({ type: "shape", name: "Arrow", shape: "arrow", x: docW / 2 - 140, y: docH / 2 - 40, w: 280, h: 80, fill: "#38bdf8" }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
+  root.querySelector("#addChartBtn").addEventListener("click", () => { pushHistory(); const el = normalizeLayer({ type: "chart", name: "Chart", x: 140, y: Math.round(docH * 0.35), w: Math.min(760, docW - 200), h: 360 }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
+  root.querySelector("#addStickerBtn").addEventListener("click", () => { const g = root.querySelector("#stickerSel").value; if (!g) return; pushHistory(); const el = normalizeLayer({ type: "text", name: `Icon ${g}`, text: g, x: docW / 2, y: docH / 2, fontSize: 110, font: "system-ui, sans-serif", color: "#F59E0B" }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); });
   root.querySelector("#addQrBtn").addEventListener("click", () => {
-    pushHistory();
     const qrSrc = generateQrDataUrl(root.querySelector("#qrInput").value);
-    const img = new Image();
-    img.onload = () => {
-      imgCache.set(qrSrc, img);
-      const el = normalizeLayer({ type: "image", name: "QR Code", src: qrSrc, origSrc: qrSrc, x: docW - 260, y: docH - 260, w: 200, h: 200, frame: "rounded" });
-      layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-      showToast("Scannable QR Code added!");
-    };
-    img.src = qrSrc;
+    const img = new Image(); img.onload = () => { pushHistory(); imgCache.set(qrSrc, img); const el = normalizeLayer({ type: "image", name: "QR Code", src: qrSrc, origSrc: qrSrc, x: docW - 260, y: docH - 260, w: 200, h: 200, frame: "rounded" }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); showToast("Scannable QR added!"); }; img.src = qrSrc;
   });
-
-  function addPhotoLayer(src, label) {
-    const img = new Image(); img.crossOrigin = "anonymous";
-    img.onload = () => {
-      pushHistory();
-      imgCache.set(src, img);
-      const tw = Math.min(docW * 0.72, img.width), th = (img.height / img.width) * tw;
-      const el = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: (docW - tw) / 2, y: (docH - th) / 2, w: Math.round(tw), h: Math.round(th) });
-      layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-      showToast("Photo added!");
-    };
-    img.onerror = () => showToast("Could not load image URL — upload from PC instead.");
-    img.src = src;
-  }
   root.querySelector("#uploadPhotoIn").addEventListener("change", (e) => {
     const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader(); r.onload = () => addPhotoLayer(r.result, f.name.slice(0, 16)); r.readAsDataURL(f); e.target.value = "";
+    const r = new FileReader(); r.onload = () => { selectedId = null; replaceSelectedPhoto(r.result, f.name.slice(0, 16)); }; r.readAsDataURL(f); e.target.value = "";
   });
   root.querySelector("#addPhotoUrlBtn").addEventListener("click", () => {
-    const u = root.querySelector("#photoUrlIn").value.trim();
-    if (!isValidHttpUrl(u)) { showToast("Enter a valid https:// URL."); return; }
-    addPhotoLayer(u, "Web Photo");
+    const u = root.querySelector("#photoUrlIn").value.trim(); if (!isValidHttpUrl(u)) { showToast("Enter a valid https:// URL."); return; }
+    selectedId = null; replaceSelectedPhoto(u, "Web Photo");
   });
 
-  // Freehand Draw Controls
   root.querySelector("#toggleDrawBtn").addEventListener("click", (e) => {
-    drawMode = !drawMode;
-    e.target.textContent = drawMode ? "✏ Draw Mode: ON" : "✏ Draw Mode: OFF";
-    e.target.className = drawMode ? "btn-sm" : "btn-outline btn-sm";
-    renderStudio();
+    drawMode = !drawMode; if (drawMode) { eraserMode = false; root.querySelector("#tbEraserBtn").textContent = "Eraser"; }
+    e.target.textContent = drawMode ? "✏ Draw: ON" : "✏ Draw: OFF"; e.target.className = drawMode ? "btn-sm" : "btn-outline btn-sm"; renderStudio();
   });
   root.querySelector("#drawBrushSel").addEventListener("change", (e) => { drawBrush = e.target.value; });
   root.querySelector("#drawColorIn").addEventListener("input", (e) => { drawColor = e.target.value; });
   root.querySelector("#drawSizeIn").addEventListener("input", (e) => { drawSize = Number(e.target.value); });
 
-  // Custom Dimensions (px / in / mm at 300 DPI)
   root.querySelector("#applyDimBtn").addEventListener("click", () => {
-    pushHistory();
-    const u = root.querySelector("#custUnit").value;
-    const mul = u === "in" ? 300 : u === "mm" ? 300 / 25.4 : 1;
-    const nw = Math.max(100, Math.min(4000, Math.round((Number(root.querySelector("#custW").value) || 1080) * mul)));
-    const nh = Math.max(100, Math.min(4000, Math.round((Number(root.querySelector("#custH").value) || 1350) * mul)));
+    pushHistory(); const u = root.querySelector("#custUnit").value, mul = u === "in" ? 300 : u === "mm" ? 300 / 25.4 : 1;
+    const nw = Math.max(100, Math.min(4000, Math.round((+root.querySelector("#custW").value || 1080) * mul)));
+    const nh = Math.max(100, Math.min(4000, Math.round((+root.querySelector("#custH").value || 1350) * mul)));
     const sx = nw / docW, sy = nh / docH;
-    layers.forEach((el) => {
-      el.x = Math.round(el.x * sx); el.y = Math.round(el.y * sy);
-      if (el.type === "text") el.fontSize = Math.max(14, Math.round(el.fontSize * Math.min(sx, sy)));
-      else { el.w = Math.round(el.w * sx); el.h = Math.round(el.h * sy); }
-    });
-    docW = nw; docH = nh;
-    root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+    layers.forEach((el) => { el.x = Math.round(el.x * sx); el.y = Math.round(el.y * sy); if (el.type === "text") el.fontSize = Math.max(14, Math.round(el.fontSize * Math.min(sx, sy))); else { el.w = Math.round(el.w * sx); el.h = Math.round(el.h * sy); } });
+    docW = nw; docH = nh; root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`; syncInspector(); renderStudio();
+  });
+  root.querySelector("#canvasBgIn").addEventListener("input", (e) => { docBg = e.target.value; renderStudio(); });
+  root.querySelector("#canvasTextIn").addEventListener("input", (e) => { layers.forEach((el) => { if (el.type === "text" && !el.locked) el.color = e.target.value; }); syncInspector(); renderStudio(); });
+  root.querySelector("#canvasBgStyleSel").addEventListener("change", (e) => { docBgStyle = e.target.value; renderStudio(); });
+
+  root.querySelector("#undoBtn").addEventListener("click", () => { if (!undoStack.length) return; redoStack.push(JSON.stringify({ docW, docH, docBg, docBgStyle, layers })); restoreSnapshot(undoStack.pop()); });
+  root.querySelector("#redoBtn").addEventListener("click", () => { if (!redoStack.length) return; undoStack.push(JSON.stringify({ docW, docH, docBg, docBgStyle, layers })); restoreSnapshot(redoStack.pop()); });
+
+  root.querySelectorAll(".al-btn").forEach((btn) => btn.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId); if (!sel || sel.locked) return;
+    pushHistory(); const b = getLayerBounds(sel), m = Math.round(Math.min(docW, docH) * 0.06), al = btn.dataset.al;
+    if (al === "left") sel.x += m - b.x; if (al === "centerX") sel.x += docW / 2 - (b.x + b.w / 2); if (al === "right") sel.x += (docW - m) - (b.x + b.w);
+    if (al === "top") sel.y += m - b.y; if (al === "centerY") sel.y += docH / 2 - (b.y + b.h / 2); if (al === "bottom") sel.y += (docH - m) - (b.y + b.h);
     syncInspector(); renderStudio();
-    showToast(`Resized canvas to ${docW}×${docH}px`);
-  });
-
-  root.querySelector("#canvasBgIn").addEventListener("input", (e) => { docBg = e.target.value; renderStudio(); }); root.querySelector("#canvasBgStyleSel")?.addEventListener("change", (e) => { docBgStyle = e.target.value; renderStudio(); }); root.querySelector("#studioMobileZoomBtn")?.addEventListener("click", (e) => { const on = canvas.classList.toggle("mobile-zoom-25"); e.target.textContent = on ? "100% Full Size" : "25% Mobile Check"; }); root.querySelector("#masterPresetSel")?.addEventListener("change", (e) => { const p = MASTER_STYLE_PRESETS.find((x) => x.id === e.target.value); if (!p) return; pushHistory(); docBg = p.bg; docBgStyle = p.bgStyle; root.querySelector("#canvasBgIn").value = p.bg; if (root.querySelector("#canvasBgStyleSel")) root.querySelector("#canvasBgStyleSel").value = p.bgStyle; layers.forEach((el, i) => { if (el.type === "text") { el.color = i === 0 ? p.accent : p.text; el.font = i < 2 ? p.headFont : p.bodyFont; loadGoogleFontOnDemand(el.font, () => renderStudio()); } else if (el.type === "shape") { el.fill = i % 2 === 0 ? p.card : p.accent; } }); syncInspector(); renderStudio(); showToast(`Applied Master Guide: ${p.name}`); e.target.value = ""; });
-  root.querySelector("#canvasTextIn").addEventListener("input", (e) => {
-    const col = e.target.value;
-    layers.forEach((el) => { if (el.type === "text" && !el.locked) el.color = col; });
-    syncInspector(); renderStudio();
-  });
-
-  // Undo / Redo
-  root.querySelector("#undoBtn").addEventListener("click", () => {
-    if (!undoStack.length) return;
-    redoStack.push(JSON.stringify({ docW, docH, docBg, layers }));
-    restoreSnapshot(undoStack.pop());
-  });
-  root.querySelector("#redoBtn").addEventListener("click", () => {
-    if (!redoStack.length) return;
-    undoStack.push(JSON.stringify({ docW, docH, docBg, layers }));
-    restoreSnapshot(redoStack.pop());
-  });
-
-  // Smart Alignment & Tidy Up (Graphic Design ONLY)
-  root.querySelectorAll(".al-btn").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      const sel = layers.find((l) => l.id === selectedId);
-      if (!sel || sel.locked) { showToast("Select an unlocked layer."); return; }
-      pushHistory();
-      const b = getLayerBounds(sel), m = Math.round(Math.min(docW, docH) * 0.06), al = btn.dataset.al;
-      if (al === "left") sel.x += m - b.x;
-      if (al === "centerX") sel.x += docW / 2 - (b.x + b.w / 2);
-      if (al === "right") sel.x += (docW - m) - (b.x + b.w);
-      if (al === "top") sel.y += m - b.y;
-      if (al === "centerY") sel.y += docH / 2 - (b.y + b.h / 2);
-      if (al === "bottom") sel.y += (docH - m) - (b.y + b.h);
-      syncInspector(); renderStudio();
-    })
-  );
-  root.querySelector("#tidyVBtn").addEventListener("click", () => {
-    const active = layers.filter((l) => !l.hidden && !l.locked); if (active.length < 2) return;
-    pushHistory(); active.sort((a, b) => a.y - b.y);
-    const m = Math.round(docH * 0.1), step = (docH - m * 2) / (active.length - 1);
-    active.forEach((el, i) => { el.y = Math.round(m + i * step); });
-    renderStudio(); showToast("Tidied vertically");
-  });
-  root.querySelector("#tidyHBtn").addEventListener("click", () => {
-    const active = layers.filter((l) => !l.hidden && !l.locked); if (active.length < 2) return;
-    pushHistory(); active.sort((a, b) => a.x - b.x);
-    const m = Math.round(docW * 0.1), step = (docW - m * 2) / (active.length - 1);
-    active.forEach((el, i) => { el.x = Math.round(m + i * step); });
-    renderStudio(); showToast("Tidied horizontally");
-  });
+  }));
+  root.querySelector("#tidyVBtn").addEventListener("click", () => { const a = layers.filter((l) => !l.hidden && !l.locked); if (a.length < 2) return; pushHistory(); a.sort((x, y) => x.y - y.y); const m = Math.round(docH * 0.1), s = (docH - m * 2) / (a.length - 1); a.forEach((el, i) => { el.y = Math.round(m + i * s); }); renderStudio(); });
+  root.querySelector("#tidyHBtn").addEventListener("click", () => { const a = layers.filter((l) => !l.hidden && !l.locked); if (a.length < 2) return; pushHistory(); a.sort((x, y) => x.x - y.x); const m = Math.round(docW * 0.1), s = (docW - m * 2) / (a.length - 1); a.forEach((el, i) => { el.x = Math.round(m + i * s); }); renderStudio(); });
   root.querySelector("#guidesChk").addEventListener("change", (e) => { showGuides = e.target.checked; renderStudio(); });
   root.querySelector("#bleedChk").addEventListener("change", (e) => { showBleed = e.target.checked; renderStudio(); });
   root.querySelector("#snapChk").addEventListener("change", (e) => { snapGrid = e.target.checked; });
 
-  // Custom .TTF/.OTF Font Upload
   root.querySelector("#uploadFontIn").addEventListener("change", async (e) => {
     const f = e.target.files[0]; if (!f) return;
     try {
       const fName = f.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9 _-]/g, "");
-      const face = new FontFace(fName, await f.arrayBuffer());
-      await face.load();
-      document.fonts.add(face);
-      customFonts.push(fName);
+      const face = new FontFace(fName, await f.arrayBuffer()); await face.load(); document.fonts.add(face);
       const opt = document.createElement("option"); opt.value = fName; opt.textContent = `${fName} (Uploaded)`;
       root.querySelector("#elFont").prepend(opt);
-      const sel = layers.find((l) => l.id === selectedId);
-      if (sel && sel.type === "text") { sel.font = fName; syncInspector(); renderStudio(); }
-      showToast(`Loaded custom font: ${fName}`);
-    } catch { showToast("Could not load font file."); }
+      const sel = layers.find((l) => l.id === selectedId); if (sel && sel.type === "text") { sel.font = fName; syncInspector(); renderStudio(); }
+      showToast(`Loaded font: ${fName}`);
+    } catch { showToast("Could not load font."); }
     e.target.value = "";
   });
 
-  // Inspector bindings
   const onSel = (fn) => () => { const s = layers.find((l) => l.id === selectedId); if (s && !s.locked) { fn(s); renderStudio(); } };
   root.querySelector("#elX").addEventListener("input", onSel((s) => { s.x = Number(root.querySelector("#elX").value) || 0; }));
   root.querySelector("#elY").addEventListener("input", onSel((s) => { s.y = Number(root.querySelector("#elY").value) || 0; }));
-  root.querySelector("#elSize").addEventListener("input", onSel((s) => {
-    const v = Math.max(12, Number(root.querySelector("#elSize").value) || 40);
-    if (s.type === "text") s.fontSize = Math.min(300, v);
-    else if (s.type === "image") { const r = s.h / Math.max(1, s.w); s.w = v; s.h = Math.round(v * r); }
-    else s.w = v;
-  }));
+  root.querySelector("#elSize").addEventListener("input", onSel((s) => { const v = Math.max(12, Number(root.querySelector("#elSize").value) || 40); if (s.type === "text") s.fontSize = Math.min(300, v); else if (s.type === "image") { const r = s.h / Math.max(1, s.w); s.w = v; s.h = Math.round(v * r); } else s.w = v; }));
   root.querySelector("#elRot").addEventListener("input", onSel((s) => { s.rot = Number(root.querySelector("#elRot").value) || 0; }));
   root.querySelector("#elOp").addEventListener("input", onSel((s) => { s.opacity = Number(root.querySelector("#elOp").value); }));
   root.querySelector("#elShadow").addEventListener("change", onSel((s) => { s.shadow = root.querySelector("#elShadow").value; }));
-
   root.querySelector("#elText").addEventListener("input", onSel((s) => { s.text = root.querySelector("#elText").value; }));
-  root.querySelector("#elFont").addEventListener("change", onSel((s) => {
-    s.font = root.querySelector("#elFont").value;
-    loadGoogleFontOnDemand(s.font, () => renderStudio());
-  }));
-  root.querySelector("#elWeight").addEventListener("input", onSel((s) => {
-    s.fontWeight = Number(root.querySelector("#elWeight").value);
-    root.querySelector("#fwVal").textContent = s.fontWeight;
-  }));
-  root.querySelector("#elStrokeW").addEventListener("input", onSel((s) => {
-    s.strokeWidth = Number(root.querySelector("#elStrokeW").value);
-    root.querySelector("#stVal").textContent = `${s.strokeWidth}px`;
-  }));
+  root.querySelector("#elFont").addEventListener("change", onSel((s) => { s.font = root.querySelector("#elFont").value; loadGoogleFontOnDemand(s.font, () => renderStudio()); }));
+  root.querySelector("#elWeight").addEventListener("input", onSel((s) => { s.fontWeight = Number(root.querySelector("#elWeight").value); root.querySelector("#fwVal").textContent = s.fontWeight; }));
+  root.querySelector("#elStrokeW").addEventListener("input", onSel((s) => { s.strokeWidth = Number(root.querySelector("#elStrokeW").value); root.querySelector("#stVal").textContent = `${s.strokeWidth}px`; }));
   root.querySelector("#elTrack").addEventListener("input", onSel((s) => { s.letterSpacing = Number(root.querySelector("#elTrack").value); }));
   root.querySelector("#elTextFx").addEventListener("change", onSel((s) => { s.effect = root.querySelector("#elTextFx").value; }));
   root.querySelector("#elColor").addEventListener("input", onSel((s) => { s.color = root.querySelector("#elColor").value; }));
   root.querySelector("#elStrokeCol").addEventListener("input", onSel((s) => { s.strokeColor = root.querySelector("#elStrokeCol").value; }));
   root.querySelector("#elAlign").addEventListener("change", onSel((s) => { s.align = root.querySelector("#elAlign").value; }));
-
   root.querySelector("#elH").addEventListener("input", onSel((s) => { s.h = Number(root.querySelector("#elH").value); }));
   root.querySelector("#elRad").addEventListener("input", onSel((s) => { s.radius = Number(root.querySelector("#elRad").value); }));
   root.querySelector("#elShapeBW").addEventListener("input", onSel((s) => { s.strokeWidth = Number(root.querySelector("#elShapeBW").value); }));
   root.querySelector("#elFill").addEventListener("input", onSel((s) => { s.fill = root.querySelector("#elFill").value; }));
   root.querySelector("#elShapeBC").addEventListener("input", onSel((s) => { s.strokeColor = root.querySelector("#elShapeBC").value; }));
-
   root.querySelector("#chType").addEventListener("change", onSel((s) => { s.chartType = root.querySelector("#chType").value; }));
   root.querySelector("#chData").addEventListener("input", onSel((s) => { s.chartData = root.querySelector("#chData").value; }));
   root.querySelector("#chColor").addEventListener("input", onSel((s) => { s.fill = root.querySelector("#chColor").value; }));
-
   root.querySelector("#imgFrame").addEventListener("change", onSel((s) => { s.frame = root.querySelector("#imgFrame").value; }));
   root.querySelector("#imgDuo").addEventListener("change", onSel((s) => { s.duo = root.querySelector("#imgDuo").value; }));
   root.querySelector("#imgBri").addEventListener("input", onSel((s) => { s.bri = Number(root.querySelector("#imgBri").value); }));
   root.querySelector("#imgCon").addEventListener("input", onSel((s) => { s.con = Number(root.querySelector("#imgCon").value); }));
   root.querySelector("#imgSat").addEventListener("input", onSel((s) => { s.sat = Number(root.querySelector("#imgSat").value); }));
   root.querySelector("#imgWarm").addEventListener("input", onSel((s) => { s.warm = Number(root.querySelector("#imgWarm").value); }));
+  root.querySelector("#imgTint").addEventListener("input", onSel((s) => { s.tint = Number(root.querySelector("#imgTint").value); }));
   root.querySelector("#imgVig").addEventListener("input", onSel((s) => { s.vig = Number(root.querySelector("#imgVig").value); }));
   root.querySelector("#imgBlur").addEventListener("input", onSel((s) => { s.blur = Number(root.querySelector("#imgBlur").value); }));
   root.querySelector("#bgTol").addEventListener("input", (e) => { root.querySelector("#bgTolVal").textContent = e.target.value; });
   root.querySelector("#autoEnhBtn").addEventListener("click", onSel((s) => { s.bri = 108; s.con = 116; s.sat = 118; s.blur = 0; syncInspector(); showToast("Auto-Enhanced!"); }));
-  root.querySelector("#resetImgBtn").addEventListener("click", onSel((s) => { s.src = s.origSrc; s.bri = 100; s.con = 100; s.sat = 100; s.warm = 0; s.vig = 0; s.blur = 0; s.duo = "none"; s.frame = "rect"; syncInspector(); }));
+  root.querySelector("#resetImgBtn").addEventListener("click", onSel((s) => { s.src = s.origSrc; s.bri = 100; s.con = 100; s.sat = 100; s.warm = 0; s.tint = 0; s.vig = 0; s.blur = 0; s.duo = "none"; s.frame = "rect"; s.cropZoom = 1; s.flipH = false; s.flipV = false; syncInspector(); }));
 
   root.querySelector("#rmBgBtn").addEventListener("click", () => {
-    const s = layers.find((l) => l.id === selectedId); if (!s || s.type !== "image") return;
+    const s = layers.find((l) => l.id === selectedId); if (!s || s.type !== "image") { showToast("Select a photo first for BG Remover."); return; }
     const img = imgCache.get(s.origSrc) || imgCache.get(s.src); if (!img) return;
     try {
-      const off = document.createElement("canvas"); off.width = img.width; off.height = img.height;
-      const octx = off.getContext("2d"); octx.drawImage(img, 0, 0);
-      const idata = octx.getImageData(0, 0, off.width, off.height), d = idata.data;
-      const bgR = d[0], bgG = d[1], bgB = d[2], tol = Number(root.querySelector("#bgTol").value) || 38;
-      for (let i = 0; i < d.length; i += 4) {
-        const dist = Math.hypot(d[i] - bgR, d[i + 1] - bgG, d[i + 2] - bgB);
-        if (dist < tol) d[i + 3] = 0;
-        else if (dist < tol + 18) d[i + 3] = Math.round(((dist - tol) / 18) * 255);
-      }
-      octx.putImageData(idata, 0, 0);
-      const cleaned = off.toDataURL("image/png");
+      pushHistory();
+      const cleaned = knockOutSolidBg(img, Number(root.querySelector("#bgTol").value) || 38);
       const ni = new Image(); ni.onload = () => { imgCache.set(cleaned, ni); s.src = cleaned; renderStudio(); showToast("Background removed!"); }; ni.src = cleaned;
-    } catch { showToast("Upload the photo from PC to remove its background."); }
+    } catch { showToast("Upload photo from PC to remove its background."); }
   });
 
-  // Mockups
-  root.querySelector("#mockupSel").addEventListener("change", (e) => {
-    const f = root.querySelector("#mockupFrame"), m = e.target.value;
-    if (m === "phone") f.style.cssText = "max-width:340px;margin:0 auto;padding:24px 12px 28px;border-radius:36px;background:#020617;border:6px solid #475569;";
-    else if (m === "laptop") f.style.cssText = "padding:14px 14px 24px;border-radius:16px 16px 4px 4px;background:#020617;border:6px solid #475569;border-bottom:18px solid #64748b;";
-    else if (m === "billboard") f.style.cssText = "padding:18px;border-radius:6px;background:#1e293b;border:12px solid #94a3b8;box-shadow:0 24px 48px rgba(0,0,0,0.6);";
-    else f.style.cssText = "padding:8px;border-radius:14px;background:#080d1a;";
-  });
-
-  // Exports (PNG, Transparent PNG, JPG, Print PDF, Vector SVG, JSON, Bulk Create)
-  function downloadCanvas(fmt, trans = false) {
-    renderStudio(true, trans);
-    const a = document.createElement("a");
-    a.href = fmt === "jpg" ? canvas.toDataURL("image/jpeg", 0.93) : canvas.toDataURL("image/png");
-    a.download = `${docName}.${fmt}`; a.click();
-    renderStudio(false); showToast(`Exported ${docName}.${fmt}`);
-  }
-  root.querySelector("#expPngBtn").addEventListener("click", () => downloadCanvas("png", false));
-  root.querySelector("#expTransPngBtn").addEventListener("click", () => downloadCanvas("png", true));
-  root.querySelector("#expJpgBtn").addEventListener("click", () => downloadCanvas("jpg", false));
-  root.querySelector("#expPdfBtn").addEventListener("click", () => {
-    if (!window.jspdf) { showToast("PDF engine offline."); return; }
-    renderStudio(true, false);
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation: docW > docH ? "l" : "p", unit: "px", format: [docW, docH], hotfixes: ["px_scaling"] });
-    pdf.addImage(canvas.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, docW, docH);
-    pdf.save(`${docName}-print.pdf`);
-    renderStudio(false); showToast(`Exported ${docName}-print.pdf`);
-  });
-
-  root.querySelector("#expSvgBtn").addEventListener("click", () => {
-    const esc = (s) => (s || "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
-    const body = layers.filter((l) => !l.hidden).map((el) => {
-      if (el.type === "shape") { if (drawSpecialShape(ctx, el)) { ctx.restore(); return; }
-        if (el.shape === "circle") return `<ellipse cx="${el.x + el.w / 2}" cy="${el.y + el.h / 2}" rx="${el.w / 2}" ry="${el.h / 2}" fill="${el.fill}" opacity="${el.opacity}" />`;
-        return `<rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius || 0}" fill="${el.fill}" opacity="${el.opacity}" />`;
-      }
-      if (el.type === "text") {
-        const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
-        const st = el.strokeWidth > 0 ? ` stroke="${el.strokeColor}" stroke-width="${el.strokeWidth}"` : "";
-        return `<text x="${el.x}" y="${el.y}" font-family="${esc(el.font)}, sans-serif" font-size="${el.fontSize}" font-weight="${el.fontWeight}" letter-spacing="${el.letterSpacing || 0}" fill="${el.color}" text-anchor="${anchor}" opacity="${el.opacity}"${st}>${esc(el.text)}</text>`;
-      }
-      if (el.type === "image" && el.src.startsWith("data:")) {
-        return `<image href="${el.src}" x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" opacity="${el.opacity}" />`;
-      }
-      if (el.type === "draw" && el.points.length > 1) {
-        const d = el.points.map((p, i) => `${i === 0 ? "M" : "L"}${Math.round(p.x + el.x)} ${Math.round(p.y + el.y)}`).join(" ");
-        return `<path d="${d}" fill="none" stroke="${el.color}" stroke-width="${el.strokeWidth}" stroke-linecap="round" opacity="${el.opacity}" />`;
-      }
-      return "";
-    }).join("\n  ");
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${docW} ${docH}" width="${docW}" height="${docH}">\n  <rect width="100%" height="100%" fill="${docBg}" />\n  ${body}\n</svg>`;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    a.download = `${docName}.svg`; a.click();
-    showToast(`Exported Vector ${docName}.svg`);
-  });
-
-  root.querySelector("#expTplJsonBtn").addEventListener("click", () => {
-    const tplObj = [{ id: "custom_" + Date.now(), name: docName, category: "custom", width: docW, height: docH, bg: docBg, layers }];
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(tplObj, null, 2)], { type: "application/json" }));
-    a.download = `${docName}-template.json`; a.click();
-    showToast("Saved reusable template JSON!");
-  });
-
-  root.querySelector("#runBulkDesignBtn").addEventListener("click", async () => {
-    const lines = root.querySelector("#bulkDesignIn").value.split("\n").map((s) => s.trim()).filter(Boolean);
-    if (!lines.length) { showToast("Enter 'Title | Subtitle' rows first."); return; }
-    for (let i = 0; i < lines.length; i++) {
-      const [t, ...rest] = lines[i].split("|");
-      renderStudio(true, false, { title: (t || "").trim(), subtitle: rest.join("|").trim() });
-      const a = document.createElement("a"); a.href = canvas.toDataURL("image/png");
-      a.download = `${docName}-bulk-${i + 1}.png`; a.click();
-      await new Promise((r) => setTimeout(r, 240));
-    }
-    renderStudio(false); showToast(`Exported ${lines.length} bulk designs!`);
-  });
-
-  // --- SUBTAB 2 & 3 (BRAND KIT & DPI LAB) ---
-  const badgeHtml = (label, ratio, target) => `<div class="list-item"><span>${label}</span><span class="pill ${ratio >= target ? "pill-ok" : "pill-miss"}">${ratio >= target ? "PASS" : "FAIL"} (${ratio.toFixed(2)}:1)</span></div>`;
-  const updateBrand = () => {
-    const c60 = root.querySelector("#d60").value, c30 = root.querySelector("#d30").value, c10 = root.querySelector("#d10").value;
-    const codes = [["60% Bg", formatColorCodes(c60)], ["30% Text", formatColorCodes(c30)], ["10% CTA", formatColorCodes(c10)]];
-    root.querySelector("#colorReadout").innerHTML = codes.map(([l, c]) => `<div class="list-item" style="font-size:0.78rem;"><strong>${l}</strong><span>${c.hex} | ${c.rgb} | ${c.cmyk}</span></div>`).join("");
-    root.querySelector("#wcagOut").innerHTML = badgeHtml("Body (60/30)", contrastRatio(c60, c30), 4.5) + badgeHtml("CTA (60/10)", contrastRatio(c60, c10), 3.0);
-  };
-  ["d60", "d30", "d10"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", updateBrand));
-  root.querySelector("#applyBrandToStudioBtn").addEventListener("click", () => {
-    pushHistory();
-    docBg = root.querySelector("#d60").value;
-    const c30 = root.querySelector("#d30").value, c10 = root.querySelector("#d10").value;
-    layers.forEach((el) => { if (el.type === "text") el.color = c30; if (el.type === "shape") el.fill = c10; });
-    root.querySelector("#canvasBgIn").value = docBg;
-    switchSub("studio"); renderStudio(); showToast("Brand Kit applied to canvas!");
-  });
-  root.querySelector("#copyCssBtn").addEventListener("click", () => {
-    const c60 = formatColorCodes(root.querySelector("#d60").value), c30 = formatColorCodes(root.querySelector("#d30").value), c10 = formatColorCodes(root.querySelector("#d10").value);
-    copyText(`:root {\n  --bg-60: ${c60.hex}; /* ${c60.cmyk} */\n  --primary-30: ${c30.hex}; /* ${c30.cmyk} */\n  --accent-10: ${c10.hex}; /* ${c10.cmyk} */\n}`, "CSS + CMYK copied");
-  });
-
-  const renderSpec = () => {
-    const s = FORMAT_SPECS[root.querySelector("#specSelect").value];
-    root.querySelector("#specOut").innerHTML = `<div class="list-item"><span><strong>Dimensions</strong></span><span>${s.dims}</span></div><div class="list-item"><span><strong>Mode / DPI</strong></span><span class="pill pill-ok">${s.mode} • ${s.dpi}</span></div><div class="list-item"><span><strong>Tip:</strong> ${s.tip}</span></div>`;
-  };
-  root.querySelector("#specSelect").addEventListener("change", renderSpec);
-
-  const calcDpi = () => {
-    const eff = Math.round(Math.min((+root.querySelector("#dpiPxW").value || 1) / (+root.querySelector("#dpiInW").value || 1), (+root.querySelector("#dpiPxH").value || 1) / (+root.querySelector("#dpiInH").value || 1)));
-    root.querySelector("#dpiOut").innerHTML = `<div class="list-item"><span>Effective Print Density: <strong>${eff} DPI</strong></span><span class="pill ${eff >= 300 ? "pill-ok" : "pill-miss"}">${eff >= 300 ? "CRISP 300+ DPI" : "LOW RESOLUTION"}</span></div>`;
-  };
-  ["dpiPxW", "dpiPxH", "dpiInW", "dpiInH"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", calcDpi));
-
-  // --- PRO CANVA TRICKS, SECRET ELEMENTS, COPY STYLE & VERSION HISTORY ---
-  root.querySelector("#imgTint")?.addEventListener("input", onSel((s) => { s.tint = Number(root.querySelector("#imgTint").value); }));
-
-  root.querySelector("#copyStyleBtn")?.addEventListener("click", () => {
+  // Copy/Paste Style & Pro Tricks
+  root.querySelector("#copyStyleBtn").addEventListener("click", () => {
     const s = layers.find((l) => l.id === selectedId); if (!s) return;
     copiedStyle = { font: s.font, fontSize: s.fontSize, fontWeight: s.fontWeight, color: s.color, strokeWidth: s.strokeWidth, strokeColor: s.strokeColor, effect: s.effect, shadow: s.shadow, opacity: s.opacity, fill: s.fill, radius: s.radius };
-    showToast("Style copied! Select another layer & press Ctrl+Alt+V");
+    showToast("Style copied!");
   });
-  root.querySelector("#pasteStyleBtn")?.addEventListener("click", () => {
-    const s = layers.find((l) => l.id === selectedId); if (!s || s.locked || !copiedStyle) { showToast("Copy a style first (Ctrl+Alt+C)."); return; }
+  root.querySelector("#pasteStyleBtn").addEventListener("click", () => {
+    const s = layers.find((l) => l.id === selectedId); if (!s || s.locked || !copiedStyle) return;
     pushHistory();
     if (s.type === "text") Object.assign(s, { font: copiedStyle.font, fontSize: copiedStyle.fontSize, fontWeight: copiedStyle.fontWeight, color: copiedStyle.color, strokeWidth: copiedStyle.strokeWidth, strokeColor: copiedStyle.strokeColor, effect: copiedStyle.effect, shadow: copiedStyle.shadow, opacity: copiedStyle.opacity });
     else if (s.type === "shape") Object.assign(s, { fill: copiedStyle.fill, radius: copiedStyle.radius, shadow: copiedStyle.shadow, opacity: copiedStyle.opacity });
     else Object.assign(s, { shadow: copiedStyle.shadow, opacity: copiedStyle.opacity });
     syncInspector(); renderStudio(); showToast("Style pasted!");
   });
-
-  root.querySelector("#trickBehindBtn")?.addEventListener("click", () => {
-    const s = layers.find((l) => l.id === selectedId);
-    if (!s || s.type !== "image") { showToast("Select an uploaded photo first to sandwich text behind the subject."); return; }
+  root.querySelector("#trickBehindBtn").addEventListener("click", () => {
+    const s = layers.find((l) => l.id === selectedId); if (!s || s.type !== "image") { showToast("Select an uploaded photo first."); return; }
     const img = imgCache.get(s.origSrc) || imgCache.get(s.src); if (!img) return;
     try {
-      pushHistory();
-      const cutoutUrl = knockOutSolidBg(img, Number(root.querySelector("#bgTol").value) || 40);
-      const cutImg = new Image();
-      cutImg.onload = () => {
-        imgCache.set(cutoutUrl, cutImg);
-        const pos = layers.indexOf(s);
-        const txt = normalizeLayer({ type: "text", name: "Behind Subject Text", text: "BOLD TITLE", x: s.x + s.w / 2, y: s.y + s.h * 0.45, fontSize: Math.round(docW * 0.13), font: "Bebas Neue", fontWeight: 900, color: "#06B6D4", align: "center", effect: "lift" });
-        const topCut = normalizeLayer({ ...s, id: uid(), name: s.name + " (Cutout Top)", src: cutoutUrl });
+      pushHistory(); const cut = knockOutSolidBg(img, Number(root.querySelector("#bgTol").value) || 40);
+      const ci = new Image(); ci.onload = () => {
+        imgCache.set(cut, ci); const pos = layers.indexOf(s);
+        const txt = normalizeLayer({ type: "text", name: "Behind Subject Text", text: "BOLD TITLE", x: s.x + s.w / 2, y: s.y + s.h * 0.45, fontSize: Math.round(docW * 0.13), font: "Bebas Neue", color: "#06B6D4", effect: "lift" });
+        const top = normalizeLayer({ ...s, id: uid(), name: s.name + " (Cutout)", src: cut });
         loadGoogleFontOnDemand("Bebas Neue", () => renderStudio());
-        layers.splice(pos + 1, 0, txt, topCut);
-        selectedId = txt.id; syncInspector(); renderLayersPanel(); renderStudio();
-        showToast("Sandwiched headline behind subject cutout!");
-      };
-      cutImg.src = cutoutUrl;
-    } catch { showToast("Upload photo from PC to use Text Behind Subject."); }
+        layers.splice(pos + 1, 0, txt, top); selectedId = txt.id; syncInspector(); renderLayersPanel(); renderStudio();
+      }; ci.src = cut;
+    } catch { showToast("Upload photo from PC first."); }
   });
-
-  root.querySelector("#trickRimBtn")?.addEventListener("click", () => {
-    const s = layers.find((l) => l.id === selectedId);
-    if (!s || s.type !== "image") { showToast("Select a cutout photo first for Rim Glow."); return; }
+  root.querySelector("#trickRimBtn").addEventListener("click", () => {
+    const s = layers.find((l) => l.id === selectedId); if (!s || s.type !== "image") return;
     const img = imgCache.get(s.src); if (!img) return;
     try {
-      pushHistory();
-      const glowUrl = createRimGlowDataUrl(img, "#06B6D4");
-      const gImg = new Image();
-      gImg.onload = () => {
-        imgCache.set(glowUrl, gImg);
-        const pos = layers.indexOf(s);
-        const rim = normalizeLayer({ type: "image", name: s.name + " (Rim Glow)", src: glowUrl, origSrc: glowUrl, x: s.x - 14, y: s.y - 14, w: s.w + 28, h: s.h + 28, opacity: 0.85 });
-        layers.splice(pos, 0, rim);
-        selectedId = rim.id; syncInspector(); renderLayersPanel(); renderStudio();
-        showToast("Added Studio Rim-Lighting Glow behind subject!");
-      };
-      gImg.src = glowUrl;
-    } catch { showToast("Upload a cutout PNG from PC for Rim Glow."); }
+      pushHistory(); const glow = createRimGlowDataUrl(img, "#06B6D4");
+      const gi = new Image(); gi.onload = () => { imgCache.set(glow, gi); layers.splice(layers.indexOf(s), 0, normalizeLayer({ type: "image", name: s.name + " (Rim)", src: glow, origSrc: glow, x: s.x - 14, y: s.y - 14, w: s.w + 28, h: s.h + 28, opacity: 0.85 })); renderLayersPanel(); renderStudio(); }; gi.src = glow;
+    } catch { showToast("Upload cutout PNG from PC first."); }
+  });
+  const addSp = (cfg) => { pushHistory(); const el = normalizeLayer({ type: "shape", ...cfg }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); };
+  root.querySelector("#trickShadowBtn").addEventListener("click", () => addSp({ name: "Floor Shadow", shape: "floor_shadow", x: docW / 2 - 220, y: docH * 0.78, w: 440, h: 72, opacity: 0.45 }));
+  root.querySelector("#trickScrimBtn").addEventListener("click", () => addSp({ name: "Dark Scrim", shape: "scrim", x: 0, y: Math.round(docH * 0.42), w: docW, h: Math.round(docH * 0.58), opacity: 0.92 }));
+  root.querySelector("#trickSpotBtn").addEventListener("click", () => addSp({ name: "Spotlight", shape: "spotlight", x: docW / 2 - 340, y: docH / 2 - 340, w: 680, h: 680, fill: "#06B6D4", opacity: 0.32 }));
+  root.querySelector("#trickGlassBtn").addEventListener("click", () => addSp({ name: "Glass Card", shape: "glass", x: Math.round(docW * 0.1), y: Math.round(docH * 0.34), w: Math.round(docW * 0.8), h: Math.round(docH * 0.3), radius: 28, shadow: "lift" }));
+  root.querySelector("#trickBlobBtn").addEventListener("click", () => addSp({ name: "Organic Blob", shape: "blob", x: docW - 420, y: -60, w: 500, h: 460, fill: "#7C3AED", opacity: 0.35 }));
+  root.querySelector("#trickTearBtn").addEventListener("click", () => addSp({ name: "Paper Tear", shape: "paper_tear", x: 0, y: Math.round(docH * 0.66), w: docW, h: Math.round(docH * 0.34), fill: "#F8FAFC" }));
+  root.querySelector("#trickMicroBtn").addEventListener("click", () => { pushHistory(); const t1 = normalizeLayer({ type: "text", name: "Micro Tag", text: "FEATURED", x: docW / 2, y: Math.round(docH * 0.28), fontSize: 22, font: "Montserrat", letterSpacing: 10, color: "#06B6D4" }); const t2 = normalizeLayer({ type: "text", name: "Hero Title", text: "STOP THE SCROLL", x: docW / 2, y: Math.round(docH * 0.36), fontSize: 76, font: "Montserrat", fontWeight: 900, color: luminance(docBg) > 0.5 ? "#0F172A" : "#F8FAFC" }); layers.push(t1, t2); selectedId = t2.id; syncInspector(); renderLayersPanel(); renderStudio(); });
+  root.querySelector("#trickGrainBtn").addEventListener("click", (e) => { grainOverlay = !grainOverlay; e.target.textContent = grainOverlay ? "Grain: ON" : "Grain: OFF"; e.target.className = grainOverlay ? "btn-sm" : "btn-outline btn-sm"; renderStudio(); });
+
+  // Versions & Mockups
+  function refreshVer() { const sel = root.querySelector("#verHistorySel"); sel.innerHTML = `<option value="">Ver (${savedVersions.length})</option>` + savedVersions.map((v, i) => `<option value="${i}">${v.label}</option>`).join(""); }
+  root.querySelector("#saveVerBtn").addEventListener("click", () => { savedVersions.unshift({ label: `${docName.slice(0, 8)} ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`, snap: JSON.stringify({ docW, docH, docBg, docBgStyle, layers }) }); savedVersions = savedVersions.slice(0, 8); safeSave("designVersions", savedVersions); refreshVer(); showToast("Version saved!"); });
+  root.querySelector("#verHistorySel").addEventListener("change", (e) => { const i = Number(e.target.value); if (!Number.isNaN(i) && savedVersions[i]) { pushHistory(); restoreSnapshot(savedVersions[i].snap); } e.target.value = ""; });
+  refreshVer();
+
+  root.querySelector("#mockupSel").addEventListener("change", (e) => {
+    const f = root.querySelector("#mockupFrame"), m = e.target.value;
+    if (m === "phone") f.style.cssText = "max-width:340px;margin:0 auto;padding:24px 12px 28px;border-radius:36px;background:#020617;border:6px solid #475569;";
+    else if (m === "laptop") f.style.cssText = "padding:14px 14px 24px;border-radius:16px 16px 4px 4px;background:#020617;border:6px solid #475569;border-bottom:18px solid #64748b;";
+    else if (m === "billboard") f.style.cssText = "padding:18px;border-radius:6px;background:#1e293b;border:12px solid #94a3b8;";
+    else f.style.cssText = "padding:8px;border-radius:14px;background:#080d1a;";
   });
 
-  const addSpecial = (cfg, msg) => { pushHistory(); const el = normalizeLayer({ type: "shape", ...cfg }); layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); showToast(msg); };
-  root.querySelector("#trickShadowBtn")?.addEventListener("click", () => {
-    const s = layers.find((l) => l.id === selectedId);
-    const sx = s ? s.x : docW / 2 - 220, sy = s ? s.y + (s.h || 80) - 24 : docH * 0.78, sw = s && s.w ? s.w : 440;
-    addSpecial({ name: "Floor Shadow", shape: "floor_shadow", x: sx, y: sy, w: sw, h: 72, opacity: 0.45 }, "Added Grounding Floor Shadow");
+  // Exports (Multi-Page PDF, PNG, Trans PNG, JPG, SVG, JSON, Bulk)
+  function downloadCanvas(fmt, trans = false) { renderStudio(true, trans); const a = document.createElement("a"); a.href = fmt === "jpg" ? canvas.toDataURL("image/jpeg", 0.93) : canvas.toDataURL("image/png"); a.download = `${docName}-p${pageIdx + 1}.${fmt}`; a.click(); renderStudio(false); showToast(`Exported ${docName}.${fmt}`); }
+  root.querySelector("#expPngBtn").addEventListener("click", () => downloadCanvas("png", false));
+  root.querySelector("#expTransPngBtn").addEventListener("click", () => downloadCanvas("png", true));
+  root.querySelector("#expJpgBtn").addEventListener("click", () => downloadCanvas("jpg", false));
+  root.querySelector("#expPdfBtn").addEventListener("click", () => {
+    if (!window.jspdf) { showToast("PDF engine offline."); return; }
+    syncActivePageToArray();
+    const origIdx = pageIdx, { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: pages[0].w > pages[0].h ? "l" : "p", unit: "px", format: [pages[0].w, pages[0].h], hotfixes: ["px_scaling"] });
+    pages.forEach((p, i) => {
+      if (i > 0) pdf.addPage([p.w, p.h], p.w > p.h ? "l" : "p");
+      docW = p.w; docH = p.h; docBg = p.bg; docBgStyle = p.bgStyle || "solid"; layers = p.layers;
+      renderStudio(true, false);
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.94), "JPEG", 0, 0, p.w, p.h);
+    });
+    pdf.save(`${docName}-all-pages.pdf`);
+    loadPageFromArray(origIdx); showToast(`Exported ${pages.length}-page PDF!`);
   });
-  root.querySelector("#trickScrimBtn")?.addEventListener("click", () => addSpecial({ name: "Dark Gradient Scrim", shape: "scrim", x: 0, y: Math.round(docH * 0.42), w: docW, h: Math.round(docH * 0.58), opacity: 0.92 }, "Added Dark Gradient Scrim"));
-  root.querySelector("#trickSpotBtn")?.addEventListener("click", () => addSpecial({ name: "Spotlight Glow", shape: "spotlight", x: docW / 2 - 340, y: docH / 2 - 340, w: 680, h: 680, fill: "#06B6D4", opacity: 0.32 }, "Added Radial Spotlight Glow"));
-  root.querySelector("#trickGlassBtn")?.addEventListener("click", () => addSpecial({ name: "Glassmorphism UI Card", shape: "glass", x: Math.round(docW * 0.1), y: Math.round(docH * 0.34), w: Math.round(docW * 0.8), h: Math.round(docH * 0.3), radius: 28, shadow: "lift" }, "Added Frosted Glassmorphism Card"));
-  root.querySelector("#trickBlobBtn")?.addEventListener("click", () => addSpecial({ name: "Organic Blob", shape: "blob", x: docW - 420, y: -60, w: 500, h: 460, fill: "#7C3AED", opacity: 0.35 }, "Added Organic Blob"));
-  root.querySelector("#trickTearBtn")?.addEventListener("click", () => addSpecial({ name: "Ripped Paper Divider", shape: "paper_tear", x: 0, y: Math.round(docH * 0.66), w: docW, h: Math.round(docH * 0.34), fill: "#F8FAFC" }, "Added Ripped Paper Edge"));
-  root.querySelector("#trickMicroBtn")?.addEventListener("click", () => {
-    pushHistory();
-    const tag = normalizeLayer({ type: "text", name: "Micro Tag", text: "FEATURED CASE STUDY", x: docW / 2, y: Math.round(docH * 0.28), fontSize: 22, font: "Montserrat", fontWeight: 800, letterSpacing: 10, color: "#06B6D4", align: "center" });
-    const hero = normalizeLayer({ type: "text", name: "Hero Headline", text: "STOP THE SCROLL", x: docW / 2, y: Math.round(docH * 0.36), fontSize: 76, font: "Montserrat", fontWeight: 900, color: "#F8FAFC", align: "center", effect: "lift" });
-    loadGoogleFontOnDemand("Montserrat", () => renderStudio());
-    layers.push(tag, hero); selectedId = hero.id; syncInspector(); renderLayersPanel(); renderStudio(); showToast("Added Micro-Contrast Typography Pair");
+  root.querySelector("#expSvgBtn").addEventListener("click", () => {
+    const esc = (s) => (s || "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+    const body = layers.filter((l) => !l.hidden).map((el) => {
+      if (el.type === "shape") return el.shape === "circle" ? `<ellipse cx="${el.x + el.w / 2}" cy="${el.y + el.h / 2}" rx="${el.w / 2}" ry="${el.h / 2}" fill="${el.fill}" opacity="${el.opacity}" />` : `<rect x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" rx="${el.radius || 0}" fill="${el.fill}" opacity="${el.opacity}" />`;
+      if (el.type === "text") return `<text x="${el.x}" y="${el.y}" font-family="${esc(el.font)}, sans-serif" font-size="${el.fontSize}" font-weight="${el.fontWeight}" fill="${el.color}" text-anchor="${el.align === "center" ? "middle" : el.align === "right" ? "end" : "start"}">${esc(el.text)}</text>`;
+      if (el.type === "image" && el.src.startsWith("data:")) return `<image href="${el.src}" x="${el.x}" y="${el.y}" width="${el.w}" height="${el.h}" />`;
+      return "";
+    }).join("\n  ");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${docW} ${docH}" width="${docW}" height="${docH}"><rect width="100%" height="100%" fill="${docBg}" />${body}</svg>`;
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })); a.download = `${docName}.svg`; a.click();
   });
-  root.querySelector("#trickGrainBtn")?.addEventListener("click", (e) => {
-    grainOverlay = !grainOverlay;
-    e.target.textContent = grainOverlay ? "Grain: ON" : "Grain: OFF";
-    e.target.className = grainOverlay ? "btn-sm" : "btn-outline btn-sm";
-    renderStudio();
+  root.querySelector("#expTplJsonBtn").addEventListener("click", () => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify([{ id: "c_" + Date.now(), name: docName, category: "custom", width: docW, height: docH, bg: docBg, bgStyle: docBgStyle, layers }], null, 2)], { type: "application/json" })); a.download = `${docName}-template.json`; a.click();
+  });
+  root.querySelector("#runBulkDesignBtn").addEventListener("click", async () => {
+    const lines = root.querySelector("#bulkDesignIn").value.split("\n").map((s) => s.trim()).filter(Boolean); if (!lines.length) return;
+    for (let i = 0; i < lines.length; i++) {
+      const [t, ...r] = lines[i].split("|"); renderStudio(true, false, { title: (t || "").trim(), subtitle: r.join("|").trim() });
+      const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = `${docName}-bulk-${i + 1}.png`; a.click(); await new Promise((res) => setTimeout(res, 220));
+    }
+    renderStudio(false); showToast(`Exported ${lines.length} bulk graphics!`);
   });
 
-  // Version History Snapshots
-  function refreshVersionDropdown() {
-    const sel = root.querySelector("#verHistorySel"); if (!sel) return;
-    sel.innerHTML = `<option value="">Versions (${savedVersions.length})</option>` + savedVersions.map((v, i) => `<option value="${i}">${v.label}</option>`).join("");
-  }
-  root.querySelector("#saveVerBtn")?.addEventListener("click", () => {
-    const label = `${docName.slice(0, 10)} (${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})`;
-    savedVersions.unshift({ label, snap: JSON.stringify({ docW, docH, docBg, layers }) });
-    savedVersions = savedVersions.slice(0, 8);
-    safeSave("designVersions", savedVersions);
-    refreshVersionDropdown(); showToast(`Saved snapshot: ${label}`);
-  });
-  root.querySelector("#verHistorySel")?.addEventListener("change", (e) => {
-    const idx = Number(e.target.value);
-    if (!Number.isNaN(idx) && savedVersions[idx]) { pushHistory(); restoreSnapshot(savedVersions[idx].snap); showToast(`Restored: ${savedVersions[idx].label}`); }
-    e.target.value = "";
-  });
-  refreshVersionDropdown();
+  // Brand Kit & DPI Lab
+  const badgeHtml = (l, r, t) => `<div class="list-item"><span>${l}</span><span class="pill ${r >= t ? "pill-ok" : "pill-miss"}">${r >= t ? "PASS" : "FAIL"} (${r.toFixed(2)}:1)</span></div>`;
+  const updateBrand = () => {
+    const c60 = root.querySelector("#d60").value, c30 = root.querySelector("#d30").value, c10 = root.querySelector("#d10").value;
+    root.querySelector("#colorReadout").innerHTML = [["60% Bg", formatColorCodes(c60)], ["30% Text", formatColorCodes(c30)], ["10% CTA", formatColorCodes(c10)]].map(([l, c]) => `<div class="list-item" style="font-size:0.78rem;"><strong>${l}</strong><span>${c.hex} | ${c.rgb} | ${c.cmyk}</span></div>`).join("");
+    root.querySelector("#wcagOut").innerHTML = badgeHtml("Body (60/30)", contrastRatio(c60, c30), 4.5) + badgeHtml("CTA (60/10)", contrastRatio(c60, c10), 3.0);
+  };
+  ["d60", "d30", "d10"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", updateBrand));
+  root.querySelector("#applyBrandToStudioBtn").addEventListener("click", () => { pushHistory(); docBg = root.querySelector("#d60").value; layers.forEach((el) => { if (el.type === "text") el.color = root.querySelector("#d30").value; if (el.type === "shape") el.fill = root.querySelector("#d10").value; }); root.querySelector("#canvasBgIn").value = docBg; switchSub("studio"); renderStudio(); });
+  root.querySelector("#copyCssBtn").addEventListener("click", () => copyText(`:root{--bg:${root.querySelector("#d60").value};--fg:${root.querySelector("#d30").value};--acc:${root.querySelector("#d10").value};}`, "CSS copied"));
+  const renderSpec = () => { const s = FORMAT_SPECS[root.querySelector("#specSelect").value]; root.querySelector("#specOut").innerHTML = `<div class="list-item"><strong>${s.dims}</strong><span class="pill pill-ok">${s.mode} • ${s.dpi}</span></div><div class="list-item"><span>${s.tip}</span></div>`; };
+  root.querySelector("#specSelect").addEventListener("change", renderSpec);
+  const calcDpi = () => { const eff = Math.round(Math.min((+root.querySelector("#dpiPxW").value || 1) / (+root.querySelector("#dpiInW").value || 1), (+root.querySelector("#dpiPxH").value || 1) / (+root.querySelector("#dpiInH").value || 1))); root.querySelector("#dpiOut").innerHTML = `<div class="list-item"><span>Effective: <strong>${eff} DPI</strong></span><span class="pill ${eff >= 300 ? "pill-ok" : "pill-miss"}">${eff >= 300 ? "300+ CRISP" : "LOW RES"}</span></div>`; };
+  ["dpiPxW", "dpiPxH", "dpiInW", "dpiInH"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", calcDpi));
 
-  // Initialize Studio with Crusade Campaign ready to edit + load saved catalog
+  // Initialize with Lipa na M-Pesa template ready + load catalog
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=20", false);
-  applyTemplate(buildPromptTemplate("Crusade Campaign", 1080, 1350, "crusade"), false);
+  loadCatalog("./templates/catalog.json?v=21", false);
+  const starter = generateAiTemplatesForQuery("Lipa na M-Pesa template", 1080, 1350)[0];
+  applyTemplate(starter, false);
   switchSub(activeSub);
 }
-
-
-
-

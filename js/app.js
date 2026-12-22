@@ -1,11 +1,11 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=20";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=21";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=20")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=20")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=20")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=20")).renderMarketing,
-  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=20")).renderOchiengsNotes,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=21")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=21")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=21")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=21")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=21")).renderOchiengsNotes,
 };
 
 const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc", custom: false };
@@ -125,3 +125,4 @@ impFile?.addEventListener("change", async (e) => {
 });
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
+

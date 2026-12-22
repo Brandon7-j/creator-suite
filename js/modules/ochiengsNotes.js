@@ -1,5 +1,5 @@
-﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=20";
-import { exportByFormat } from "../utils/noteExporters.js?v=20";
+﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=21";
+import { exportByFormat } from "../utils/noteExporters.js?v=21";
 
 const DOC_PALETTES = [
   { name: "Executive Navy", primary: "#1B365D", accent: "#2563EB", body: "#222222" },
@@ -669,5 +669,6 @@ export function renderOchiengsNotes(root) {
 
   saveAndRender();
 }
+
 
 

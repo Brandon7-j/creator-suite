@@ -252,3 +252,45 @@ body[data-page="design"]:not([data-custom-theme="true"]) .main {
   transition: max-width 0.2s;
 }
 /* PAGE-BACKGROUNDS-FIRST3-END */
+
+/* CANVA-TOOLBAR-START */
+.canva-topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  background: var(--panel-alt); border: 1px solid var(--border);
+  border-radius: 12px; padding: 8px 10px; margin-bottom: 10px;
+}
+.canva-topbar button, .canva-topbar select {
+  padding: 5px 9px; font-size: 0.76rem; border-radius: 7px;
+}
+.canva-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+.canva-dot { width: 22px; height: 22px; border-radius: 99px; border: 2px solid rgba(255,255,255,0.35); cursor: pointer; padding: 0; }
+.canva-dot:hover { transform: scale(1.15); }
+.canva-float-pill {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: #0f172a; border: 1px solid #38bdf8; border-radius: 99px;
+  padding: 5px 12px; margin: 0 auto 8px; width: fit-content;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+}
+.canva-float-pill button { padding: 4px 8px; font-size: 0.75rem; border-radius: 99px; }
+.canva-bottombar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--panel-alt); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 12px; margin-top: 10px; font-size: 0.78rem;
+}
+.add-page-btn {
+  width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px;
+  border: 1.5px dashed var(--border); background: var(--panel-alt);
+  color: var(--text); font-weight: 700; cursor: pointer;
+}
+.add-page-btn:hover { border-color: var(--accent); color: var(--accent); }
+.online-res-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px; margin-top: 10px; max-height: 250px; overflow-y: auto;
+}
+.online-card {
+  background: var(--panel-alt); border: 1px solid var(--border);
+  border-radius: 9px; padding: 6px; display: flex; flex-direction: column; gap: 5px;
+}
+.online-card img { width: 100%; height: 74px; object-fit: cover; border-radius: 6px; background: #080d1a; }
+.online-card-title { font-size: 0.71rem; color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* CANVA-TOOLBAR-END */

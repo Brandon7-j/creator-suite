@@ -1,32 +1,23 @@
-﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=20";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=20";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=20";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=20";
+﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=21";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=21";
+import { generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=21";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=21";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=21";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=21";
 
 const DEFAULT_SLIDES = [
-  { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →" },
-  { role: "content", tag: "01 • FORMAT", title: "Design at 4:5 Portrait (1080×1350)", body: "Vertical slides occupy 25% more phone screen real estate on LinkedIn and Instagram feeds." },
-  { role: "content", tag: "02 • SEAMLESS FLOW", title: "Use Bridge Elements Across Borders", body: "Arrows, waves, and split circles crossing the edge pull the reader naturally into the next swipe." },
-  { role: "content", tag: "03 • COLOR RULE", title: "Stick to 60–30–10 Contrast", body: "60% neutral background (#121212 or #F8FAFC), 30% card tone, 10% scroll-stopping accent." },
-  { role: "cta", tag: "NEXT STEP", title: "Want This Swipeable System?", body: "Save this post, follow @brandonochiengtech for daily tech workflows, and comment 'KIT'." }
+  { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
+  { role: "content", tag: "01 • FORMAT", title: "Design at 4:5 Portrait (1080×1350)", body: "Vertical slides occupy 25% more phone screen real estate on LinkedIn and Instagram feeds.", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
+  { role: "content", tag: "02 • SEAMLESS FLOW", title: "Use Bridge Elements Across Borders", body: "Arrows, waves, and split circles crossing the edge pull the reader naturally into the next swipe.", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
+  { role: "cta", tag: "NEXT STEP", title: "Want This Swipeable System?", body: "Save this post, follow @brandonochiengtech for daily tech workflows, and comment 'KIT'.", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" }
 ];
 
 const BUILTIN_KITS = [
-  { id: "brandon_dark", name: "@brandonochiengtech Dark", bg: "#121212", card: "#1E293B", fg: "#F8FAFC", acc: "#06B6D4", font: "system-ui, sans-serif", author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "" },
-  { id: "dm_light", name: "Marketing Clean Light", bg: "#F8FAFC", card: "#EFF6FF", fg: "#0F172A", acc: "#2563EB", font: "system-ui, sans-serif", author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "" },
-  { id: "li_navy", name: "LinkedIn Navy Emerald", bg: "#0F172A", card: "#1E293B", fg: "#F8FAFC", acc: "#10B981", font: "system-ui, sans-serif", author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "" },
-  { id: "cream_amber", name: "Editorial Cream Gold", bg: "#FAF8F5", card: "#EFF6FF", fg: "#0F172A", acc: "#F59E0B", font: "Georgia, serif", author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "" }
+  { id: "brandon_dark", name: "@brandonochiengtech Dark", bg: "#121212", card: "#1E293B", fg: "#F8FAFC", acc: "#06B6D4", font: "Space Grotesk", author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "" },
+  { id: "dm_light", name: "Marketing Clean Light", bg: "#F8FAFC", card: "#EFF6FF", fg: "#0F172A", acc: "#2563EB", font: "Poppins", author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "" },
+  { id: "mpesa_green", name: "Lipa na M-Pesa Green", bg: "#052E16", card: "#14532D", fg: "#FFFFFF", acc: "#4ADE80", font: "Montserrat", author: "Ochieng's Tools", handle: "@brandonochiengtech", avatar: "" },
+  { id: "li_navy", name: "LinkedIn Navy Emerald", bg: "#0F172A", card: "#1E293B", fg: "#F8FAFC", acc: "#10B981", font: "Plus Jakarta Sans", author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "" }
 ];
-
-const HOOK_TEMPLATES = {
-  blueprint: { tag: "STEP-BY-STEP PLAYBOOK", title: "The 5-Step [Topic] Blueprint Nobody Talks About", body: "Save 5+ hours a week without sacrificing quality. Swipe to steal the exact workflow →" },
-  mistake: { tag: "STOP DOING THIS", title: "Stop Doing [Topic] the Slow Way", body: "It silently kills your reach and conversions. Here is what top performers do instead →" },
-  stat: { tag: "CASE STUDY", title: "How We 3×'d Qualified Leads in 60 Days", body: "No paid ads. Just a repeatable 60-30-10 content system broken down slide by slide →" }
-};
-const CTA_TEMPLATES = {
-  comment: { tag: "FREE RESOURCE", title: "Want the Full Free Checklist?", body: "Comment 'SYSTEM' below and follow so I can send it straight to your inbox." },
-  save: { tag: "BOOKMARK THIS", title: "Found This Useful? Save It Now.", body: "Hit save for your next design sprint and repost to help your network grow." }
-};
 
 function makeGrainCanvas() {
   const g = document.createElement("canvas"); g.width = 180; g.height = 180;
@@ -40,50 +31,64 @@ export function renderCarousel(root) {
   let slides = safeLoad("carouselSlides", DEFAULT_SLIDES).map((s, i, arr) => ({
     role: s.role || (i === 0 ? "cover" : i === arr.length - 1 ? "cta" : "content"),
     tag: s.tag ?? (i === 0 ? "SWIPE GUIDE" : `0${i} • INSIGHT`),
-    title: s.title || "", body: s.body || ""
+    title: s.title || "", body: s.body || "",
+    imgSrc: s.imgSrc || "", imgFlipH: Boolean(s.imgFlipH), imgFlipV: Boolean(s.imgFlipV),
+    imgOp: s.imgOp ?? 0.92, note: s.note || ""
   }));
   let brand = {
-    bg: "#121212", card: "#1E293B", fg: "#F8FAFC", acc: "#06B6D4", font: "system-ui, sans-serif",
+    bg: "#121212", card: "#1E293B", fg: "#F8FAFC", acc: "#06B6D4", font: "Space Grotesk",
     author: "Brandon Ochieng", handle: "@brandonochiengtech", avatar: "",
     aspect: "1080x1350", flow: "bridge", bgStyle: "dark_tech_grid", pad: 80, grain: true,
     ...safeLoad("carouselBrand", {})
   };
   let savedKits = safeLoad("carouselBrandKits", BUILTIN_KITS);
-  if (!savedKits.some((k) => k.id === "brandon_dark")) savedKits = [...BUILTIN_KITS, ...savedKits.filter((k) => !BUILTIN_KITS.some((b) => b.id === k.id))];
-  let idx = 0, avatarImg = null;
+  let idx = 0, avatarImg = null, timerSec = 0, timerHandle = null, copiedSlideStyle = null;
   const grainTile = makeGrainCanvas();
+  const slideImgCache = new Map();
 
   function loadAvatar(url, cb) {
     if (!url) { avatarImg = null; cb?.(); return; }
     const im = new Image(); im.onload = () => { avatarImg = im; cb?.(); }; im.onerror = () => { avatarImg = null; cb?.(); }; im.src = url;
   }
 
+  function getSlideImg(src, cb) {
+    if (!src) return null;
+    if (slideImgCache.has(src)) return slideImgCache.get(src);
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => { slideImgCache.set(src, im); cb?.(); };
+    im.src = src;
+    return null;
+  }
+
   root.innerHTML = `
-    <h2 class="page-title">2. 10/10 Carousel Studio (Top 15 LinkedIn Colors & Seamless Bridges)</h2>
-    <p class="page-sub">60-30-10 LinkedIn palettes, Micro-Contrast typography, tactile grain finish, seamless slide bridges, and PDF/PNG/JPG exports.</p>
+    <h2 class="page-title">2. 10/10 Carousel Studio (AI Online Search + Canva Controls)</h2>
+    <p class="page-sub">Search online templates (e.g. Lipa na M-Pesa, Laundry), replace/flip/delete slide photos, preview animations, and export watermark-free PDFs.</p>
 
     <div class="subtabs" id="cTabs">
-      <button class="subtab-btn" data-sub="studio">1. Studio & LinkedIn Color Swatches</button>
-      <button class="subtab-btn" data-sub="generator">2. Text-to-Carousel Generator</button>
+      <button class="subtab-btn" data-sub="studio">1. Studio & Canva Controls</button>
+      <button class="subtab-btn" data-sub="aiSearch">2. AI Online Template & Photo Search</button>
       <button class="subtab-btn" data-sub="brandKit">3. Brand Kits (@brandonochiengtech)</button>
     </div>
 
+    <!-- SUBTAB 1: STUDIO -->
     <div class="subpanel" data-panel="studio">
       <div class="grid-2">
         <div>
           <div class="card">
-            <h3>Format, Bridge Flow & Top 15 LinkedIn Colors</h3>
+            <h3>Format, Canvas Background & LinkedIn Colors</h3>
             <div class="row">
               <div style="flex:1;"><label>Aspect Ratio</label><select id="cAspect"><option value="1080x1350">4:5 Portrait (1080×1350)</option><option value="1080x1080">1:1 Square (1080×1080)</option></select></div>
-              <div style="flex:1;"><label>Seamless Flow</label><select id="cFlow"><option value="bridge">Bridge Arrow Cue (Edge Cut)</option><option value="wave">Flowing Ribbon Wave</option><option value="circles">Split Border Circles</option><option value="clean">Minimal Clean</option></select></div>
+              <div style="flex:1;"><label>Seamless Flow</label><select id="cFlow"><option value="bridge">Bridge Arrow Cue</option><option value="wave">Flowing Ribbon Wave</option><option value="circles">Split Border Circles</option><option value="clean">Minimal Clean</option></select></div>
             </div>
+            <label>Recommended Canvas Background Style</label>
+            <select id="cBgStyle">${CANVAS_BG_STYLES.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select>
             <div class="row">
               <div style="flex:1;"><label>Padding: <span id="cPadVal">80px</span></label><input type="range" id="cPad" min="56" max="120" step="4" value="80" /></div>
-              <label style="display:flex;align-items:center;gap:6px;margin:14px 0 0;cursor:pointer;"><input type="checkbox" id="cGrainChk" checked style="width:auto;" /> Tactile Grain (12%)</label>
+              <label style="display:flex;align-items:center;gap:6px;margin:14px 0 0;cursor:pointer;"><input type="checkbox" id="cGrainChk" checked style="width:auto;" /> Tactile Grain</label>
             </div>
-            <label>Recommended Canvas Background Style</label><select id="cBgStyle">${CANVAS_BG_STYLES.map((b) => `<option value="${b.id}">${b.label}</option>`).join("")}</select><label>60% Backgrounds (Click to Apply)</label><div id="liBgSwatches" class="swatch-row"></div>
-            <label>10% Scroll-Stopping Accents</label><div id="liAccSwatches" class="swatch-row"></div>
-            <label>30% Supporting Card / Border Tones</label><div id="liCardSwatches" class="swatch-row"></div>
+            <label>60% Backgrounds</label><div id="liBgSwatches" class="swatch-row"></div>
+            <label>10% Accents</label><div id="liAccSwatches" class="swatch-row"></div>
+            <label>30% Cards</label><div id="liCardSwatches" class="swatch-row"></div>
             <div class="row" style="margin-top:10px;"><div id="quickKitBtns" style="display:flex;gap:6px;flex-wrap:wrap;"></div></div>
           </div>
 
@@ -92,13 +97,12 @@ export function renderCarousel(root) {
             <div class="row" style="margin-top:0;">
               <button class="btn-outline btn-sm" id="prevBtn">← Prev</button>
               <button class="btn-outline btn-sm" id="nextBtn">Next →</button>
-              <button class="btn-outline btn-sm" id="addBtn">+ Slide</button>
-              <button class="btn-outline btn-sm" id="dupBtn">Dup</button>
-              <button class="btn-danger btn-sm" id="delBtn">Del</button>
+              <button class="btn-outline btn-sm" id="dupBtn">⧉ Duplicate</button>
+              <button class="btn-danger btn-sm" id="delBtn">🗑 Delete Slide</button>
             </div>
             <div class="row">
               <div style="flex:1;"><label>Slide Role</label><select id="sRole"><option value="cover">Cover Hook</option><option value="content">Value Slide</option><option value="cta">Closing CTA</option></select></div>
-              <div style="flex:1;"><label>Micro-Contrast Tag (+150 spacing)</label><input id="sTag" placeholder="e.g., 01 • TECH TIP" /></div>
+              <div style="flex:1;"><label>Micro-Contrast Tag</label><input id="sTag" /></div>
             </div>
             <label>Headline</label><input id="sTitle" />
             <label>Body Copy <span id="wordGuard" style="float:right;"></span></label><textarea id="sBody"></textarea>
@@ -112,35 +116,76 @@ export function renderCarousel(root) {
           </div>
         </div>
 
-        <div class="card" style="position:sticky;top:20px;">
-          <h3>Live Preview <span><button id="cMobileZoomBtn" class="btn-outline btn-sm" style="margin-right:6px;">25% Mobile Check</button><span id="dimBadge" class="pill pill-ok">1080×1350</span></span></h3>
+        <!-- RIGHT LIVE PREVIEW WITH CANVA TOP & BOTTOM BARS -->
+        <div class="card" style="position:sticky;top:16px;">
+          <!-- Canva-Style Top Bar -->
+          <div class="canva-topbar">
+            <label style="margin:0;cursor:pointer;">
+              <span class="btn-outline btn-sm" style="padding:5px 9px;border-radius:7px;display:inline-block;">⇄ Replace Photo</span>
+              <input type="file" id="cSlidePhotoIn" accept="image/*" style="display:none;" />
+            </label>
+            <button id="cBgRmBtn" class="btn-outline btn-sm">BG Remover</button>
+            <button id="cFlipHBtn" class="btn-outline btn-sm">Flip H</button>
+            <button id="cFlipVBtn" class="btn-outline btn-sm">Flip V</button>
+            <button id="cDelPhotoBtn" class="btn-danger btn-sm">🗑 Del Photo</button>
+            <span class="canva-sep"></span>
+            <button id="cAnimBtn" class="btn-outline btn-sm">✨ Animate</button>
+            <button id="cCopyStyleBtn" class="btn-outline btn-sm">🖌 Copy Style</button>
+            <button id="cPasteStyleBtn" class="btn-outline btn-sm">Paste</button>
+            <button id="cMobileZoomBtn" class="btn-outline btn-sm">25% Check</button>
+          </div>
+
           <canvas id="slideCanvas" width="1080" height="1350" style="max-width:390px;"></canvas>
-          <p style="font-size:0.76rem;color:var(--muted);margin:10px 0 4px;text-align:center;"><strong>Seamless Bridge Seam Check</strong> (Slide → Next Slide)</p>
+          <button id="addPageBtn" class="add-page-btn">+ Add page</button>
+
+          <!-- Canva-Style Bottom Bar (Notes, Timer, Zoom, Pages) -->
+          <div class="canva-bottombar">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button id="cNotesToggle" class="btn-outline btn-sm">📝 Notes</button>
+              <button id="cTimerBtn" class="btn-outline btn-sm">⏱ Timer</button>
+              <span id="cTimerTxt" style="color:var(--accent);font-weight:700;"></span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="range" id="cZoomRange" min="150" max="440" value="390" style="width:85px;" />
+              <span id="cPagesTxt" style="font-weight:700;">Pages 1/4</span>
+            </div>
+          </div>
+          <textarea id="cSlideNoteBox" style="display:none;margin-top:8px;min-height:60px;" placeholder="Speaker / slide notes for this page..."></textarea>
+
+          <p style="font-size:0.74rem;color:var(--muted);margin:10px 0 4px;text-align:center;"><strong>Seamless Bridge Seam Check</strong> (Slide → Next)</p>
           <canvas id="seamCanvas" width="760" height="475" style="max-width:390px;border-radius:8px;"></canvas>
         </div>
       </div>
     </div>
 
-    <div class="subpanel" data-panel="generator">
+    <!-- SUBTAB 2: AI ONLINE TEMPLATE & PHOTO SEARCH -->
+    <div class="subpanel" data-panel="aiSearch">
       <div class="grid-2">
         <div class="card">
-          <h3>Text / Topic-to-Carousel Generator</h3>
-          <textarea id="genRawInput" style="min-height:150px;" placeholder="Type a short topic (e.g., 'Top 5 Free AI & Dev Tools') OR paste a long LinkedIn post..."></textarea>
-          <div class="row">
-            <select id="genCount" style="flex:1;"><option value="5">5 Slides</option><option value="7" selected>7 Slides</option><option value="9">9 Slides</option></select>
-            <select id="genHook" style="flex:1;"><option value="blueprint">Blueprint Hook</option><option value="mistake">Mistake Hook</option><option value="stat">Case Study Hook</option></select>
-            <select id="genCta" style="flex:1;"><option value="comment">Comment CTA</option><option value="save">Save & Follow CTA</option></select>
+          <h3>🤖 AI Online Template & Photo Search</h3>
+          <p style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">Search online for templates & royalty-free images (e.g., <em>Lipa na M-Pesa</em>, <em>Laundry Services</em>, <em>Tech Tools</em>).</p>
+          <div class="row" style="margin-top:0;">
+            <input id="cAiQuery" value="Lipa na M-Pesa" placeholder="Search template or photo online..." style="flex:2;" />
+            <button id="cAiSearchBtn">Search Online</button>
           </div>
-          <div class="row"><button id="runGenBtn">Generate Carousel →</button></div>
+          <div class="row">
+            <button class="btn-outline btn-sm c-q-chip" data-q="Lipa na M-Pesa">Lipa na M-Pesa</button>
+            <button class="btn-outline btn-sm c-q-chip" data-q="Aqualine Laundry Services">Laundry Services</button>
+            <button class="btn-outline btn-sm c-q-chip" data-q="Digital Marketing Tips">Digital Marketing</button>
+            <button class="btn-outline btn-sm c-q-chip" data-q="Church Crusade Campaign">Crusade Campaign</button>
+          </div>
+          <div id="cAiDeckBox" style="margin-top:10px;"></div>
+          <div id="cOnlineGrid" class="online-res-grid"></div>
         </div>
         <div class="card">
           <h3>Bulk Line-by-Line Importer</h3>
-          <textarea id="bulkInput" style="min-height:190px;" placeholder="Headline 1 | Body 1&#10;Headline 2 | Body 2"></textarea>
+          <textarea id="bulkInput" style="min-height:200px;" placeholder="Headline 1 | Body 1&#10;Headline 2 | Body 2"></textarea>
           <div class="row"><button id="bulkBtn" class="btn-outline">Import Bulk Slides →</button></div>
         </div>
       </div>
     </div>
 
+    <!-- SUBTAB 3: BRAND KITS -->
     <div class="subpanel" data-panel="brandKit">
       <div class="grid-2">
         <div class="card">
@@ -151,7 +196,15 @@ export function renderCarousel(root) {
             <div style="flex:1;"><label>Text</label><input type="color" id="cText" /></div>
             <div style="flex:1;"><label>10% Accent</label><input type="color" id="cAcc" /></div>
           </div>
-          <label>Font</label><select id="cFont"><option value="Poppins">Poppins (LinkedIn Recommended)</option><option value="Plus Jakarta Sans">Plus Jakarta Sans (Modern B2B)</option><option value="Space Grotesk">Space Grotesk (Ochieng Dev Tech)</option><option value="Inter">Inter (Clean Mobile Sans)</option><option value="Montserrat">Montserrat (Bold Authority)</option><option value="Georgia, serif">Executive Serif</option></select>
+          <label>Font</label>
+          <select id="cFont">
+            <option value="Space Grotesk">Space Grotesk (Ochieng Dev Tech)</option>
+            <option value="Poppins">Poppins (LinkedIn Recommended)</option>
+            <option value="Plus Jakarta Sans">Plus Jakarta Sans (B2B)</option>
+            <option value="Montserrat">Montserrat (Bold Authority)</option>
+            <option value="Inter">Inter (Clean Mobile Sans)</option>
+            <option value="Georgia, serif">Executive Serif</option>
+          </select>
           <div class="row">
             <div style="flex:1;"><label>Creator Name</label><input id="cAuthor" /></div>
             <div style="flex:1;"><label>@Handle</label><input id="cBrand" /></div>
@@ -162,17 +215,16 @@ export function renderCarousel(root) {
           <div id="savedKitsList" style="margin-top:10px;"></div>
         </div>
         <div class="card">
-          <h3>3 Ready-to-Use Brand Palettes</h3>
-          <div class="list-item"><span><strong>@brandonochiengtech (Dark Tech):</strong> #121212 Bg + #06B6D4 Cyan + #F8FAFC Text</span></div>
-          <div class="list-item"><span><strong>Digital Marketing (Clean Light):</strong> #F8FAFC Bg + #2563EB Blue + #0F172A Text</span></div>
-          <div class="list-item"><span><strong>Executive Resume (Tab 1):</strong> #1B365D Navy + #222222 Body + #FFFFFF Page</span></div>
+          <h3>Ready-to-Use Brand Palettes</h3>
+          <div class="list-item"><span><strong>@brandonochiengtech Dark:</strong> #121212 + #06B6D4 Cyan + Space Grotesk</span></div>
+          <div class="list-item"><span><strong>Lipa na M-Pesa Green:</strong> #052E16 + #4ADE80 Green + Montserrat</span></div>
+          <div class="list-item"><span><strong>Marketing Clean Light:</strong> #F8FAFC + #2563EB Blue + Poppins</span></div>
         </div>
       </div>
     </div>
   `;
 
   const mainCanvas = root.querySelector("#slideCanvas"), seamCanvas = root.querySelector("#seamCanvas");
-
   function switchSub(name) {
     activeSub = name; safeSave("carouselSubTab", name);
     root.querySelectorAll(".subtab-btn").forEach((b) => b.classList.toggle("active", b.dataset.sub === name));
@@ -192,7 +244,6 @@ export function renderCarousel(root) {
           brand[key] = c.hex;
           if (autoText) brand.fg = ["#F8FAFC", "#FAF8F5"].includes(c.hex) ? "#0F172A" : "#F8FAFC";
           syncBrandInputs(); renderLiSwatches(); renderAllPreviews();
-          showToast(`${c.name} (${c.hex})`);
         });
         box.appendChild(b);
       });
@@ -215,45 +266,29 @@ export function renderCarousel(root) {
 
   function drawAutoFit(ctx, text, x, startY, maxW, maxH, maxF, minF, weight, fontFam, align = "left") {
     let size = maxF, lines = [];
-    while (size >= minF) { ctx.font = `${weight} ${size}px ${fontFam}`; lines = breakLines(ctx, text, maxW); if (lines.length * (size * 1.28) <= maxH) break; size -= 4; }
+    const fam = fontFam.includes(",") ? fontFam : `"${fontFam}", system-ui, sans-serif`;
+    while (size >= minF) { ctx.font = `${weight} ${size}px ${fam}`; lines = breakLines(ctx, text, maxW); if (lines.length * (size * 1.28) <= maxH) break; size -= 4; }
     const lh = Math.round(size * 1.28); ctx.textAlign = align;
     let y = startY;
     for (const l of lines) { if (y > startY + maxH) break; ctx.fillText(l, x, y); y += lh; }
     ctx.textAlign = "left"; return y;
   }
 
-  function drawTrackedTag(ctx, txt, x, y, fontFam, color) {
-    ctx.save(); ctx.font = `800 22px ${fontFam}`; ctx.fillStyle = color;
-    let cx = x;
-    for (const ch of [...(txt || "").toUpperCase()]) { ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + 6; }
-    ctx.restore();
-  }
-
-  function drawSlideToCanvas(target, i) {
+  function drawSlideToCanvas(target, i, animAlpha = 1, animShiftY = 0) {
     const [W, H] = (brand.aspect || "1080x1350").split("x").map(Number);
     if (target.width !== W || target.height !== H) { target.width = W; target.height = H; }
     const ctx = target.getContext("2d"), s = slides[i], pad = Number(brand.pad) || 80, maxW = W - pad * 2;
     const { bg, card, fg, acc, font, author, handle, flow } = brand;
 
     drawCanvasBackground(ctx, W, H, bg, acc, brand.bgStyle || "solid");
+    if (brand.grain) { ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = ctx.createPattern(grainTile, "repeat"); ctx.fillRect(0, 0, W, H); ctx.restore(); }
 
-    // Optional Tactile Grain Overlay (12% opacity)
-    if (brand.grain) {
-      ctx.save(); ctx.globalAlpha = 0.45;
-      const pat = ctx.createPattern(grainTile, "repeat");
-      ctx.fillStyle = pat; ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-    }
-
-    // 30% Supporting Card Panel behind content slides
     if (s.role === "content" || s.role === "cta") {
-      ctx.save(); ctx.fillStyle = card || "#1E293B"; ctx.globalAlpha = bg === "#F8FAFC" || bg === "#FAF8F5" ? 0.9 : 0.65;
-      ctx.beginPath(); ctx.roundRect(pad - 24, H * 0.16, maxW + 48, H * 0.62, 28); ctx.fill();
-      ctx.strokeStyle = "#CBD5E1"; ctx.globalAlpha = 0.22; ctx.lineWidth = 2; ctx.stroke();
-      ctx.restore();
+      ctx.save(); ctx.fillStyle = card || "#1E293B"; ctx.globalAlpha = ["#F8FAFC", "#FAF8F5"].includes(bg) ? 0.9 : 0.68;
+      ctx.beginPath(); ctx.roundRect(pad - 24, H * 0.14, maxW + 48, H * 0.66, 28); ctx.fill();
+      ctx.strokeStyle = "#CBD5E1"; ctx.globalAlpha = 0.22; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
     }
 
-    // Seamless Slide-to-Slide Bridge / Flow
     if (flow === "bridge") {
       const cy = H * 0.50;
       ctx.save(); ctx.fillStyle = acc;
@@ -271,19 +306,38 @@ export function renderCarousel(root) {
       ctx.restore();
     }
 
-    // Micro-Contrast Uppercase Category Tag + Counter
-    drawTrackedTag(ctx, s.tag || (s.role === "cover" ? "SWIPE GUIDE" : `0${i} • INSIGHT`), pad, pad + 26, font, acc);
-    ctx.fillStyle = acc; ctx.font = `800 28px ${font}`; ctx.textAlign = "right";
+    // Tag + Counter
+    ctx.save(); ctx.globalAlpha = animAlpha; ctx.translate(0, animShiftY);
+    ctx.fillStyle = acc; ctx.font = `800 22px "${font}", system-ui, sans-serif`;
+    ctx.fillText((s.tag || "SWIPE GUIDE").toUpperCase(), pad, pad + 26);
+    ctx.font = `800 28px "${font}", system-ui, sans-serif`; ctx.textAlign = "right";
     ctx.fillText(`${String(i + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`, W - pad, pad + 28);
     ctx.textAlign = "left";
 
+    const hasPhoto = Boolean(s.imgSrc);
     const isSq = H === 1080;
-    const tStart = s.role === "cover" ? (isSq ? 260 : 330) : (isSq ? 250 : 300);
+    const tStart = hasPhoto ? (isSq ? 185 : 225) : (s.role === "cover" ? (isSq ? 260 : 330) : (isSq ? 250 : 300));
     ctx.fillStyle = fg;
-    const nextY = drawAutoFit(ctx, s.title, pad, tStart, maxW, isSq ? 260 : 340, s.role === "cover" ? 80 : 68, 36, 800, font, "left");
-    ctx.globalAlpha = 0.86;
-    drawAutoFit(ctx, s.body, pad, Math.max(nextY + 40, isSq ? 490 : 590), maxW, isSq ? 230 : 340, 40, 26, 400, font, "left");
-    ctx.globalAlpha = 1;
+    const nextY = drawAutoFit(ctx, s.title, pad, tStart, maxW, hasPhoto ? 180 : 320, hasPhoto ? 64 : 78, 34, 800, font, "left");
+    ctx.globalAlpha = animAlpha * 0.88;
+    const bodyEnd = drawAutoFit(ctx, s.body, pad, nextY + 26, maxW, hasPhoto ? 140 : 320, hasPhoto ? 34 : 40, 24, 400, font, "left");
+
+    // Optional Slide Photo (supports Replace, Flip H/V & BG Remover)
+    if (hasPhoto) {
+      const im = getSlideImg(s.imgSrc, () => renderAllPreviews());
+      if (im) {
+        const boxY = Math.max(bodyEnd + 18, H * 0.45);
+        const boxH = Math.max(180, (H - pad - 105) - boxY);
+        ctx.save();
+        ctx.globalAlpha = animAlpha * (s.imgOp ?? 0.95);
+        ctx.beginPath(); ctx.roundRect(pad, boxY, maxW, boxH, 24); ctx.clip();
+        ctx.translate(pad + maxW / 2, boxY + boxH / 2);
+        ctx.scale(s.imgFlipH ? -1 : 1, s.imgFlipV ? -1 : 1);
+        ctx.drawImage(im, -maxW / 2, -boxH / 2, maxW, boxH);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
 
     // Footer
     const fy = H - pad - 54;
@@ -295,9 +349,9 @@ export function renderCarousel(root) {
       ctx.strokeStyle = acc; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pad + 32, fy + 18, 32, 0, Math.PI * 2); ctx.stroke();
       tx = pad + 82;
     }
-    ctx.fillStyle = fg; ctx.font = `700 28px ${font}`; ctx.fillText(author || "Creator", tx, fy + 14);
-    ctx.fillStyle = acc; ctx.font = `700 24px ${font}`; ctx.fillText(handle || "@handle", tx, fy + 44);
-    if (i < slides.length - 1) { ctx.textAlign = "right"; ctx.fillStyle = acc; ctx.font = `800 26px ${font}`; ctx.fillText("SWIPE →", W - pad, fy + 30); ctx.textAlign = "left"; }
+    ctx.fillStyle = fg; ctx.font = `700 28px "${font}", system-ui, sans-serif`; ctx.fillText(author || "Creator", tx, fy + 14);
+    ctx.fillStyle = acc; ctx.font = `700 24px "${font}", system-ui, sans-serif`; ctx.fillText(handle || "@handle", tx, fy + 44);
+    if (i < slides.length - 1) { ctx.textAlign = "right"; ctx.fillStyle = acc; ctx.font = `800 26px "${font}", system-ui, sans-serif`; ctx.fillText("SWIPE →", W - pad, fy + 30); ctx.textAlign = "left"; }
   }
 
   function renderAllPreviews() {
@@ -305,8 +359,9 @@ export function renderCarousel(root) {
     const s = slides[idx];
     root.querySelector("#sRole").value = s.role; root.querySelector("#sTag").value = s.tag || "";
     root.querySelector("#sTitle").value = s.title; root.querySelector("#sBody").value = s.body;
+    root.querySelector("#cSlideNoteBox").value = s.note || "";
     root.querySelector("#slideCounter").textContent = `Slide ${idx + 1} / ${slides.length}`;
-    root.querySelector("#dimBadge").textContent = brand.aspect.replace("x", "×");
+    root.querySelector("#cPagesTxt").textContent = `Pages ${idx + 1}/${slides.length}`;
     root.querySelector("#cPadVal").textContent = `${brand.pad}px`;
     const words = (s.body || "").trim().split(/\s+/).filter(Boolean).length;
     const g = root.querySelector("#wordGuard"); g.textContent = `${words} words`; g.style.color = words > 28 ? "#fbbf24" : "#4ade80";
@@ -324,21 +379,23 @@ export function renderCarousel(root) {
   function syncBrandInputs() {
     root.querySelector("#cBg").value = brand.bg; root.querySelector("#cCard").value = brand.card || "#1E293B";
     root.querySelector("#cText").value = brand.fg; root.querySelector("#cAcc").value = brand.acc;
-    root.querySelector("#cFont").value = brand.font; root.querySelector("#cAuthor").value = brand.author;
-    root.querySelector("#cBrand").value = brand.handle; root.querySelector("#cAspect").value = brand.aspect;
-    root.querySelector("#cFlow").value = brand.flow; if (root.querySelector("#cBgStyle")) root.querySelector("#cBgStyle").value = brand.bgStyle || "solid"; root.querySelector("#cPad").value = brand.pad;
-    root.querySelector("#cGrainChk").checked = Boolean(brand.grain);
+    if ([...root.querySelector("#cFont").options].some((o) => o.value === brand.font)) root.querySelector("#cFont").value = brand.font;
+    root.querySelector("#cAuthor").value = brand.author; root.querySelector("#cBrand").value = brand.handle;
+    root.querySelector("#cAspect").value = brand.aspect; root.querySelector("#cFlow").value = brand.flow;
+    root.querySelector("#cBgStyle").value = brand.bgStyle || "solid";
+    root.querySelector("#cPad").value = brand.pad; root.querySelector("#cGrainChk").checked = Boolean(brand.grain);
   }
 
   function applyKit(k) {
     brand = { ...brand, bg: k.bg, card: k.card || "#1E293B", fg: k.fg, acc: k.acc, font: k.font, author: k.author, handle: k.handle, avatar: k.avatar ?? brand.avatar };
+    loadGoogleFontOnDemand(brand.font, renderAllPreviews);
     syncBrandInputs(); renderLiSwatches(); loadAvatar(brand.avatar, renderAllPreviews); showToast(`Applied: ${k.name}`);
   }
 
   function renderKitsUI() {
     safeSave("carouselBrandKits", savedKits);
     const q = root.querySelector("#quickKitBtns"), l = root.querySelector("#savedKitsList"); q.innerHTML = ""; l.innerHTML = "";
-    savedKits.forEach((k, i) => {
+    savedKits.forEach((k) => {
       const qb = document.createElement("button"); qb.className = "btn-outline btn-sm"; qb.textContent = k.name; qb.addEventListener("click", () => applyKit(k)); q.appendChild(qb);
       const row = document.createElement("div"); row.className = "list-item";
       const sp = document.createElement("strong"); sp.textContent = `${k.name} (${k.bg} / ${k.acc})`;
@@ -347,8 +404,96 @@ export function renderCarousel(root) {
     });
   }
 
+  // Canva Top/Bottom Bar Events for Carousel Studio
+  root.querySelector("#cSlidePhotoIn").addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => { slides[idx].imgSrc = r.result; renderAllPreviews(); showToast("Replaced slide photo!"); }; r.readAsDataURL(f); e.target.value = "";
+  });
+  root.querySelector("#cBgRmBtn").addEventListener("click", () => {
+    const src = slides[idx].imgSrc; if (!src) { showToast("Add or replace a slide photo first."); return; }
+    const im = slideImgCache.get(src); if (!im) return;
+    try {
+      const cut = knockOutSolidBg(im, 40);
+      slides[idx].imgSrc = cut; renderAllPreviews(); showToast("Removed solid background from slide photo!");
+    } catch { showToast("Upload photo from PC to remove its background."); }
+  });
+  root.querySelector("#cFlipHBtn").addEventListener("click", () => { slides[idx].imgFlipH = !slides[idx].imgFlipH; renderAllPreviews(); });
+  root.querySelector("#cFlipVBtn").addEventListener("click", () => { slides[idx].imgFlipV = !slides[idx].imgFlipV; renderAllPreviews(); });
+  root.querySelector("#cDelPhotoBtn").addEventListener("click", () => { slides[idx].imgSrc = ""; renderAllPreviews(); showToast("Removed photo from slide"); });
+  root.querySelector("#cCopyStyleBtn").addEventListener("click", () => { copiedSlideStyle = { bg: brand.bg, card: brand.card, fg: brand.fg, acc: brand.acc, bgStyle: brand.bgStyle, font: brand.font }; showToast("Slide style copied!"); });
+  root.querySelector("#cPasteStyleBtn").addEventListener("click", () => { if (!copiedSlideStyle) return; Object.assign(brand, copiedSlideStyle); syncBrandInputs(); renderLiSwatches(); renderAllPreviews(); showToast("Slide style pasted!"); });
+  root.querySelector("#cAnimBtn").addEventListener("click", () => {
+    let step = 0;
+    const tick = () => {
+      step++;
+      const t = Math.min(1, step / 18);
+      drawSlideToCanvas(mainCanvas, idx, t, Math.round((1 - t) * 44));
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  root.querySelector("#cMobileZoomBtn").addEventListener("click", (e) => {
+    const on = mainCanvas.classList.toggle("mobile-zoom-25");
+    e.target.textContent = on ? "100% Size" : "25% Check";
+  });
+  root.querySelector("#cZoomRange").addEventListener("input", (e) => {
+    mainCanvas.classList.remove("mobile-zoom-25");
+    mainCanvas.style.maxWidth = `${e.target.value}px`;
+  });
+  root.querySelector("#cNotesToggle").addEventListener("click", () => {
+    const nb = root.querySelector("#cSlideNoteBox");
+    nb.style.display = nb.style.display === "none" ? "block" : "none";
+  });
+  root.querySelector("#cSlideNoteBox").addEventListener("input", (e) => { slides[idx].note = e.target.value; safeSave("carouselSlides", slides); });
+  root.querySelector("#cTimerBtn").addEventListener("click", () => {
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; root.querySelector("#cTimerTxt").textContent = ""; return; }
+    timerSec = 300;
+    const upd = () => {
+      const m = Math.floor(timerSec / 60), s = String(timerSec % 60).padStart(2, "0");
+      root.querySelector("#cTimerTxt").textContent = `${m}:${s}`;
+      if (timerSec <= 0) { clearInterval(timerHandle); timerHandle = null; showToast("Design sprint timer finished!"); }
+      timerSec--;
+    };
+    upd(); timerHandle = setInterval(upd, 1000);
+  });
+
+  // AI Online Template & Photo Search inside Carousel Studio
+  async function runCarouselAiSearch(queryText) {
+    const q = (queryText || root.querySelector("#cAiQuery").value || "").trim();
+    if (!q) return;
+    root.querySelector("#cAiQuery").value = q;
+    const deck = generateCarouselDeckFromQuery(q);
+    const box = root.querySelector("#cAiDeckBox");
+    box.innerHTML = `<div class="list-item"><span><strong>AI Carousel Match:</strong> ${q} (${deck.slides.length} slides)</span><button id="applyAiDeckBtn" class="btn-sm">Load Deck →</button></div>`;
+    box.querySelector("#applyAiDeckBtn").addEventListener("click", () => {
+      slides = deck.slides.map((s) => ({ ...s, imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.92, note: "" }));
+      if (deck.brandPatch) Object.assign(brand, deck.brandPatch);
+      idx = 0; syncBrandInputs(); renderLiSwatches(); switchSub("studio"); showToast(`Loaded "${q}" carousel!`);
+    });
+
+    const grid = root.querySelector("#cOnlineGrid");
+    grid.innerHTML = `<p style="font-size:0.78rem;color:var(--muted);">Searching online images for "${q}"...</p>`;
+    const online = await searchOnlineAssets(q);
+    grid.innerHTML = "";
+    if (!online.length) {
+      grid.innerHTML = `<p style="font-size:0.76rem;color:var(--muted);">No public images returned — use the AI Carousel above or upload from PC.</p>`;
+      return;
+    }
+    online.forEach((item) => {
+      const card = document.createElement("div"); card.className = "online-card";
+      card.innerHTML = `<img src="${item.thumb}" alt="" /><div class="online-card-title">${item.title}</div>`;
+      const btn = document.createElement("button"); btn.className = "btn-outline btn-sm"; btn.textContent = "Use on Slide";
+      btn.addEventListener("click", () => { slides[idx].imgSrc = item.url; switchSub("studio"); showToast("Applied online photo to slide!"); });
+      card.appendChild(btn); grid.appendChild(card);
+    });
+  }
+  root.querySelector("#cAiSearchBtn").addEventListener("click", () => runCarouselAiSearch());
+  root.querySelectorAll(".c-q-chip").forEach((b) => b.addEventListener("click", () => runCarouselAiSearch(b.dataset.q)));
+
+  // Standard slide controls
   root.querySelector("#cAspect").addEventListener("change", (e) => { brand.aspect = e.target.value; renderAllPreviews(); });
-  root.querySelector("#cFlow").addEventListener("change", (e) => { brand.flow = e.target.value; renderAllPreviews(); }); root.querySelector("#cBgStyle")?.addEventListener("change", (e) => { brand.bgStyle = e.target.value; renderAllPreviews(); }); root.querySelector("#cMobileZoomBtn")?.addEventListener("click", (e) => { const on = mainCanvas.classList.toggle("mobile-zoom-25"); e.target.textContent = on ? "100% Full Size" : "25% Mobile Check"; });
+  root.querySelector("#cFlow").addEventListener("change", (e) => { brand.flow = e.target.value; renderAllPreviews(); });
+  root.querySelector("#cBgStyle").addEventListener("change", (e) => { brand.bgStyle = e.target.value; renderAllPreviews(); });
   root.querySelector("#cPad").addEventListener("input", (e) => { brand.pad = Number(e.target.value); renderAllPreviews(); });
   root.querySelector("#cGrainChk").addEventListener("change", (e) => { brand.grain = e.target.checked; renderAllPreviews(); });
   root.querySelector("#sRole").addEventListener("change", (e) => { slides[idx].role = e.target.value; renderAllPreviews(); });
@@ -357,7 +502,7 @@ export function renderCarousel(root) {
   root.querySelector("#sBody").addEventListener("input", (e) => { slides[idx].body = e.target.value; renderAllPreviews(); });
   root.querySelector("#prevBtn").addEventListener("click", () => { idx = Math.max(0, idx - 1); renderAllPreviews(); });
   root.querySelector("#nextBtn").addEventListener("click", () => { idx = Math.min(slides.length - 1, idx + 1); renderAllPreviews(); });
-  root.querySelector("#addBtn").addEventListener("click", () => { slides.splice(idx + 1, 0, { role: "content", tag: `0${idx + 1} • INSIGHT`, title: "New Key Takeaway", body: "One crisp point under 25 words." }); idx++; renderAllPreviews(); });
+  root.querySelector("#addPageBtn").addEventListener("click", () => { slides.splice(idx + 1, 0, { role: "content", tag: `0${idx + 1} • INSIGHT`, title: "New Slide Headline", body: "Add one clear, scannable point under 25 words.", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.92, note: "" }); idx++; renderAllPreviews(); showToast("Added new page!"); });
   root.querySelector("#dupBtn").addEventListener("click", () => { slides.splice(idx + 1, 0, { ...slides[idx] }); idx++; renderAllPreviews(); });
   root.querySelector("#delBtn").addEventListener("click", () => { if (slides.length <= 1) return; slides.splice(idx, 1); idx = Math.max(0, idx - 1); renderAllPreviews(); });
 
@@ -384,26 +529,9 @@ export function renderCarousel(root) {
   }
   root.querySelector("#exportAllPngBtn").addEventListener("click", () => expAll("png"));
   root.querySelector("#exportAllJpgBtn").addEventListener("click", () => expAll("jpg"));
-
-  root.querySelector("#runGenBtn").addEventListener("click", () => {
-    const raw = root.querySelector("#genRawInput").value.trim(); if (!raw) return;
-    const count = Number(root.querySelector("#genCount").value) || 7;
-    const hk = HOOK_TEMPLATES[root.querySelector("#genHook").value] || HOOK_TEMPLATES.blueprint;
-    const ct = CTA_TEMPLATES[root.querySelector("#genCta").value] || CTA_TEMPLATES.comment;
-    let chunks = raw.split(/\n+/).map((s) => s.trim()).filter(Boolean);
-    if (chunks.length < 3) chunks = raw.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
-    const out = [{ role: "cover", tag: hk.tag, title: chunks.length === 1 ? hk.title.replace("[Topic]", chunks[0]) : chunks[0].slice(0, 72), body: hk.body }];
-    const bodySlots = count - 2;
-    for (let i = 0; i < bodySlots; i++) {
-      const txt = chunks[i + 1] || `Actionable step ${i + 1} for ${chunks[0]} — keep execution simple and measurable.`;
-      out.push({ role: "content", tag: `0${i + 1} • STEP`, title: `${i + 1}. ${txt.split(" ").slice(0, 6).join(" ")}`, body: txt });
-    }
-    out.push({ role: "cta", tag: ct.tag, title: ct.title, body: ct.body });
-    slides = out; idx = 0; switchSub("studio"); showToast(`Generated ${slides.length} slides!`);
-  });
   root.querySelector("#bulkBtn").addEventListener("click", () => {
     const lines = root.querySelector("#bulkInput").value.split("\n").map((s) => s.trim()).filter(Boolean); if (!lines.length) return;
-    slides = lines.map((l, i, a) => { const [t, ...r] = l.split("|"); return { role: i === 0 ? "cover" : i === a.length - 1 ? "cta" : "content", tag: i === 0 ? "SWIPE GUIDE" : `0${i} • TIP`, title: (t || "").trim(), body: r.join("|").trim() }; });
+    slides = lines.map((l, i, a) => { const [t, ...r] = l.split("|"); return { role: i === 0 ? "cover" : i === a.length - 1 ? "cta" : "content", tag: i === 0 ? "SWIPE GUIDE" : `0${i} • TIP`, title: (t || "").trim(), body: r.join("|").trim(), imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.92, note: "" }; });
     idx = 0; switchSub("studio");
   });
 
@@ -421,8 +549,6 @@ export function renderCarousel(root) {
     root.querySelector("#kitNameInput").value = ""; renderKitsUI(); showToast(`Saved kit: ${nm}`);
   });
 
+  loadGoogleFontOnDemand(brand.font, renderAllPreviews);
   syncBrandInputs(); renderLiSwatches(); renderKitsUI(); loadAvatar(brand.avatar, () => { renderAllPreviews(); switchSub(activeSub); });
 }
-
-
-
