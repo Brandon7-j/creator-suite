@@ -1,14 +1,15 @@
-﻿import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=31";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=31";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=31";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=31";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=31";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=31";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=31";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=31";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=31";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=31";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=31";
+﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=32";
+import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=32";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=32";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=32";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=32";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=32";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=32";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=32";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=32";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=32";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=32";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=32";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -348,7 +349,7 @@ export function renderDesign(root) {
                   <button id="resetImgBtn" class="btn-outline btn-sm">Reset</button>
                 </div>
                 <div class="row">
-                  <div style="flex:1;"><label>Frame</label><select id="imgFrame"><option value="rect">Rect</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></div>
+                  <div style="flex:1;"><label>Frame</label><select id="imgFrame"><option value="rect">Rect</option><option value="rounded">Rounded</option><option value="circle">Circle</option></select></div><div style="flex:1;"><label>Blend</label><select id="imgBlend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="soft-light">Soft Light</option></select></div>
                   <div style="flex:1;"><label>Filter</label><select id="imgDuo"><option value="none">Original</option><option value="pop">Pop</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="noir">Noir</option><option value="duotoneBlue">Duotone Blue</option><option value="duotoneGold">Duotone Gold</option></select></div>
                 </div>
                 <div class="row">
@@ -443,6 +444,10 @@ export function renderDesign(root) {
                     <!-- ADD, EDIT MESSAGE & DELETE PHOTOS DIRECTLY INSIDE AN UPLOADED PHOTO -->
           <div id="photoEditBar" class="canva-topbar" style="border-color:#22c55e;background:rgba(20,83,45,0.22);margin-top:-4px;">
             <span style="font-size:0.72rem;font-weight:800;color:#4ade80;">📷 Photo Editor:</span>
+            <label style="margin:0;cursor:pointer;">
+              <span class="btn-sm" style="background:#0ea5e9;color:#082f49;padding:5px 9px;font-size:0.76rem;border-radius:7px;display:inline-block;font-weight:800;" title="Open a downloaded photo to edit & add other photos inside it">📂 Open Photo</span>
+              <input type="file" id="openBasePhotoFile" accept="image/*" style="display:none;" />
+            </label>
             <button id="editTextInPhotoBtn" class="btn-outline" title="Drag a box over any flat text in your uploaded photo to erase & type new text">✏ Edit Text in Photo</button>
             <button id="eraseBoxInPhotoBtn" class="btn-outline" title="Drag a box over any logo/object inside your photo to delete & fill it">▭ Erase Box</button>
             <label style="margin:0;cursor:pointer;">
@@ -456,7 +461,7 @@ export function renderDesign(root) {
             <button id="inPhotoTextBtn" class="btn-outline">+ Text</button>
             <button id="inPhotoBadgeBtn" class="btn-outline">+ Badge</button>
             <button id="inPhotoStickerBtn" class="btn-outline">+ Icon</button>
-            <button id="delSubPhotoBtn" class="btn-danger" title="Delete selected added photo or patch">🗑 Del Photo</button>
+            <button id="clipToPhotoBtn" class="btn-outline" title="Clip or unclip selected element strictly inside the base photo">📌 Clip Inside</button><button id="delSubPhotoBtn" class="btn-danger" title="Delete selected added photo or patch">🗑 Del Photo</button>
             <button id="bakePhotoBtn" class="btn-sm" style="background:#22c55e;color:#052e16;" title="Flatten overlays into base photo">🔗 Merge</button>
             <button id="restoreBasePhotoBtn" class="btn-outline" title="Restore original uploaded photo">↺ Restore</button>
           </div>
@@ -604,7 +609,7 @@ export function renderDesign(root) {
       w: Number(raw.w) || 320, h: Number(raw.h) || 200,
       rot: Number(raw.rot) || 0, opacity: raw.opacity ?? 1,
       flipH: Boolean(raw.flipH), flipV: Boolean(raw.flipV), cropZoom: Number(raw.cropZoom) || 1,
-      shadow: raw.shadow || "none", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
+      shadow: raw.shadow || "none", clipToId: raw.clipToId || "", blendMode: raw.blendMode || "source-over", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
       text: raw.text ?? "NEW HEADING", fontSize: Number(raw.fontSize) || 64,
       font: raw.font || "Montserrat", fontWeight: Number(raw.fontWeight) || 800,
       strokeWidth: Number(raw.strokeWidth) || 0, strokeColor: raw.strokeColor || "#000000",
@@ -700,6 +705,17 @@ export function renderDesign(root) {
     layers.forEach((el) => {
       if (el.hidden || el.id === editingTextId) return;
       ctx.save();
+      if (el.clipToId) {
+        const parentPh = layers.find((p) => p.id === el.clipToId && !p.hidden);
+        if (parentPh) {
+          ctx.beginPath();
+          if (parentPh.frame === "circle") ctx.ellipse(parentPh.x + parentPh.w / 2, parentPh.y + parentPh.h / 2, parentPh.w / 2, parentPh.h / 2, 0, 0, Math.PI * 2);
+          else if (parentPh.frame === "rounded") ctx.roundRect(parentPh.x, parentPh.y, parentPh.w, parentPh.h, 32);
+          else ctx.rect(parentPh.x, parentPh.y, parentPh.w, parentPh.h);
+          ctx.clip();
+        }
+      }
+      if (el.blendMode && el.blendMode !== "source-over") ctx.globalCompositeOperation = el.blendMode;
       let aOp = el.opacity;
       let aDx = 0, aDy = 0, aSc = 1;
       if (animState) {
@@ -872,7 +888,7 @@ export function renderDesign(root) {
     if (!sel) return;
 
     root.querySelector("#floatSelName").textContent = sel.name;
-    root.querySelector("#flLockBtn").textContent = sel.locked ? "🔒" : "🔓";
+    root.querySelector("#flLockBtn").textContent = sel.locked ? "🔒" : "🔓"; const cb = root.querySelector("#clipToPhotoBtn"); if (cb) { cb.textContent = sel.clipToId ? "📌 Clipped: ON" : "📌 Clip Inside"; cb.className = sel.clipToId ? "btn-sm" : "btn-outline"; }
     root.querySelector("#elX").value = Math.round(sel.x);
     root.querySelector("#elY").value = Math.round(sel.y);
     root.querySelector("#elSize").value = Math.round(sel.type === "text" ? sel.fontSize : sel.w);
@@ -909,7 +925,7 @@ export function renderDesign(root) {
       root.querySelector("#chType").value = sel.chartType; root.querySelector("#chData").value = sel.chartData;
       root.querySelector("#chColor").value = isHex(sel.fill) ? sel.fill : "#38bdf8";
     } else if (sel.type === "image") {
-      root.querySelector("#imgFrame").value = sel.frame; root.querySelector("#imgDuo").value = sel.duo;
+      root.querySelector("#imgFrame").value = sel.frame; if (root.querySelector("#imgBlend")) root.querySelector("#imgBlend").value = sel.blendMode || "source-over"; root.querySelector("#imgDuo").value = sel.duo;
       root.querySelector("#imgBri").value = sel.bri; root.querySelector("#imgCon").value = sel.con;
       root.querySelector("#imgSat").value = sel.sat; root.querySelector("#imgWarm").value = sel.warm || 0;
       root.querySelector("#imgTint").value = sel.tint || 0; root.querySelector("#imgVig").value = sel.vig || 0; root.querySelector("#imgBlur").value = sel.blur;
@@ -959,32 +975,112 @@ export function renderDesign(root) {
     showToast(`Loaded: ${tpl.name}`);
   }
 
-  function replaceSelectedPhoto(src, label = "Replaced Photo") {
+  function getBasePhotoForInsert() {
     const sel = layers.find((l) => l.id === selectedId);
+    if (sel && sel.type === "image" && !sel.iconifyName) {
+      if (sel.clipToId) {
+        const parent = layers.find((p) => p.id === sel.clipToId && !p.hidden);
+        if (parent) return parent;
+      }
+      return sel;
+    }
+    const candidates = layers.filter((l) => l.type === "image" && !l.hidden && !l.iconifyName && !l.clipToId);
+    if (candidates.length) return [...candidates].sort((a, b) => (b.w * b.h) - (a.w * a.h))[0];
+    return [...layers].reverse().find((l) => l.type === "image" && !l.hidden && !l.iconifyName) || null;
+  }
+
+  async function replaceSelectedPhoto(rawSrc, label = "Replaced Photo") {
+    const sel = layers.find((l) => l.id === selectedId);
+    const isRemote = /^https?:\/\//i.test(rawSrc || "");
+    if (isRemote) showToast("Preparing online photo for full editing...");
+    const src = isRemote ? await loadEditableImageSrc(rawSrc) : rawSrc;
     const img = new Image(); img.crossOrigin = "anonymous";
     img.onload = () => {
       pushHistory();
       imgCache.set(src, img);
       if (sel && sel.type === "image") {
         sel.src = src; sel.origSrc = src; sel.name = label; sel.cropZoom = 1;
-        syncInspector(); renderLayersPanel(); renderStudio();
-        showToast("Replaced selected photo!");
+        syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+        showToast("Photo ready — edit text, erase, or add photos inside!");
       } else if (sel && sel.type === "shape") {
-        // Replace a photo placeholder shape slot directly in place!
         const idx = layers.indexOf(sel);
-        const newImgLayer = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: sel.x, y: sel.y, w: sel.w, h: sel.h, frame: sel.radius > 8 ? "rounded" : "rect" });
+        const newImgLayer = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: sel.x, y: sel.y, w: sel.w, h: sel.h, frame: sel.shape === "circle" ? "circle" : sel.radius > 8 ? "rounded" : "rect" });
         layers.splice(idx, 1, newImgLayer);
-        selectedId = newImgLayer.id; syncInspector(); renderLayersPanel(); renderStudio();
-        showToast("Replaced frame with photo!");
+        selectedId = newImgLayer.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+        showToast("Replaced frame with editable photo!");
       } else {
-        const tw = Math.min(docW * 0.72, img.width), th = (img.height / img.width) * tw;
-        const el = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: (docW - tw) / 2, y: (docH - th) / 2, w: Math.round(tw), h: Math.round(th) });
-        layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio();
-        showToast("Added photo to canvas!");
+        const tw = Math.min(docW * 0.86, img.width), th = (img.height / Math.max(1, img.width)) * tw;
+        const el = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: Math.round((docW - tw) / 2), y: Math.round((docH - th) / 2), w: Math.round(tw), h: Math.round(th) });
+        layers.push(el); selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+        showToast("Added editable photo to canvas!");
       }
     };
-    img.onerror = () => showToast("Host blocked hotlinking — upload image from PC instead.");
+    img.onerror = () => showToast("Could not load that image URL — download it and click Open Photo.");
     img.src = src;
+  }
+
+  async function openDownloadedPhotoAsBase(rawSrc, label = "Edited Photo") {
+    const isRemote = /^https?:\/\//i.test(rawSrc || "");
+    const src = isRemote ? await loadEditableImageSrc(rawSrc) : rawSrc;
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => {
+      pushHistory();
+      imgCache.set(src, img);
+      // Fit canvas cleanly to photo proportions (clamped to crisp max 1400px)
+      const scale = Math.min(1, 1350 / Math.max(img.width, img.height));
+      docW = Math.max(480, Math.round(img.width * scale));
+      docH = Math.max(480, Math.round(img.height * scale));
+      docBg = "#0F172A"; docBgStyle = "solid";
+      docName = sanitizeFilename(label, "edited-photo");
+      const baseLayer = normalizeLayer({ type: "image", name: label, src, origSrc: src, x: 0, y: 0, w: docW, h: docH, frame: "rect" });
+      layers = [baseLayer];
+      syncActivePageToArray();
+      selectedId = baseLayer.id;
+      root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+      root.querySelector("#custW").value = docW; root.querySelector("#custH").value = docH;
+      syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+      showToast("Photo opened! Now add more photos, edit text, or erase inside it.");
+    };
+    img.onerror = () => showToast("Could not open photo.");
+    img.src = src;
+  }
+
+  async function addPhotoInsideBasePhoto(rawSrc, label = "Inner Photo", frameType = "rounded") {
+    const ph = getBasePhotoForInsert();
+    const isRemote = /^https?:\/\//i.test(rawSrc || "");
+    if (isRemote) showToast("Preparing online photo to place inside...");
+    const src = isRemote ? await loadEditableImageSrc(rawSrc) : rawSrc;
+    const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = () => {
+      pushHistory();
+      imgCache.set(src, im);
+      const isCircle = frameType === "circle";
+      const tw = isCircle
+        ? (ph ? Math.round(Math.min(ph.w, ph.h) * 0.36) : 320)
+        : (ph ? Math.round(ph.w * 0.42) : Math.round(docW * 0.42));
+      const th = isCircle ? tw : Math.round((im.height / Math.max(1, im.width)) * tw);
+      const ox = ph ? Math.round(ph.x + (ph.w - tw) / 2) : Math.round((docW - tw) / 2);
+      const oy = ph ? Math.round(ph.y + (ph.h - th) / 2) : Math.round((docH - th) / 2);
+      const el = normalizeLayer({
+        type: "image",
+        name: `Inside: ${label.slice(0, 16)}`,
+        src, origSrc: src,
+        x: ox, y: oy, w: tw, h: th,
+        frame: frameType,
+        clipToId: ph ? ph.id : "",
+        borderWidth: isCircle ? 10 : 4,
+        borderColor: isCircle ? "#F59E0B" : "#FFFFFF",
+        glowColor: isCircle ? "#F59E0B" : "",
+        glowBlur: isCircle ? 18 : 0,
+        shadow: "lift"
+      });
+      const insertAt = ph ? layers.indexOf(ph) + 1 : layers.length;
+      layers.splice(insertAt, 0, el);
+      selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+      showToast(ph ? "Photo added INSIDE your photo! Drag, resize, BG Remove, or click Merge." : "Added photo to canvas!");
+    };
+    im.onerror = () => showToast("Could not load that online photo — try another or upload from PC.");
+    im.src = src;
   }
 
   // --- INTERACTIVE POINTER ENGINE (MOVE, RESIZE, THICKEN, ROTATE, FREEHAND DRAW, PIXEL ERASER) ---
@@ -1350,7 +1446,7 @@ export function renderDesign(root) {
       addB.addEventListener("click", () => { selectedId = null; replaceSelectedPhoto(a.url, a.title); });
       const repB = document.createElement("button"); repB.className = "btn-sm"; repB.style.flex = "1"; repB.textContent = "⇄ Replace";
       repB.addEventListener("click", () => replaceSelectedPhoto(a.url, a.title));
-      row.append(addB, repB); card.appendChild(row); grid.appendChild(card);
+      const inB = document.createElement("button"); inB.className = "btn-outline btn-sm"; inB.style.flex = "1"; inB.textContent = "+ Inside"; inB.title = "Insert this online photo inside your current photo"; inB.addEventListener("click", () => addPhotoInsideBasePhoto(a.url, a.title, "rounded")); row.append(inB, repB, addB); card.appendChild(row); grid.appendChild(card);
     });
   }
   root.querySelector("#aiSearchOnlineBtn").addEventListener("click", () => runOnlineSearch());
@@ -1862,31 +1958,10 @@ export function renderDesign(root) {
     renderStudio();
   });
 
-  // Add a circular framed photo inside the uploaded photo (e.g. Candidate Photo with gold glowing ring)
   root.querySelector("#inPhotoCircleFile")?.addEventListener("change", (e) => {
     const f = e.target.files[0]; if (!f) return;
-    const ph = getTargetPhotoLayer();
     const r = new FileReader();
-    r.onload = () => {
-      const im = new Image();
-      im.onload = () => {
-        pushHistory();
-        imgCache.set(r.result, im);
-        const sz = ph ? Math.round(Math.min(ph.w, ph.h) * 0.36) : 340;
-        const ox = ph ? Math.round(ph.x + ph.w * 0.25 - sz / 2) : Math.round(docW / 2 - sz / 2);
-        const oy = ph ? Math.round(ph.y + ph.h * 0.42 - sz / 2) : Math.round(docH / 2 - sz / 2);
-        const el = normalizeLayer({
-          type: "image", name: `Circle Photo: ${f.name.slice(0, 12)}`,
-          src: r.result, origSrc: r.result, x: ox, y: oy, w: sz, h: sz,
-          frame: "circle", borderWidth: 10, borderColor: "#F59E0B", glowColor: "#F59E0B", glowBlur: 18, shadow: "lift"
-        });
-        const insertAt = ph ? layers.indexOf(ph) + 1 : layers.length;
-        layers.splice(insertAt, 0, el);
-        selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
-        showToast("Added circular photo! Drag & resize it right onto the candidate slot.");
-      };
-      im.src = r.result;
-    };
+    r.onload = () => addPhotoInsideBasePhoto(r.result, f.name.replace(/\.[^.]+$/, ""), "circle");
     r.readAsDataURL(f);
     e.target.value = "";
   });
@@ -1926,6 +2001,64 @@ export function renderDesign(root) {
   root.querySelector("#glowFrameBtn")?.addEventListener("click", () => addSp({ name: "🔲 Neon Frame", shape: "neon_frame", x: 24, y: 24, w: docW - 48, h: docH - 48, fill: "#38BDF8", strokeWidth: 8, radius: 28, glowColor: "#38BDF8", glowBlur: 30 }));
   root.querySelector("#glowSealBtn")?.addEventListener("click", () => addSp({ name: "🏅 Glow Seal", shape: "seal_badge", x: docW / 2 - 95, y: docH - 360, w: 190, h: 190, fill: "#F59E0B", glowColor: "#F59E0B", glowBlur: 22 }));
   root.querySelector("#glowKenyaBtn")?.addEventListener("click", () => addSp({ name: "🇰🇪 Flag Ribbon", shape: "kenya_ribbon", x: 0, y: 230, w: docW, h: 36 }));
+
+  // --- OPEN DOWNLOADED PHOTO, CLIP TO PHOTO, BLEND MODE, DRAG-DROP & CTRL+V IMAGE PASTE ---
+  root.querySelector("#openBasePhotoFile")?.addEventListener("change", (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => openDownloadedPhotoAsBase(r.result, f.name.replace(/\.[^.]+$/, ""));
+    r.readAsDataURL(f);
+    e.target.value = "";
+  });
+
+  root.querySelector("#clipToPhotoBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel) { showToast("Select an element first to clip it inside the base photo."); return; }
+    const base = getBasePhotoForInsert();
+    if (!base || base.id === sel.id) { showToast("Add another photo, text, or element on top of your base photo first."); return; }
+    pushHistory();
+    sel.clipToId = sel.clipToId ? "" : base.id;
+    syncInspector(); renderStudio(); flushAutoSave();
+    showToast(sel.clipToId ? `Clipped "${sel.name}" inside "${base.name}"!` : `Unclipped "${sel.name}"`);
+  });
+
+  root.querySelector("#imgBlend")?.addEventListener("change", onSel((s) => { s.blendMode = root.querySelector("#imgBlend").value; }));
+
+  // Drag & Drop any downloaded photo straight onto the canvas
+  canvas.addEventListener("dragover", (e) => { e.preventDefault(); canvas.style.outline = "3px dashed #38bdf8"; });
+  canvas.addEventListener("dragleave", () => { canvas.style.outline = ""; });
+  canvas.addEventListener("drop", (e) => {
+    e.preventDefault(); canvas.style.outline = "";
+    const file = [...(e.dataTransfer?.files || [])].find((f) => f.type.startsWith("image/"));
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const existingBase = getBasePhotoForInsert();
+      if (existingBase) addPhotoInsideBasePhoto(r.result, file.name.replace(/\.[^.]+$/, ""), "rounded");
+      else openDownloadedPhotoAsBase(r.result, file.name.replace(/\.[^.]+$/, ""));
+    };
+    r.readAsDataURL(file);
+  });
+
+  // Paste any copied online photo with Ctrl+V directly inside your photo (or onto canvas)
+  const onPasteImage = (e) => {
+    if (!document.body.contains(canvas)) { window.removeEventListener("paste", onPasteImage); return; }
+    if (["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+    const items = [...(e.clipboardData?.items || [])];
+    const imgItem = items.find((it) => it.type.startsWith("image/"));
+    if (!imgItem) return;
+    const blob = imgItem.getAsFile();
+    if (!blob) return;
+    e.preventDefault();
+    const r = new FileReader();
+    r.onload = () => {
+      const existingBase = getBasePhotoForInsert();
+      if (existingBase) addPhotoInsideBasePhoto(r.result, "Pasted Photo", "rounded");
+      else openDownloadedPhotoAsBase(r.result, "Pasted Photo");
+    };
+    r.readAsDataURL(blob);
+  };
+  window.addEventListener("paste", onPasteImage);
 
   // --- 10/10 POSTER QUALITY COACH, AUTO-FIX, 6FT DISTANCE VIEW & POSTER-TYPE STARTERS ---
   function runPosterAudit() {
@@ -2123,7 +2256,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=31", false);
+  loadCatalog("./templates/catalog.json?v=32", false);
   switchSub(activeSub);
 
   (async () => {
@@ -2161,6 +2294,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

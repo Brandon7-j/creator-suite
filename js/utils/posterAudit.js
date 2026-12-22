@@ -1,4 +1,4 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=31";
+﻿import { generateQrDataUrl } from "./designTemplates.js?v=32";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h || "");
 
@@ -362,3 +362,4 @@ export function buildPosterByType(type = "event", width = 1080, height = 1350) {
     ]
   };
 }
+
