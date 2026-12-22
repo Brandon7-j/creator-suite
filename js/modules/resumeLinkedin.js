@@ -1,539 +1,909 @@
-﻿import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=39";
-import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=39";
-import { RESUME_ACCENT_COLORS, RESUME_NEUTRAL_COLORS, hexToRgbArray } from "../utils/colorPalettes.js?v=39";
+﻿import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=40";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=40";
 
-const STOP = new Set([
-  "the","and","for","with","that","this","from","your","will","have","are","you","our","not","but","can",
-  "their","about","into","more","work","team","role","years","experience","skills","ability","using","strong",
-  "must","plus","preferred","including","within","across","looking","seeking","join","help","make","build"
-]);
-
-const TEMPLATES = {
-  PAS: `Most B2B pages waste 5 hours a week posting updates nobody reads.\n\nThe result? Zero inbound DMs and flat reach.\n\nHere is the 3-step system we use to batch a month of LinkedIn posts in 90 minutes:\n1. Rotate across 4 content pillars\n2. Write hooks under 140 characters\n3. Ship 4:5 PDF carousels with one idea per slide\n\nWhich step slows your team down most?`,
-  BAB: `60 days ago, this company page averaged 120 impressions per post.\n\nToday, every carousel pulls 3,000+ views and weekly client inquiries.\n\nThe bridge wasn't paid ads—it was rewriting the first 2 lines and locking in a repeatable visual template.\n\nComment "SYSTEM" and I'll share the exact breakdown.`,
-  HOWTO: `How to pass ATS resume filters in 3 minutes:\n\n1. Paste the target job description into a keyword scanner\n2. Mirror exact hard skills (e.g., C++, GA4, SQL) naturally\n3. Rewrite every duty with the X-Y-Z impact formula\n\nSave this before your next application.`,
-  CONTRARIAN: `Unpopular opinion: Posting daily on LinkedIn will NOT grow a company page.\n\nConsistency only multiplies what already resonates.\n\nPost 3 sharp frameworks a week + have team members comment within 30 minutes.\n\nQuality distribution beats daily noise every time.`
+const MASTER_10_CV = {
+  level: "mid",
+  font: "Calibri",
+  bodyPt: "11",
+  name: "[YOUR FULL NAME]",
+  headline: "[Your Target Job Title]",
+  contact: "[City, Country — e.g., Nairobi, Kenya] | [Phone Number] | [Professional Email] | [LinkedIn URL / Portfolio]",
+  summary: "Results-driven [Your Profession] with [X]+ years of experience in [Key Skill 1], [Key Skill 2], and [Key Skill 3]. Proven track record of [major achievement, e.g., increasing operational efficiency by 25% / driving KES 5M+ in annual revenue]. Skilled at [core strength] and committed to delivering high-impact solutions in fast-paced environments.",
+  skills: "• Technical Skills: [Skill 1, e.g., Financial Modeling] | [Skill 2, e.g., Advanced Excel & SQL] | [Skill 3, e.g., CRM Management]\n• Professional Skills: [Skill 4, e.g., Project Management] | [Skill 5, e.g., Stakeholder Engagement] | [Skill 6, e.g., Team Leadership]",
+  experience: "[Most Recent Job Title]\n[Company Name] | [City, Country] | [Month Year] – Present\n• Spearheaded [project or initiative], resulting in a [X%] increase/decrease in [metric, e.g., customer retention / processing time].\n• Managed a portfolio/budget/team of [number], consistently exceeding quarterly targets by [X%].\n• Streamlined [process or workflow] by implementing [tool/method], saving the company [X hours/KES] per month.\n• Collaborated with cross-functional teams to deliver [key project] ahead of schedule and under budget.\n\n[Previous Job Title]\n[Company Name] | [City, Country] | [Month Year] – [Month Year]\n• Grew [sales/client base/engagement] by [X%] within [timeframe] through targeted [strategy/action].\n• Resolved [type of complex issue], improving client satisfaction scores from [X%] to [Y%].\n• Trained and mentored [number] junior staff members, improving team productivity and reducing onboarding time by [X%].",
+  projects: "",
+  education: "[Degree or Diploma Title, e.g., Bachelor of Commerce (Finance)]\n[University or Institution Name] | [Graduation Year]\n• Relevant Honors/Coursework: [Optional, e.g., Second Class Honors (Upper Division)]",
+  certifications: "• [Certification Name, e.g., CPA (K) / PMP / AWS Certified] – [Issuing Organization, Year]\n• [Relevant Short Course or License] – [Issuing Organization, Year]",
+  referees: "Available upon request. (Or list 2–3 professional referees with their Name, Title, Organization, Phone, and Email if specifically requested by the employer)."
 };
 
-const LINKEDIN_CHECKLIST = [
-  { id: "headline", title: "Keyword-Rich Headline", desc: "Lists role + core specialties/tools + outcome (not just a bare job title)." },
-  { id: "photo", title: "Clear, Approachable Photo & Banner", desc: "High-res, well-lit headshot on a simple background + custom banner showing niche/contact info." },
-  { id: "about", title: "Benefit-Driven 'About' Section", desc: "Short, scannable story explaining who you help, measurable results, and a clear CTA." },
-  { id: "featured", title: "Proof of Work (Featured Section)", desc: "Best posts, case studies, portfolio links, or tech demos pinned at the top." },
-  { id: "metrics", title: "Metrics-Backed Experience", desc: "Bullets focus on measurable outcomes ('Increased ROAS by 3x') instead of daily duties." },
-  { id: "skills", title: "Active Engagement & 15–20 Skills", desc: "At least 15–20 relevant skills pinned at the top, backed by recent industry posts or comments." }
+const CV_PRESETS = {
+  master_10: { label: "📋 10/10 Standard CV Template (Copy & Fill In)", data: MASTER_10_CV },
+  entry_tech: {
+    label: "💻 Entry-Level — Tech / IT & Web Dev (1 Page)",
+    data: {
+      level: "entry", font: "Calibri", bodyPt: "11",
+      name: "Brandon Ochieng",
+      headline: "Junior Full-Stack Developer & Business IT Specialist",
+      contact: "Nairobi, Kenya | +254 700 000 000 | brandon.ochieng@email.com | linkedin.com/in/brandonochiengtech | github.com/Brandon7-j",
+      summary: "Results-driven Business IT developer with hands-on experience in JavaScript, PHP/Laravel, MySQL, and responsive web design. Built a live 5-in-1 browser productivity suite and full-stack laundry and SACCO web platforms. Skilled at turning operational bottlenecks into clean, fast web tools.",
+      skills: "• Technical Skills: JavaScript (ES6+), HTML5/CSS3, PHP, Laravel, MySQL, Python, Git/GitHub, REST APIs, M-Pesa Daraja API\n• Professional Skills: Stakeholder Communication, Lead Generation, Problem Solving, Team Collaboration, Documentation",
+      experience: "Lead Generation & Digital Operations Associate\nKazzy Grid | Nairobi, Kenya | 2026 – Present\n• Sourced and verified 60+ qualified B2B leads per month, maintaining 99% CRM tracking accuracy.\n• Drafted structured LinkedIn content and campaign updates that increased page engagement by 35%.\n• Streamlined weekly reporting sheets, cutting audit prep time by 40% each week.\n\nWeb Application Developer (Academic & Client Projects)\nStrathmore University DBIT Projects | Nairobi, Kenya | 2025 – 2026\n• Built full-stack PHP, Laravel, and MySQL systems (Aqualine Laundry, DriveEasy Rentals, Ereteti SACCO) with admin dashboards.\n• Engineered Ochieng's Tools, an offline-ready 5-in-1 creator and ATS web suite hosted on GitHub Pages.",
+      projects: "Ochieng's Tools (Creator & ATS Suite) | brandon7-j.github.io/creator-suite\n• Developed a zero-cost client-side web suite featuring IndexedDB persistence, Canvas graphics editor, and ATS PDF export.",
+      education: "Diploma in Business Information Technology (DBIT)\nStrathmore University | 2026\n• Relevant Coursework: Web Application Development, Computer Networks, Data Structures & Algorithms (C++), OOAD",
+      certifications: "• Generative AI Literacy & Prompt Engineering – Online Certification, 2026\n• HackerRank AI Engineering & Web Development Challenges – 2026",
+      referees: "Available upon request."
+    }
+  },
+  mid_marketing: {
+    label: "📈 Mid-Career — Digital Marketing & Growth (1–2 Pages)",
+    data: {
+      level: "mid", font: "Arial", bodyPt: "11",
+      name: "Brandon Ochieng",
+      headline: "Digital Marketing & Lead Generation Specialist",
+      contact: "Nairobi, Kenya | +254 700 000 000 | brandon.ochieng@email.com | linkedin.com/in/brandonochiengtech",
+      summary: "Results-driven Digital Marketing Specialist with 4+ years of experience in B2B lead generation, paid social campaigns, and local SEO. Proven track record of increasing qualified monthly inquiries by 38% and lifting client ROAS from 2.4x to 4.1x. Skilled at turning audience data into repeatable growth funnels.",
+      skills: "• Technical Skills: Meta Ads | Google Ads | Local SEO & Google Business Profile | GA4 & UTM Tracking | CRM Pipelines\n• Professional Skills: Client Presentation | Stakeholder Engagement | Strategic Planning | Team Leadership",
+      experience: "Digital Marketing Specialist\nKazzy Grid | Nairobi, Kenya | Jan 2024 – Present\n• Increased qualified monthly B2B leads by 38% through targeted LinkedIn carousels and WhatsApp funnels.\n• Managed KES 450,000+ in quarterly ad spend, improving return on ad spend (ROAS) from 2.4x to 4.1x.\n• Audited 25+ local Google Business Profiles, lifting client map calls and direction clicks by 52%.\n\nSocial Media & Content Coordinator\nSavannah Digital Agency | Nairobi, Kenya | Mar 2022 – Dec 2023\n• Grew organic reach by 110% across 8 SME accounts within 12 months through weekly content systems.\n• Reduced creative turnaround time by 40% by implementing reusable brand-kit templates.",
+      projects: "",
+      education: "Bachelor of Commerce (Marketing)\nUniversity of Nairobi | 2021\n• Second Class Honors (Upper Division)",
+      certifications: "• Google Analytics 4 (GA4) Certification – Google Skillshop, 2025\n• Meta Certified Digital Marketing Associate – Meta, 2024",
+      referees: "Available upon request."
+    }
+  },
+  mid_finance: {
+    label: "💼 Mid-Career — Finance & Accounting CPA-K (1–2 Pages)",
+    data: {
+      level: "mid", font: "Garamond", bodyPt: "11.5",
+      name: "Jane Wanjiku Mwangi",
+      headline: "Accountant & Financial Operations Officer (CPA-K)",
+      contact: "Nairobi, Kenya | +254 700 000 000 | jane.mwangi@email.com | linkedin.com/in/janemwangi-cpa",
+      summary: "Certified Public Accountant (CPA-K) with 5+ years of experience in financial reporting, KRA tax compliance, and M-Pesa/bank reconciliations. Proven track record of cutting month-end closing times by 50% and reconciling KES 18M+ monthly with zero audit variances. Skilled at tightening financial controls in high-volume environments.",
+      skills: "• Technical Skills: QuickBooks & Sage | Advanced Excel & SQL | KRA iTax & eTIMS | IFRS Reporting | M-Pesa Reconciliation\n• Professional Skills: Stakeholder Communication | Ethical Leadership | Analytical Problem Solving | Audit Readiness",
+      experience: "Accountant\nHorizon Logistics Ltd | Nairobi, Kenya | Jan 2023 – Present\n• Reconciled KES 18M+ in monthly M-Pesa Till, Paybill, and bank transactions with 100% accuracy.\n• Shortened month-end closing from 10 business days to 5 days by automating Excel reconciliation sheets.\n• Filed monthly statutory returns (VAT, PAYE, SHA, NSSF, eTIMS) on time with zero KRA penalties.\n\nAccounts Assistant\nMetro Retail Group | Nairobi, Kenya | Jun 2021 – Dec 2022\n• Processed 120+ supplier invoices monthly and cut overdue receivables by 28% within 2 quarters.\n• Supported external auditors in completing two consecutive unqualified annual audits ahead of schedule.",
+      projects: "",
+      education: "Bachelor of Commerce (Finance)\nKenyatta University | 2021\n• Second Class Honors (Upper Division)",
+      certifications: "• Certified Public Accountant (CPA-K) – KASNEB, 2023\n• Financial Modeling & Valuation Essentials – CFI, 2024",
+      referees: "Available upon request."
+    }
+  },
+  senior_exec: {
+    label: "🏛 Senior / Executive Leader — 10+ Years (2–3 Pages)",
+    data: {
+      level: "senior", font: "Garamond", bodyPt: "11",
+      name: "David Ochieng Otieno",
+      headline: "Head of Commercial Operations & Digital Strategy",
+      contact: "Nairobi, Kenya | +254 700 000 000 | david.otieno@email.com | linkedin.com/in/davidotieno-exec",
+      summary: "Executive commercial leader with 12+ years of experience scaling revenue, leading 40+ staff, and driving enterprise digital transformation across East Africa. Delivered KES 320M+ in cumulative revenue growth while improving operating margins by 18%. Skilled at aligning board strategy with frontline execution.",
+      skills: "• Technical Skills: P&L Management | Commercial Strategy | Enterprise CRM | Budgeting & Forecasting | KPI Dashboards\n• Professional Skills: Executive Leadership | Board Stakeholder Engagement | Change Management | Strategic Negotiation",
+      experience: "Head of Operations & Growth\nEast Africa Enterprise Solutions | Nairobi, Kenya | Jan 2021 – Present\n• Grew annual recurring revenue by 64% (KES 140M to KES 230M) across Kenya, Uganda, and Tanzania.\n• Led a 42-person commercial and operations organization with 92% annual staff retention.\n• Negotiated strategic vendor partnerships that reduced transaction overhead by 16%.\n\nRegional Business Development Manager\nSummit Tech Group | Nairobi, Kenya | Feb 2017 – Dec 2020\n• Expanded B2B client portfolio from 35 to 110 enterprise accounts within 4 years.\n• Launched digital self-service onboarding that cut customer acquisition cost by 29%.",
+      projects: "",
+      education: "Master of Business Administration (Strategic Management)\nStrathmore Business School | 2020\n\nBachelor of Business Management\nMoi University | 2014",
+      certifications: "• Project Management Professional (PMP) – PMI, 2022\n• Executive Leadership Program – Kenya Institute of Management, 2019",
+      referees: "Available upon request."
+    }
+  }
+};
+
+const GOOD_VS_BAD_ROWS = [
+  ["Opening Summary", "Tailored 3–4 line pitch highlighting years of experience, core skills, and a top achievement.", "Generic \"Objective\" (e.g., \"Seeking a challenging role in a reputable organization...\")."],
+  ["Work Experience", "Action verbs + numbers showing results (\"Increased sales by 22%\").", "Copied job description (\"Responsible for answering calls and making sales\")."],
+  ["Layout & Design", "Clean, single-column layout with clear headings, plenty of white space, and standard fonts (10–12 pt).", "Cluttered walls of text, fancy multi-column graphics, tiny fonts, or inconsistent spacing."],
+  ["Length", "1–2 pages containing only relevant, recent experience.", "4+ pages listing every high school club or irrelevant task from 15 years ago."],
+  ["Personal Details", "Name, phone, professional email, city/town, and LinkedIn/portfolio link.", "Unnecessary sensitive info (National ID number, date of birth, marital status, religion)."],
+  ["Customization", "Adapted to each job using exact keywords from the job advert.", "One-size-fits-all document sent to 50 different roles without changes."],
+  ["File & Contact", "Saved as a clean PDF (FirstName_LastName_CV.pdf) with a professional email.", "Sent as an unformatted Word file (cv_final_2.docx) with an unprofessional email (coolguy99@...)."]
 ];
 
-const WEAK_TO_STRONG = {
-  "Managed social media": { x: "Grew organic LinkedIn & Instagram reach", y: "3x ROAS and 42% higher engagement in 90 days", z: "launching a 4-pillar carousel system and UTM-tracked conversion funnels" },
-  "Built websites": { x: "Engineered responsive full-stack web applications", y: "40% faster load times and 99.9% uptime", z: "building modular JavaScript, PHP/Laravel, and MySQL architectures" },
-  "Generated leads": { x: "Sourced and qualified B2B sales pipeline", y: "20+ verified leads per week with 35% reply rate", z: "auditing niche prospects and automating weekly CRM lead tracking sheets" }
-};
+const STRONG_VERBS = /^(achieved|accelerated|administered|analyzed|architected|automated|boosted|built|championed|collaborated|completed|consolidated|coordinated|created|cut|delivered|designed|developed|directed|drove|eliminated|engineered|established|executed|expanded|facilitated|filed|generated|grew|implemented|improved|increased|initiated|launched|led|managed|mentored|modernized|negotiated|optimized|orchestrated|organized|oversaw|partnered|pioneered|planned|prepared|processed|produced|reconciled|redesigned|reduced|reengineered|resolved|revamped|scaled|secured|shortened|simplified|sourced|spearheaded|standardized|streamlined|strengthened|supervised|supported|trained|transformed|upgraded|won)\b/i;
 
-const DEFAULT_RESUME = {
-  name: "Brandon Ochieng",
-  contact: "Nairobi, Kenya | email@example.com | linkedin.com/in/yourprofile | github.com/Brandon7-j",
-  targetRole: "Digital Marketing & Full-Stack Specialist",
-  font: "Arial",
-  accentColor: "#1B365D",
-  bodyColor: "#222222",
-  mutedColor: "#64748B",
-  summary: "Results-driven developer and digital marketer helping businesses scale inbound leads, automate workflows, and ship clean web tools. Focused on measurable growth across SEO, GA4, LinkedIn content systems, and modern web applications.",
-  skills: "JavaScript (ES Modules), PHP, Laravel, MySQL, Python, SEO, GA4, Meta Ads, Google Ads, LinkedIn Lead Generation, Canva Systems, Git/GitHub",
-  projects: "Creator & Marketing OS | Built a zero-cost 4-in-1 browser suite (ATS Resume Generator, 1080x1350 Carousel Studio, Pro Graphic Design Studio, Digital Marketing Suite) deployed on GitHub Pages.\nLocal Business SEO Audits | Audited incomplete Google Business Profiles to boost map visibility and call inquiries.",
-  experience: "Marketing & Lead Generation Coordinator | Kazzy Grid (2026 – Present)\n- Sourced and tracked 9–20 qualified B2B leads per week using structured CRM spreadsheets.\n- Built LinkedIn company post frameworks and weekly performance reporting workflows.",
-  education: "Diploma in Business Information Technology (DBIT) | Strathmore University (2026 – Present)\n- Coursework: Web Application Development, Data Structures & Algorithms (C++), Computer Networks & Security."
-};
+const WEAK_OPENER_FIXES = [
+  [/^(\s*[•\-*]\s*)responsible\s+for\s+(managing|leading|building|designing|creating|handling|running)\b/i, "$1$2"],
+  [/^(\s*[•\-*]\s*)responsible\s+for\s+/i, "$1Managed "],
+  [/^(\s*[•\-*]\s*)duties\s+included\s+/i, "$1Executed "],
+  [/^(\s*[•\-*]\s*)in\s+charge\s+of\s+/i, "$1Directed "],
+  [/^(\s*[•\-*]\s*)helped\s+(with|to)\s+/i, "$1Supported "],
+  [/^(\s*[•\-*]\s*)helped\s+/i, "$1Supported "],
+  [/^(\s*[•\-*]\s*)worked\s+on\s+/i, "$1Delivered "],
+  [/^(\s*[•\-*]\s*)assisted\s+(with|in)\s+/i, "$1Collaborated on "],
+  [/^(\s*[•\-*]\s*)tasked\s+with\s+/i, "$1Spearheaded "],
+  [/^(\s*[•\-*]\s*)was\s+responsible\s+for\s+/i, "$1Led "]
+];
 
-const DEFAULT_ORDER = ["summary", "skills", "projects", "experience", "education"];
-const SECTION_LABELS = { summary: "Professional Summary", skills: "Core Skills & Tools", projects: "Key Projects & Proof of Work", experience: "Experience", education: "Education" };
+const SENSITIVE_RX = /\b(national\s*id|id\s*(no|number)|passport\s*(no|number)|marital\s*status|single|married|divorced|widowed|date\s*of\s*birth|d\.?o\.?b\.?|tribe|religion|christian|muslim|primary\s*school|kcpe|house\s*no\.?|plot\s*no\.?)\b/gi;
+const GENERIC_OBJ_RX = /\b(seeking a challenging role|reputable organization|dynamic organization|career objective|to work in a challenging)\b/i;
+const UNPRO_EMAIL_RX = /\b(coolguy|sexy|baby|princess|swag|baddie|bossman|killer|420|69|hotboy|cutie)[a-z0-9._-]*@/i;
+const SOFT_SKILL_RX = /\b(communication|leadership|teamwork|collaboration|problem[- ]?solving|adaptability|time management|negotiation|mentorship|stakeholder|presentation|strategic|management|engagement)\b/i;
+const TYPO_FIXES = [
+  [/\bteh\b/gi, "the"], [/\brecieve\b/gi, "receive"], [/\bmanagment\b/gi, "management"],
+  [/\bexperiance\b/gi, "experience"], [/\bproffesional\b/gi, "professional"],
+  [/\bsucessful\b/gi, "successful"], [/\bresponsable\b/gi, "responsible"],
+  [/\bacheived\b/gi, "achieved"], [/\bdevloped\b/gi, "developed"],
+  [/\bcomunication\b/gi, "communication"], [/\brefrences\b/gi, "references"],
+  [/\b(\w+)\s+\1\b/gi, "$1"], [/\s+,/g, ","], [/\s+\./g, "."], [/[ \t]{2,}/g, " "]
+];
 
-function escapeHtml(str) {
-  return (str || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const STOP_WORDS = new Set(["the","and","for","with","that","this","from","your","will","have","are","our","you","who","all","can","not","but","has","was","were","been","into","more","than","such","their","about","able","must","work","role","team","using","experience","skills","years","including","strong","ability","within","across","through","other","related","ensure","support","working","knowledge"]);
+
+function esc(str) {
+  return String(str || "").replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 }
-function tokenizeTerms(raw) {
-  const cleaned = (raw || "").toLowerCase();
-  const matches = cleaned.match(/(?:^|[\s,;/()\[\]])([a-z0-9][a-z0-9+#.-]{1,})(?=$|[\s,;/()\[\]:!?])/g) || [];
-  const words = matches.map((m) => m.replace(/^[\s,;/()\[\]]+/, "").replace(/[.-]+$/, "")).filter((w) => w.length >= 2 && !STOP.has(w) && !/^\d+$/.test(w));
-  const unigrams = [...new Set(words)];
-  const bigrams = [];
-  for (let i = 0; i < words.length - 1; i++) if (words[i] !== words[i + 1]) bigrams.push(`${words[i]} ${words[i + 1]}`);
-  return { unigrams, bigrams: [...new Set(bigrams)] };
+
+function buildCvPdfFilename(fullName) {
+  const clean = String(fullName || "").replace(/\[|\]/g, "").trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (!parts.length || /your\s+full\s+name/i.test(clean)) return "FirstName_LastName_CV.pdf";
+  return parts.map((p) => p.replace(/[^a-zA-Z0-9-]/g, "")).filter(Boolean).join("_") + "_CV.pdf";
 }
-function splitAtCutoff(text, maxChars) {
-  const chars = [...text];
-  let nl = 0, cut = chars.length;
-  for (let i = 0; i < chars.length; i++) {
-    if (chars[i] === "\n") nl++;
-    if (i >= maxChars || nl >= 3) { cut = i; break; }
+
+function cleanBullets(text, isBullets = true) {
+  let out = String(text || "");
+  TYPO_FIXES.forEach(([rx, rep]) => { out = out.replace(rx, rep); });
+  if (!isBullets) return out.trim();
+  return out.split("\n").map((ln) => {
+    let l = ln.trimEnd();
+    if (!l.trim()) return "";
+    if (/^[-*]/.test(l.trim())) l = "• " + l.trim().replace(/^[-*]\s*/, "");
+    WEAK_OPENER_FIXES.forEach(([rx, rep]) => { l = l.replace(rx, rep); });
+    l = l.replace(/^•\s+([a-z])/, (_, ch) => `• ${ch.toUpperCase()}`);
+    return l;
+  }).join("\n").trim();
+}
+
+function evaluateCv(cv) {
+  const full = [cv.name, cv.headline, cv.contact, cv.summary, cv.skills, cv.experience, cv.projects, cv.education, cv.certifications, cv.referees].filter(Boolean).join("\n");
+  const words = full.trim().split(/\s+/).filter(Boolean).length;
+  const estPages = Math.max(1, Math.round((words / 430) * 10) / 10);
+  const maxPages = cv.level === "senior" ? 3.0 : 2.0;
+  const checks = [];
+
+  // 1. Length
+  checks.push({
+    pillar: "Structure", name: `Length (${cv.level === "senior" ? "1–3" : "1–2"} Pages)`,
+    pass: words >= 120 && estPages <= maxPages,
+    status: words < 120 ? "warn" : estPages <= maxPages ? "ok" : "miss",
+    detail: `~${estPages} page(s) (${words} words)`
+  });
+
+  // 2. Clean Font & 10-12 pt
+  const pt = parseFloat(cv.bodyPt) || 11;
+  checks.push({
+    pillar: "Structure", name: "Clean Font & 10–12 pt",
+    pass: pt >= 10 && pt <= 12,
+    status: pt >= 10 && pt <= 12 ? "ok" : "warn",
+    detail: `${cv.font} at ${pt} pt • Single-column ATS`
+  });
+
+  // 3. Opening Summary vs Generic Objective
+  const sumW = (cv.summary || "").trim().split(/\s+/).filter(Boolean).length;
+  const hasGenObj = GENERIC_OBJ_RX.test(cv.summary || "");
+  checks.push({
+    pillar: "Sections", name: "3–4 Line Summary (No Objective)",
+    pass: sumW >= 25 && sumW <= 90 && !hasGenObj,
+    status: hasGenObj ? "miss" : sumW >= 25 && sumW <= 90 ? "ok" : "warn",
+    detail: hasGenObj ? "Replace generic 'Objective' with a results pitch" : `${sumW} words (ideal 30–75w)`
+  });
+
+  // 4. Contact, Privacy Guard & Professional Email
+  const badPriv = [...new Set((full.match(SENSITIVE_RX) || []).map((s) => s.trim()))];
+  const badEmail = UNPRO_EMAIL_RX.test(cv.contact || "");
+  const hasMail = /@/.test(cv.contact || "");
+  const hasPhone = /\d{7,}|\[phone/i.test(cv.contact || "");
+  checks.push({
+    pillar: "Sections", name: "Privacy-Safe Contact & Email",
+    pass: badPriv.length === 0 && !badEmail && hasMail && hasPhone,
+    status: badPriv.length || badEmail ? "miss" : hasMail && hasPhone ? "ok" : "warn",
+    detail: badPriv.length ? `Remove sensitive info: ${badPriv.slice(0, 2).join(", ")}`
+      : badEmail ? "Use a professional email (First.Last@email.com)"
+      : "Clean contact line & filename: " + buildCvPdfFilename(cv.name)
+  });
+
+  // 5. Core Competencies (Hard + Soft Skills)
+  const hasSoft = SOFT_SKILL_RX.test(cv.skills || "");
+  const skillCount = (cv.skills || "").split(/[|,\n•]+/).map((s) => s.trim()).filter(Boolean).length;
+  checks.push({
+    pillar: "Sections", name: "Core Competencies (Hard + Soft)",
+    pass: skillCount >= 4 && hasSoft,
+    status: skillCount >= 4 && hasSoft ? "ok" : "warn",
+    detail: `${skillCount} items • ${hasSoft ? "Includes professional/soft skills ✔" : "Add soft skills"}`
+  });
+
+  // 6. Action Verbs vs Duties
+  const allBullets = [...(cv.experience || "").split("\n"), ...(cv.projects || "").split("\n")]
+    .map((l) => l.trim()).filter((l) => /^[•\-*]/.test(l));
+  const weakB = allBullets.filter((b) => /^[•\-*]\s*(responsible|duties|worked on|helped|assisted|tasked|was responsible)/i.test(b));
+  const strongB = allBullets.filter((b) => STRONG_VERBS.test(b.replace(/^[•\-*]\s*/, "")));
+  checks.push({
+    pillar: "Quality", name: "Achievements Over Duties",
+    pass: allBullets.length >= 2 && weakB.length === 0 && strongB.length >= Math.ceil(allBullets.length * 0.6),
+    status: weakB.length ? "miss" : allBullets.length >= 2 ? "ok" : "warn",
+    detail: weakB.length ? `${weakB.length} duty starter(s) ("Responsible for...") — click Auto-Fix` : `${strongB.length}/${allBullets.length} bullets start with strong verbs`
+  });
+
+  // 7. Quantified Results
+  const quantB = allBullets.filter((b) => /(\d+\s*%|\bkes\s*[\d,]+|\$\s*[\d,]+|\b\d+\+|\b\d+x\b|\[x%\]|\[number\])/i.test(b));
+  checks.push({
+    pillar: "Quality", name: "Quantified Results",
+    pass: allBullets.length > 0 && quantB.length >= Math.max(2, Math.ceil(allBullets.length * 0.45)),
+    status: quantB.length >= 2 ? "ok" : "warn",
+    detail: `${quantB.length}/${allBullets.length} bullets contain numbers/metrics`
+  });
+
+  // 8. Education, Certifications & Referees
+  const hasEdu = (cv.education || "").trim().length > 10;
+  const hasCert = (cv.certifications || "").trim().length > 8;
+  const hasRef = (cv.referees || "").trim().length > 8;
+  checks.push({
+    pillar: "Sections", name: "Education, Certs & Referees",
+    pass: hasEdu && hasCert && hasRef,
+    status: hasEdu && hasCert && hasRef ? "ok" : "warn",
+    detail: `${hasEdu ? "Edu ✔" : "Add Edu"} • ${hasCert ? "Certs ✔" : "Add Certs"} • ${hasRef ? "Referees ✔" : "Add Referees"}`
+  });
+
+  // 9. Error-Free Proofread
+  let typos = 0;
+  TYPO_FIXES.forEach(([rx]) => { const m = full.match(rx); if (m) typos += m.length; });
+  checks.push({
+    pillar: "Quality", name: "Error-Free Proofread",
+    pass: typos === 0,
+    status: typos === 0 ? "ok" : "miss",
+    detail: typos === 0 ? "Zero spelling or spacing errors" : `${typos} typo / spacing issue(s) found`
+  });
+
+  // 10. Fill-In Placeholders Guard
+  const brackets = full.match(/\[[^\]\n]{2,70}\]/g) || [];
+  if (brackets.length) {
+    checks.push({
+      pillar: "Ready", name: "Replace [Brackets]",
+      pass: false, status: "miss",
+      detail: `${brackets.length} blank(s) remaining (e.g. ${brackets[0]})`
+    });
   }
-  return { head: chars.slice(0, cut).join(""), tail: chars.slice(cut).join(""), cutByLine: nl >= 3 && cut < maxChars };
+
+  const passed = checks.filter((c) => c.pass).length;
+  return { score: Math.round((passed / checks.length) * 100), passed, total: checks.length, estPages, words, checks };
 }
 
 export function renderResumeLinkedin(root) {
-  let activeSub = safeLoad("rlSubTab", "resumeGen");
-  let resume = { ...DEFAULT_RESUME, ...safeLoad("resumeData", {}) };
-  let order = safeLoad("resumeOrder", DEFAULT_ORDER);
-  if (!Array.isArray(order) || order.length !== DEFAULT_ORDER.length) order = [...DEFAULT_ORDER];
-  const profileAudit = safeLoad("liProfileAudit", {});
-  let calendar = safeLoad("liCalendar", [
-    { id: 1, title: "3-Step Client Onboarding Carousel", pillar: "How-To", status: "Draft" },
-    { id: 2, title: "Why Daily Posting Fails Without Hooks", pillar: "Contrarian", status: "Ready" }
-  ]);
+  let activeSub = safeLoad("resumeSubTab", "builder");
+  let hydrated = false, saveTimer = null, scanTimer = null;
+
+  // Load saved state, merging new fields (certifications & referees) cleanly
+  const savedLocal = safeLoad("resumeData_v40", null);
+  let state = savedLocal ? { ...MASTER_10_CV, ...savedLocal } : { ...MASTER_10_CV };
+
+  let liState = safeLoad("linkedinData_v40", {
+    role: "Business IT Developer & Digital Growth Specialist",
+    niche: "Kenyan SMEs, SaaS & Remote Tech Teams",
+    proof: "Built Ochieng's Tools (5-in-1 Web Suite) & grew B2B leads by 35%",
+    skills: "JavaScript, PHP/Laravel, MySQL, Lead Generation, Local SEO"
+  });
 
   root.innerHTML = `
-    <h2 class="page-title">1. Resume Generator & LinkedIn Optimization Suite</h2>
-    <p class="page-sub">Built with the Top 15 ATS Resume Colors so recruiters and automated software spot your value in under 10 seconds.</p>
+    <h2 class="page-title">1. 10/10 ATS Resume, CV Coach &amp; LinkedIn Studio</h2>
+    <p class="page-sub">Single-column ATS-safe CV builder with the 10/10 Standard CV Template, live recruiter score, Good vs. Bad CV guide, Keyword Matcher, and clean PDF export.</p>
 
-    <div class="subtabs" id="rlTabs">
-      <button class="subtab-btn" data-sub="resumeGen">ATS Resume Generator (PDF/Word)</button>
-      <button class="subtab-btn" data-sub="atsTools">ATS Scanner & Bullet Rewriter</button>
-      <button class="subtab-btn" data-sub="liProfile">LinkedIn Profile Optimizer</button>
-      <button class="subtab-btn" data-sub="liPosts">Post Architect & Planner</button>
+    <div class="subtabs" id="rTabs">
+      <button class="subtab-btn" data-sub="builder">1. 10/10 CV Builder &amp; Live Preview</button>
+      <button class="subtab-btn" data-sub="ats">2. ATS Job-Description Matcher</button>
+      <button class="subtab-btn" data-sub="linkedin">3. LinkedIn Profile Optimizer</button>
+      <button class="subtab-btn" data-sub="guide">4. Good CV vs. Bad CV &amp; 6-Step Fixer</button>
     </div>
 
-    <!-- SUBTAB 1: ATS RESUME GENERATOR -->
-    <div class="subpanel" data-panel="resumeGen">
+    <!-- ================= SUBTAB 1: 10/10 CV BUILDER ================= -->
+    <div class="subpanel" data-panel="builder">
+      <!-- LIVE 10/10 CV COACH CARD -->
+      <div class="card" id="cvCoachCard" style="border-color:var(--accent);">
+        <h3>
+          🎯 10/10 CV Quality Coach &amp; Standard Templates
+          <span>
+            <span id="cvSavePill" class="pill pill-ok">💾 Saved</span>
+            <span id="cvScorePill" class="pill pill-ok">--/100</span>
+          </span>
+        </h3>
+        <div class="row" style="margin-top:0;">
+          <button id="loadMaster10Btn" class="btn-sm" style="background:#0ea5e9;color:#082f49;">📋 Load 10/10 Standard CV</button>
+          <select id="cvPresetSel" style="flex:1.6;">
+            <option value="">Switch CV Template (By Industry &amp; Career Level)...</option>
+            ${Object.entries(CV_PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}
+          </select>
+          <select id="cvLevelSel" style="flex:1;">
+            <option value="entry">Entry-Level (1 Page)</option>
+            <option value="mid">Mid-Career (1–2 Pages)</option>
+            <option value="senior">Senior 10+ Yrs (2–3 Pages)</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <button id="cvAutoFixBtn" class="btn-sm">✨ 1-Click Auto-Fix CV</button>
+          <button id="cvScan10sBtn" class="btn-outline btn-sm">⏱ 10-Sec Scan Check</button>
+          <button id="openGuideJumpBtn" class="btn-outline btn-sm">📊 Good vs. Bad CV Guide</button>
+          <button id="cvExportPdfBtn" class="btn-sm" style="background:#00A651;color:#ffffff;">📄 Download ATS PDF</button>
+          <button id="cvExportDocBtn" class="btn-outline btn-sm">📝 Word (.doc)</button>
+          <button id="cvCopyTxtBtn" class="btn-outline btn-sm">Copy Text</button>
+          <button id="cvResetBtn" class="btn-outline btn-sm">↺ Reset</button>
+        </div>
+        <div id="cvCoachSummary" style="font-size:0.78rem;color:var(--muted);margin-top:8px;"></div>
+        <details style="margin-top:6px;" open>
+          <summary style="cursor:pointer;font-size:0.77rem;color:var(--accent);font-weight:700;">Live Recruiter &amp; ATS Quality Checklist ▾</summary>
+          <div id="cvChecksGrid" class="cv-coach-grid"></div>
+        </details>
+      </div>
+
       <div class="grid-2">
-        <div>
-          <div class="card">
-            <h3>Personal Details, ATS Font & Top 15 Resume Colors</h3>
-            <div class="row">
-              <div style="flex:1;"><label>Full Name</label><input id="rName" /></div>
-              <div style="flex:1;"><label>Target Headline / Role</label><input id="rRole" /></div>
+        <!-- LEFT EDITOR INPUTS -->
+        <div class="card">
+          <h3>Edit CV Content (Auto-Saves &amp; Updates Live)</h3>
+          <div class="row" style="margin-top:0;">
+            <div style="flex:1.4;"><label>Clean ATS Font</label>
+              <select id="resFont">
+                <option value="Calibri">Calibri (Modern ATS Standard)</option>
+                <option value="Arial">Arial (Crisp Sans-Serif)</option>
+                <option value="Garamond">Garamond (Classic Editorial Serif)</option>
+                <option value="Inter">Inter (Clean Tech Sans)</option>
+                <option value="Lato">Lato (Balanced Modern)</option>
+              </select>
             </div>
-            <label>Contact Line (Location | Email | LinkedIn | Portfolio/GitHub)</label>
-            <input id="rContact" />
-            <label>ATS-Safe Font</label>
-            <select id="rFont">
-              <option value="Arial">Arial (Universal ATS Standard)</option>
-              <option value="Calibri">Calibri / Clean Sans</option>
-              <option value="Lato">Lato (Recommended Clean ATS Sans)</option>
-              <option value="Inter">Inter (Modern Crisp ATS Sans)</option>
-              <option value="Roboto">Roboto (Sharp Print Sans)</option>
-              <option value="Georgia">Georgia (Executive Serif)</option>
-            </select>
-
-            <label>Heading & Divider Accent (11 Pro Resume Accents) — Active: <strong id="resAccLbl"></strong></label>
-            <div id="resAccSwatches" class="swatch-row"></div>
-
-            <label>Body Text Neutral (Charcoal / Slate) — Page locked to Pure White (#FFFFFF) for ATS</label>
-            <div class="row" style="margin-top:4px;">
-              <div id="resBodySwatches" class="swatch-row" style="margin-top:0;"></div>
-              <button id="resPresetNavy" class="btn-outline btn-sm">Navy (#1B365D)</button><button id="resPresetTeal" class="btn-outline btn-sm">Teal (#0F5257)</button>
+            <div style="flex:0.8;"><label>Body Size (10–12 pt)</label>
+              <select id="resPt">
+                <option value="10">10 pt</option>
+                <option value="10.5">10.5 pt</option>
+                <option value="11">11 pt</option>
+                <option value="11.5">11.5 pt</option>
+                <option value="12">12 pt</option>
+              </select>
             </div>
           </div>
 
-          <div class="card">
-            <h3>Customizable Section Order</h3>
-            <div id="orderList"></div>
-          </div>
+          <label>Full Name</label>
+          <input id="resName" />
 
-          <div class="card">
-            <h3>Resume Sections (Use "- " for Metrics-Backed Bullets)</h3>
-            <label>Professional Summary</label><textarea id="rSummary"></textarea>
-            <label>Core Skills & Tools</label><textarea id="rSkills" style="min-height:64px;"></textarea>
-            <label>Key Projects & Proof of Work</label><textarea id="rProjects"></textarea>
-            <label>Experience</label><textarea id="rExperience" style="min-height:105px;"></textarea>
-            <label>Education</label><textarea id="rEducation" style="min-height:68px;"></textarea>
-            <div class="row" style="margin-top:14px;">
-              <button id="expResumePdf">Download Clean ATS PDF</button>
-              <button id="expResumeDoc" class="btn-outline">Download Word (.doc)</button>
-              <button id="sendToAtsBtn" class="btn-outline">Scan Against Job Desc →</button>
-            </div>
-          </div>
+          <label>Target Job Title</label>
+          <input id="resHeadline" />
+
+          <label>Contact Details (City, Phone, Professional Email, LinkedIn / Portfolio — No ID or Marital Status)</label>
+          <input id="resContact" />
+
+          <label>PROFESSIONAL SUMMARY (3–4 Lines: Experience + Core Skills + Top Achievement)</label>
+          <textarea id="resSummary" style="min-height:86px;"></textarea>
+
+          <label>CORE COMPETENCIES (Technical Skills &amp; Professional Skills)</label>
+          <textarea id="resSkills" style="min-height:74px;"></textarea>
+
+          <label>WORK EXPERIENCE (Reverse-Chronological • Action Verb + Task + Measurable Result)</label>
+          <textarea id="resExp" style="min-height:190px;"></textarea>
+
+          <label>KEY PROJECTS (Optional — Hidden Automatically if Blank)</label>
+          <textarea id="resProj" style="min-height:66px;" placeholder="Optional: Project Name | Link&#10;• Built..."></textarea>
+
+          <label>EDUCATION (Degree / Diploma, Institution, Year &amp; Honors)</label>
+          <textarea id="resEdu" style="min-height:82px;"></textarea>
+
+          <label>CERTIFICATIONS &amp; PROFESSIONAL MEMBERSHIPS</label>
+          <textarea id="resCerts" style="min-height:74px;"></textarea>
+
+          <label>REFEREES</label>
+          <textarea id="resRefs" style="min-height:58px;"></textarea>
         </div>
 
-        <div class="card" style="position:sticky;top:20px;">
-          <h3>Live Single-Column ATS Preview <span class="pill pill-ok">#FFFFFF Print-Safe</span></h3>
-          <div id="resumePreview" class="ats-paper"></div>
+        <!-- RIGHT LIVE A4 ATS PREVIEW -->
+        <div class="card" style="position:sticky;top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h3 style="margin:0;">Live Single-Column ATS Preview</h3>
+            <span id="pdfFileNamePill" class="pill pill-ok" style="font-size:0.72rem;">FirstName_LastName_CV.pdf</span>
+          </div>
+          <div id="resumePaper" class="resume-paper" style="background:#ffffff;color:#111827;padding:34px 36px;border-radius:10px;line-height:1.42;box-shadow:0 12px 30px rgba(0,0,0,0.35);max-height:760px;overflow-y:auto;"></div>
         </div>
       </div>
     </div>
 
-    <!-- SUBTAB 2: ATS SCANNER & BULLET REWRITER -->
-    <div class="subpanel" data-panel="atsTools">
+    <!-- ================= SUBTAB 2: ATS KEYWORD MATCHER ================= -->
+    <div class="subpanel" data-panel="ats">
       <div class="grid-2">
         <div class="card">
-          <h3>Job-Description Keyword Matcher</h3>
-          <label>Target Job Description</label><textarea id="jdInput" placeholder="Paste job posting here..."></textarea>
-          <label>Your Resume Text</label><textarea id="resInput" placeholder="Paste resume text or click Load Generated Resume..."></textarea>
-          <div class="row">
-            <button id="scanBtn">Scan Keyword Match</button>
-            <button id="loadGenResBtn" class="btn-outline">Load Generated Resume</button>
-            <button id="sampleAtsBtn" class="btn-outline">Load Sample</button>
+          <h3>Paste Target Job Description (Mirror Keywords for 80%+ ATS Match)</h3>
+          <p style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">Paste any job advert below to compare it directly against your current CV in Tab 1.</p>
+          <textarea id="atsJdInput" style="min-height:220px;" placeholder="Paste the full job description here (requirements, tools, responsibilities)..."></textarea>
+          <div class="row" style="margin-top:10px;">
+            <button id="runAtsBtn">🔍 Scan ATS Keyword Match</button>
+            <button id="injectMissingBtn" class="btn-outline btn-sm">+ Add Missing Keywords to Skills</button>
           </div>
-          <div class="progress-bar"><div class="progress-fill" id="atsBar"></div></div>
-          <div id="atsOut" style="margin-top:12px;"></div>
         </div>
-        <div>
-          <div class="card">
-            <h3>Weak Duty → Metrics-Backed Bullet Rewriter</h3>
-            <select id="weakSelect">
-              <option value="">-- Pick a common weak duty --</option>
-              ${Object.keys(WEAK_TO_STRONG).map((k) => `<option value="${k}">"${k}" → Strong Action + Metrics</option>`).join("")}
-            </select>
-            <label>Accomplished [X]</label><input id="xyzX" value="Increased qualified B2B LinkedIn leads" />
-            <label>As measured by [Y]</label><input id="xyzY" value="38% within 60 days" />
-            <label>By doing [Z]</label><input id="xyzZ" value="implementing a 4-pillar carousel calendar and UTM tracking" />
-            <div id="xyzOut" class="list-item" style="margin-top:12px;"></div>
-            <div class="row">
-              <button id="copyXyzBtn">Copy Bullet</button>
-              <button id="appendBulletBtn" class="btn-outline">+ Add to Resume Experience</button>
-            </div>
-          </div>
-          <div class="card">
-            <h3>Free Resume Builder Benchmarks</h3>
-            <div class="list-item"><span><strong>Teal:</strong> Best for direct JD keyword matching.</span></div>
-            <div class="list-item"><span><strong>FlowCV:</strong> Clean ATS templates & watermark-free PDFs.</span></div>
-            <div class="list-item"><span><strong>Canva:</strong> Use simple text-only templates (avoid heavy graphics).</span></div>
-          </div>
+        <div class="card">
+          <h3>ATS Match Report <span id="atsScorePill" class="pill pill-warn">Ready</span></h3>
+          <div id="atsReportBox" style="font-size:0.82rem;color:var(--muted);">Paste a job description on the left and click <strong>Scan ATS Keyword Match</strong>.</div>
         </div>
       </div>
     </div>
 
-    <!-- SUBTAB 3: LINKEDIN PROFILE OPTIMIZER -->
-    <div class="subpanel" data-panel="liProfile">
+    <!-- ================= SUBTAB 3: LINKEDIN OPTIMIZER ================= -->
+    <div class="subpanel" data-panel="linkedin">
       <div class="grid-2">
         <div class="card">
-          <h3>10-Second LinkedIn Profile Readiness Audit</h3>
-          <div class="progress-bar"><div class="progress-fill" id="liAuditBar"></div></div>
-          <p id="liAuditTxt" style="font-size:0.84rem;color:var(--muted);margin:8px 0 12px;"></p>
-          <div id="liAuditList"></div>
+          <h3>LinkedIn Headline &amp; About Generator</h3>
+          <label>Target Role</label><input id="liRole" />
+          <label>Audience / Industry</label><input id="liNiche" />
+          <label>Top Quantified Proof</label><input id="liProof" />
+          <label>Top 5 Keywords</label><input id="liSkills" />
+          <div class="row" style="margin-top:10px;"><button id="genLiBtn">✨ Generate LinkedIn Copy</button></div>
         </div>
-        <div>
-          <div class="card">
-            <h3>Keyword-Rich LinkedIn Headline Generator</h3>
-            <label>Primary Role</label><input id="hlRole" value="Digital Marketing Specialist" />
-            <label>Core Specialties & Tools</label><input id="hlTools" value="Meta Ads, Google Ads, SEO & GA4" />
-            <label>Outcome Statement</label><input id="hlValue" value="Helping Brands Scale Predictable Leads" />
-            <div id="hlOut" class="list-item" style="margin-top:12px;font-weight:700;"></div>
-            <div class="row"><button id="copyHlBtn">Copy Headline</button><span id="hlChars" style="font-size:0.8rem;color:var(--muted);"></span></div>
-          </div>
-          <div class="card">
-            <h3>Benefit-Driven "About" Section Builder</h3>
-            <label>Who You Help</label><input id="abWho" value="B2B founders and growing local businesses struggling to turn views into leads" />
-            <label>Measurable Proof</label><textarea id="abProof" style="min-height:66px;">• Increased qualified LinkedIn leads by 35%+ using structured carousels&#10;• Built zero-cost marketing & automation web tools</textarea>
-            <label>Core Skills</label><input id="abSkills" value="SEO, GA4, Meta Ads, LinkedIn Strategy, JavaScript, PHP/Laravel" />
-            <label>CTA</label><input id="abCta" value="DM me 'AUDIT' or check my Featured section for live tools." />
-            <label>Generated "About"</label><textarea id="abOut" style="min-height:125px;"></textarea>
-            <div class="row"><button id="copyAbBtn">Copy "About"</button></div>
-          </div>
+        <div class="card">
+          <h3>Ready-to-Paste LinkedIn Profile Copy</h3>
+          <label>Optimized Headline (220-char ATS searchable)</label>
+          <textarea id="liOutHead" style="min-height:64px;"></textarea>
+          <label>About Section (First-person, scannable)</label>
+          <textarea id="liOutAbout" style="min-height:170px;"></textarea>
+          <div class="row"><button id="copyLiBtn" class="btn-outline btn-sm">Copy LinkedIn Copy</button></div>
         </div>
       </div>
     </div>
 
-    <!-- SUBTAB 4: POST ARCHITECT & PLANNER -->
-    <div class="subpanel" data-panel="liPosts">
+    <!-- ================= SUBTAB 4: GOOD CV VS BAD CV & 6-STEP FIXER ================= -->
+    <div class="subpanel" data-panel="guide">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <h3 style="margin:0;">Good CV vs. Bad CV at a Glance</h3>
+          <div style="display:flex;gap:6px;">
+            <button id="exportGoodBadCsvBtn" class="btn-outline btn-sm">📊 Export Table to Sheets (.CSV)</button>
+            <button id="jumpLoad10Btn" class="btn-sm" style="background:#0ea5e9;color:#082f49;">📋 Use 10/10 Template Now →</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+            <thead>
+              <tr style="background:var(--panel-alt);text-align:left;">
+                <th style="padding:9px;border:1px solid var(--border);color:var(--accent);">Feature</th>
+                <th style="padding:9px;border:1px solid var(--border);color:#4ade80;">Good CV (10/10)</th>
+                <th style="padding:9px;border:1px solid var(--border);color:#f87171;">Bad CV (Needs Work)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${GOOD_VS_BAD_ROWS.map(([f, g, b]) => `
+                <tr>
+                  <td style="padding:8px 9px;border:1px solid var(--border);font-weight:700;">${esc(f)}</td>
+                  <td style="padding:8px 9px;border:1px solid var(--border);">${esc(g)}</td>
+                  <td style="padding:8px 9px;border:1px solid var(--border);color:var(--muted);">${esc(b)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
-          <h3>LinkedIn Post Architect & True Cutoff Preview</h3>
-          <div class="row">
-            <button class="btn-outline btn-sm tpl-btn" data-tpl="PAS">PAS</button>
-            <button class="btn-outline btn-sm tpl-btn" data-tpl="BAB">Before-After</button>
-            <button class="btn-outline btn-sm tpl-btn" data-tpl="HOWTO">How-To</button>
-            <button class="btn-outline btn-sm tpl-btn" data-tpl="CONTRARIAN">Contrarian</button>
+          <h3>How to Fix a Bad CV (Step-by-Step)</h3>
+          <div class="list-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+            <strong>1. Replace "Duties" with "Achievements" (Action Verb + Task + Result)</strong>
+            <span style="font-size:0.78rem;color:#f87171;">✕ Weak: Responsible for managing shop inventory and serving customers.</span>
+            <span style="font-size:0.78rem;color:#4ade80;">✔ Fixed: Managed daily stock of 500+ items with 99% accuracy and served 60+ customers daily, reducing stock losses by 15%.</span>
           </div>
-          <div class="row">
-            <select id="postMode" style="flex:1;"><option value="140">PDF Carousel Cutoff (140 chars)</option><option value="210">Text-Only Cutoff (210 chars)</option></select>
-            <select id="deviceMode" style="width:135px;"><option value="360px">Mobile</option><option value="100%">Desktop</option></select>
+          <div class="list-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+            <strong>2. Cut Outdated &amp; Sensitive Personal Info</strong>
+            <span style="font-size:0.78rem;color:var(--muted);">Remove National ID/Passport number, marital status, tribe, religion, full physical home address, and primary school history. Keep Full Name, Phone, Professional Email, General Location (e.g., Ruiru / Nairobi, Kenya), and LinkedIn URL.</span>
           </div>
-          <textarea id="liInput" style="min-height:150px;margin-top:8px;"></textarea>
-          <div class="row"><button id="copyLiBtn">Copy Post</button><span id="liMeta" style="color:var(--muted);font-size:0.8rem;"></span></div>
-          <label>Feed Preview</label>
-          <div id="liPreview" class="preview-box"></div>
+          <div class="list-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+            <strong>3. Fix Formatting for Recruiters &amp; ATS Software</strong>
+            <span style="font-size:0.78rem;color:var(--muted);">Use a single-column layout with standard headers, clean fonts (Calibri, Arial, Inter, Garamond at 10–12 pt body, 14–16 pt headings), and export as PDF (FirstName_LastName_CV.pdf).</span>
+          </div>
+          <div class="list-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+            <strong>4. Trim Length to 1–2 Pages</strong>
+            <span style="font-size:0.78rem;color:var(--muted);">Under 5 years experience: aim for 1 page. 5+ years: keep to 2 pages. Summarize roles older than 10 years under "Earlier Experience".</span>
+          </div>
+          <div class="list-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+            <strong>5. Mirror Keywords from the Job Description</strong>
+            <span style="font-size:0.78rem;color:var(--muted);">Use Subtab 2 (ATS Matcher) to extract the top 5–8 required tools/skills and weave them naturally into your Summary, Core Competencies, and Work Experience.</span>
+          </div>
+          <div class="list-item" style="flex-direction:column;align-items:flex-start;gap:4px;">
+            <strong>6. Proofread Ruthlessly</strong>
+            <span style="font-size:0.78rem;color:var(--muted);">Read aloud from bottom to top and run <strong>✨ 1-Click Auto-Fix CV</strong> before sending.</span>
+          </div>
         </div>
+
         <div class="card">
-          <h3>Weekly 4-Pillar Content Planner</h3>
-          <div class="row">
-            <input id="calTitle" placeholder="Post idea..." style="flex:2;" />
-            <select id="calPillar" style="flex:1;"><option>How-To</option><option>Contrarian</option><option>Behind-the-Scenes</option><option>Case Study</option></select>
-            <button id="calAddBtn">+ Add</button>
+          <h3>📋 Paste &amp; Rewrite Any Existing CV to 10/10</h3>
+          <p style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">Paste your old CV or a work-experience block below to strip sensitive info, convert duties into strong action verbs, fix typos, and send straight into the builder.</p>
+          <textarea id="pasteCvIn" style="min-height:210px;" placeholder="Paste your existing CV text here (e.g. Responsible for managing shop inventory...)"></textarea>
+          <div class="row" style="margin-top:8px;">
+            <button id="rewritePasteBtn" class="btn-sm">✨ Rewrite &amp; Clean Pasted CV</button>
+            <button id="sendToExpBtn" class="btn-outline btn-sm">Send to Work Experience →</button>
+            <button id="copyPasteOutBtn" class="btn-outline btn-sm">Copy Cleaned</button>
           </div>
-          <div id="calList" style="margin-top:10px;"></div>
+          <div id="pasteAuditOut" style="margin-top:8px;font-size:0.78rem;"></div>
         </div>
       </div>
     </div>
   `;
 
   function switchSub(name) {
-    activeSub = name; safeSave("rlSubTab", name);
+    activeSub = name;
+    safeSave("resumeSubTab", name);
     root.querySelectorAll(".subtab-btn").forEach((b) => b.classList.toggle("active", b.dataset.sub === name));
     root.querySelectorAll(".subpanel").forEach((p) => (p.style.display = p.dataset.panel === name ? "block" : "none"));
   }
   root.querySelectorAll(".subtab-btn").forEach((b) => b.addEventListener("click", () => switchSub(b.dataset.sub)));
 
-  // --- RENDER TOP 15 RESUME COLOR SWATCHES ---
-  function renderResumeSwatches() {
-    const accBox = root.querySelector("#resAccSwatches"); accBox.innerHTML = "";
-    const curAcc = RESUME_ACCENT_COLORS.find((c) => c.hex.toLowerCase() === (resume.accentColor || "").toLowerCase());
-    root.querySelector("#resAccLbl").textContent = curAcc ? `${curAcc.name} (${curAcc.hex})` : resume.accentColor;
-
-    RESUME_ACCENT_COLORS.forEach((c) => {
-      const b = document.createElement("button");
-      b.className = "swatch-dot" + (c.hex.toLowerCase() === (resume.accentColor || "").toLowerCase() ? " active" : "");
-      b.style.background = c.hex;
-      b.title = `${c.name} (${c.hex})`;
-      b.addEventListener("click", () => { resume.accentColor = c.hex; renderResumeSwatches(); renderResumePreview(); showToast(`Heading Accent: ${c.name}`); });
-      accBox.appendChild(b);
-    });
-
-    const bodyBox = root.querySelector("#resBodySwatches"); bodyBox.innerHTML = "";
-    RESUME_NEUTRAL_COLORS.slice(0, 2).forEach((c) => {
-      const b = document.createElement("button");
-      b.className = "swatch-dot" + (c.hex.toLowerCase() === (resume.bodyColor || "").toLowerCase() ? " active" : "");
-      b.style.background = c.hex;
-      b.title = `${c.name} (${c.hex})`;
-      b.addEventListener("click", () => { resume.bodyColor = c.hex; renderResumeSwatches(); renderResumePreview(); showToast(`Body Text: ${c.name}`); });
-      bodyBox.appendChild(b);
-    });
+  function syncInputs() {
+    root.querySelector("#cvLevelSel").value = state.level || "mid";
+    root.querySelector("#resFont").value = state.font || "Calibri";
+    root.querySelector("#resPt").value = String(state.bodyPt || "11");
+    root.querySelector("#resName").value = state.name || "";
+    root.querySelector("#resHeadline").value = state.headline || "";
+    root.querySelector("#resContact").value = state.contact || "";
+    root.querySelector("#resSummary").value = state.summary || "";
+    root.querySelector("#resSkills").value = state.skills || "";
+    root.querySelector("#resExp").value = state.experience || "";
+    root.querySelector("#resProj").value = state.projects || "";
+    root.querySelector("#resEdu").value = state.education || "";
+    root.querySelector("#resCerts").value = state.certifications || "";
+    root.querySelector("#resRefs").value = state.referees || "";
   }
 
-  root.querySelector("#resPresetNavy").addEventListener("click", () => {
-    resume.accentColor = "#1B365D"; resume.bodyColor = "#222222"; resume.mutedColor = "#64748B";
-    renderResumeSwatches(); renderResumePreview(); showToast("Applied Executive Navy Resume Palette"); }); root.querySelector("#resPresetTeal")?.addEventListener("click", () => { resume.accentColor = "#0F5257"; resume.bodyColor = "#222222"; resume.mutedColor = "#64748B"; renderResumeSwatches(); renderResumePreview(); showToast("Applied Executive Teal Resume Palette");
-  });
-
-  const mapFields = [["rName", "name"], ["rRole", "targetRole"], ["rContact", "contact"], ["rFont", "font"], ["rSummary", "summary"], ["rSkills", "skills"], ["rProjects", "projects"], ["rExperience", "experience"], ["rEducation", "education"]];
-  mapFields.forEach(([id, key]) => { root.querySelector(`#${id}`).value = resume[key] || ""; });
-
-  function getResumePlainText() {
-    const parts = [resume.name, resume.targetRole, resume.contact];
-    order.forEach((sec) => { if (resume[sec]?.trim()) parts.push(`\n${SECTION_LABELS[sec].toUpperCase()}\n${resume[sec]}`); });
-    return parts.join("\n");
+  function readInputs() {
+    state.level = root.querySelector("#cvLevelSel").value;
+    state.font = root.querySelector("#resFont").value;
+    state.bodyPt = root.querySelector("#resPt").value;
+    state.name = root.querySelector("#resName").value;
+    state.headline = root.querySelector("#resHeadline").value;
+    state.contact = root.querySelector("#resContact").value;
+    state.summary = root.querySelector("#resSummary").value;
+    state.skills = root.querySelector("#resSkills").value;
+    state.experience = root.querySelector("#resExp").value;
+    state.projects = root.querySelector("#resProj").value;
+    state.education = root.querySelector("#resEdu").value;
+    state.certifications = root.querySelector("#resCerts").value;
+    state.referees = root.querySelector("#resRefs").value;
   }
 
-  function renderResumePreview() {
-    safeSave("resumeData", resume); safeSave("resumeOrder", order);
-    const paper = root.querySelector("#resumePreview"); paper.innerHTML = "";
-    loadGoogleFontOnDemand(resume.font); const fontStack = resume.font === "Georgia" ? "Georgia, serif" : resume.font === "Calibri" ? "Calibri, 'Segoe UI', Arial, sans-serif" : `"${resume.font}", Arial, Helvetica, sans-serif`;
-    paper.style.fontFamily = fontStack;
-    paper.style.background = "#FFFFFF";
-    paper.style.color = resume.bodyColor || "#222222";
-
-    const h4 = document.createElement("h4"); h4.style.color = resume.accentColor || "#1B365D"; h4.textContent = resume.name || "Your Name";
-    const sub = document.createElement("div"); sub.style.cssText = `font-weight:700;color:${resume.bodyColor || "#222222"};font-size:0.95rem;`; sub.textContent = resume.targetRole || "";
-    const contact = document.createElement("div"); contact.style.cssText = `color:${resume.mutedColor || "#64748B"};font-size:0.78rem;margin-bottom:8px;`; contact.textContent = resume.contact || "";
-    paper.append(h4, sub, contact);
-
-    order.forEach((secKey) => {
-      const val = (resume[secKey] || "").trim(); if (!val) return;
-      const heading = document.createElement("div");
-      heading.className = "ats-sec-title";
-      heading.style.color = resume.accentColor || "#1B365D";
-      heading.style.borderBottomColor = resume.accentColor || "#1B365D";
-      heading.textContent = SECTION_LABELS[secKey];
-      paper.appendChild(heading);
-
-      let ul = null;
-      val.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
-        if (/^[-•*]/.test(line)) {
-          if (!ul) { ul = document.createElement("ul"); paper.appendChild(ul); }
-          const li = document.createElement("li"); li.textContent = line.replace(/^[-•*]\s*/, ""); ul.appendChild(li);
-        } else {
-          ul = null;
-          const p = document.createElement("p"); p.style.marginBottom = "4px";
-          if (line.includes("|") && ["experience", "projects", "education"].includes(secKey)) p.style.fontWeight = "700";
-          p.textContent = line; paper.appendChild(p);
-        }
-      });
+  function formatBlockHtml(raw) {
+    const lines = String(raw || "").split("\n");
+    let html = "", inList = false;
+    const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+    lines.forEach((rawLine) => {
+      const l = rawLine.trim();
+      if (!l) { closeList(); html += `<div style="height:6px;"></div>`; return; }
+      if (/^[•\-*]/.test(l)) {
+        if (!inList) { html += `<ul style="margin:3px 0 6px 18px;padding:0;">`; inList = true; }
+        html += `<li style="margin-bottom:3px;">${esc(l.replace(/^[•\-*]\s*/, ""))}</li>`;
+      } else {
+        closeList();
+        const isMeta = l.includes("|");
+        html += `<div style="font-weight:${isMeta ? "600" : "700"};color:${isMeta ? "#374151" : "#111827"};margin-top:${isMeta ? "1px" : "6px"};">${esc(l)}</div>`;
+      }
     });
+    closeList();
+    return html;
   }
 
-  function renderOrderControls() {
-    const box = root.querySelector("#orderList"); box.innerHTML = "";
-    order.forEach((secKey, idx) => {
-      const row = document.createElement("div"); row.className = "list-item";
-      const lbl = document.createElement("span"); lbl.textContent = `${idx + 1}. ${SECTION_LABELS[secKey]}`;
-      const btns = document.createElement("div"); btns.style.cssText = "display:flex;gap:5px;";
-      const up = document.createElement("button"); up.className = "btn-outline btn-sm"; up.textContent = "↑"; up.disabled = idx === 0;
-      up.addEventListener("click", () => { [order[idx - 1], order[idx]] = [order[idx], order[idx - 1]]; renderOrderControls(); renderResumePreview(); });
-      const dn = document.createElement("button"); dn.className = "btn-outline btn-sm"; dn.textContent = "↓"; dn.disabled = idx === order.length - 1;
-      dn.addEventListener("click", () => { [order[idx + 1], order[idx]] = [order[idx], order[idx + 1]]; renderOrderControls(); renderResumePreview(); });
-      btns.append(up, dn); row.append(lbl, btns); box.appendChild(row);
-    });
+  function fontFamilyCss(f) {
+    if (f === "Garamond") return 'Garamond, "EB Garamond", Georgia, serif';
+    if (f === "Arial") return "Arial, Helvetica, sans-serif";
+    if (f === "Calibri") return 'Calibri, "Segoe UI", Arial, sans-serif';
+    return `"${f}", Arial, sans-serif`;
   }
 
-  mapFields.forEach(([id, key]) => root.querySelector(`#${id}`).addEventListener("input", (e) => { resume[key] = e.target.value; renderResumePreview(); }));
-
-  root.querySelector("#expResumePdf").addEventListener("click", () => {
-    if (!window.jspdf) { showToast("PDF engine offline — use Word (.doc)."); return; }
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "pt", format: "a4" });
-    const fontName = resume.font === "Georgia" ? "times" : "helvetica";
-    const [aR, aG, aB] = hexToRgbArray(resume.accentColor, [27, 54, 93]);
-    const [bR, bG, bB] = hexToRgbArray(resume.bodyColor, [34, 34, 34]);
-    const [mR, mG, mB] = hexToRgbArray(resume.mutedColor, [100, 116, 139]);
-    const margin = 46, maxW = 595 - margin * 2;
-    let y = 52;
-    const checkPage = (n = 18) => { if (y + n > 790) { doc.addPage(); y = 50; } };
-
-    doc.setFont(fontName, "bold"); doc.setFontSize(20); doc.setTextColor(aR, aG, aB);
-    doc.text(resume.name || "Resume", margin, y); y += 18;
-    if (resume.targetRole) { doc.setFont(fontName, "bold"); doc.setFontSize(11); doc.setTextColor(bR, bG, bB); doc.text(resume.targetRole, margin, y); y += 15; }
-    if (resume.contact) { doc.setFont(fontName, "normal"); doc.setFontSize(9.5); doc.setTextColor(mR, mG, mB); const cl = doc.splitTextToSize(resume.contact, maxW); doc.text(cl, margin, y); y += cl.length * 13 + 6; }
-
-    order.forEach((secKey) => {
-      const val = (resume[secKey] || "").trim(); if (!val) return;
-      checkPage(34); y += 6;
-      doc.setFont(fontName, "bold"); doc.setFontSize(10.5); doc.setTextColor(aR, aG, aB);
-      doc.text(SECTION_LABELS[secKey].toUpperCase(), margin, y); y += 4;
-      doc.setDrawColor(aR, aG, aB); doc.setLineWidth(1.0); doc.line(margin, y, 595 - margin, y); y += 14;
-
-      val.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
-        const isB = /^[-•*]/.test(line), isH = !isB && line.includes("|") && ["experience", "projects", "education"].includes(secKey);
-        const txt = isB ? "•  " + line.replace(/^[-•*]\s*/, "") : line;
-        doc.setFont(fontName, isH ? "bold" : "normal"); doc.setFontSize(10); doc.setTextColor(bR, bG, bB);
-        const wrapped = doc.splitTextToSize(txt, isB ? maxW - 10 : maxW);
-        checkPage(wrapped.length * 14);
-        doc.text(wrapped, isB ? margin + 10 : margin, y);
-        y += wrapped.length * 14 + (isH ? 2 : 3);
-      });
-    });
-    const fname = `${sanitizeFilename(resume.name, "ats-resume")}-resume.pdf`;
-    doc.save(fname); showToast(`Downloaded ${fname}`);
-  });
-
-  root.querySelector("#expResumeDoc").addEventListener("click", () => {
-    const fontCss = resume.font === "Georgia" ? "Georgia, serif" : `${resume.font}, Arial, sans-serif`;
-    const acc = resume.accentColor || "#1B365D", body = resume.bodyColor || "#222222", muted = resume.mutedColor || "#64748B";
-    let secHtml = "";
-    order.forEach((secKey) => {
-      const val = (resume[secKey] || "").trim(); if (!val) return;
-      secHtml += `<h3 style="font-size:11pt;text-transform:uppercase;color:${acc};border-bottom:1.5px solid ${acc};padding-bottom:2px;margin:14pt 0 6pt;">${escapeHtml(SECTION_LABELS[secKey])}</h3>`;
-      let inUl = false;
-      val.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
-        if (/^[-•*]/.test(line)) {
-          if (!inUl) { secHtml += `<ul style="margin:2pt 0 6pt 18pt;padding:0;">`; inUl = true; }
-          secHtml += `<li style="margin-bottom:3pt;">${escapeHtml(line.replace(/^[-•*]\s*/, ""))}</li>`;
-        } else {
-          if (inUl) { secHtml += `</ul>`; inUl = false; }
-          const bold = line.includes("|") && ["experience", "projects", "education"].includes(secKey);
-          secHtml += `<p style="margin:0 0 4pt;${bold ? "font-weight:bold;" : ""}">${escapeHtml(line)}</p>`;
-        }
-      });
-      if (inUl) secHtml += `</ul>`;
-    });
-    const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${escapeHtml(resume.name)} Resume</title></head><body style="background:#FFFFFF;font-family:${fontCss};font-size:10.5pt;color:${body};line-height:1.4;"><h1 style="margin:0;font-size:18pt;color:${acc};">${escapeHtml(resume.name)}</h1><p style="margin:2pt 0;font-weight:bold;color:${body};">${escapeHtml(resume.targetRole)}</p><p style="margin:0 0 10pt;font-size:9.5pt;color:${muted};">${escapeHtml(resume.contact)}</p>${secHtml}</body></html>`;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff", docHtml], { type: "application/msword;charset=utf-8" }));
-    a.download = `${sanitizeFilename(resume.name, "ats-resume")}-resume.doc`; a.click();
-    showToast("Downloaded editable Word (.doc) resume");
-  });
-
-  root.querySelector("#sendToAtsBtn").addEventListener("click", () => { root.querySelector("#resInput").value = getResumePlainText(); switchSub("atsTools"); showToast("Loaded resume into ATS Scanner"); });
-
-  // ATS Scanner
-  function runAts() {
-    const jd = tokenizeTerms(root.querySelector("#jdInput").value), res = tokenizeTerms(root.querySelector("#resInput").value);
-    const out = root.querySelector("#atsOut"); out.innerHTML = "";
-    if (!jd.unigrams.length) { showToast("Paste a job description first."); return; }
-    const resSet = new Set(res.unigrams), matched = jd.unigrams.filter((w) => resSet.has(w)), missing = jd.unigrams.filter((w) => !resSet.has(w)).slice(0, 24);
-    const pct = Math.round((matched.length / jd.unigrams.length) * 100);
-    const bar = root.querySelector("#atsBar"); bar.style.width = `${pct}%`; bar.style.background = pct >= 70 ? "#22c55e" : pct >= 45 ? "#f59e0b" : "#ef4444";
-    const sc = document.createElement("p"); sc.innerHTML = `<strong>ATS Match Score: ${pct}%</strong> (${matched.length}/${jd.unigrams.length})`; out.appendChild(sc);
-    const addG = (lbl, list, cls) => {
-      const w = document.createElement("div"); w.style.marginTop = "8px"; const t = document.createElement("strong"); t.style.fontSize = "0.82rem"; t.textContent = lbl;
-      w.append(t, document.createElement("br"));
-      (list.length ? list : ["None"]).forEach((x) => { const s = document.createElement("span"); s.className = `pill ${list.length ? cls : "pill-ok"}`; s.textContent = x; w.appendChild(s); });
-      out.appendChild(w);
-    };
-    addG("Missing Keywords:", missing, "pill-miss"); addG("Matched Keywords:", matched.slice(0, 18), "pill-ok");
-  }
-  root.querySelector("#scanBtn").addEventListener("click", runAts);
-  root.querySelector("#loadGenResBtn").addEventListener("click", () => { root.querySelector("#resInput").value = getResumePlainText(); });
-  root.querySelector("#sampleAtsBtn").addEventListener("click", () => { root.querySelector("#jdInput").value = "Seeking a Digital Marketing Specialist skilled in Meta Ads, Google Ads, SEO, GA4, Canva, JavaScript, and LinkedIn Lead Generation."; root.querySelector("#resInput").value = getResumePlainText(); runAts(); });
-
-  // Bullet Rewriter
-  const updateXyz = () => { root.querySelector("#xyzOut").textContent = `- ${root.querySelector("#xyzX").value.trim()} (${root.querySelector("#xyzY").value.trim()}) by ${root.querySelector("#xyzZ").value.trim()}.`; };
-  root.querySelector("#weakSelect").addEventListener("change", (e) => { const p = WEAK_TO_STRONG[e.target.value]; if (!p) return; root.querySelector("#xyzX").value = p.x; root.querySelector("#xyzY").value = p.y; root.querySelector("#xyzZ").value = p.z; updateXyz(); });
-  ["xyzX", "xyzY", "xyzZ"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", updateXyz));
-  root.querySelector("#copyXyzBtn").addEventListener("click", () => copyText(root.querySelector("#xyzOut").textContent, "Bullet copied"));
-  root.querySelector("#appendBulletBtn").addEventListener("click", () => { resume.experience = (resume.experience ? resume.experience.trim() + "\n" : "") + root.querySelector("#xyzOut").textContent; root.querySelector("#rExperience").value = resume.experience; renderResumePreview(); showToast("Added bullet to Resume!"); });
-
-  // Profile Optimizer
-  function renderProfileAudit() {
-    safeSave("liProfileAudit", profileAudit);
-    const box = root.querySelector("#liAuditList"); box.innerHTML = ""; let done = 0;
-    LINKEDIN_CHECKLIST.forEach((item) => {
-      if (profileAudit[item.id]) done++;
-      const row = document.createElement("label"); row.className = "list-item"; row.style.cssText = "cursor:pointer;justify-content:flex-start;align-items:flex-start;color:var(--text);margin-top:8px;";
-      const cb = document.createElement("input"); cb.type = "checkbox"; cb.style.cssText = "width:auto;margin-top:4px;"; cb.checked = Boolean(profileAudit[item.id]);
-      cb.addEventListener("change", () => { profileAudit[item.id] = cb.checked; renderProfileAudit(); });
-      const tw = document.createElement("div"); const st = document.createElement("strong"); st.textContent = item.title;
-      const sm = document.createElement("div"); sm.style.cssText = "font-size:0.78rem;color:var(--muted);"; sm.textContent = item.desc;
-      tw.append(st, sm); row.append(cb, tw); box.appendChild(row);
-    });
-    const pct = Math.round((done / LINKEDIN_CHECKLIST.length) * 100);
-    root.querySelector("#liAuditBar").style.width = `${pct}%`;
-    root.querySelector("#liAuditTxt").textContent = `10-Second Readiness: ${pct}% (${done}/${LINKEDIN_CHECKLIST.length})`;
-  }
-  const updateHl = () => { const full = [root.querySelector("#hlRole").value.trim(), root.querySelector("#hlTools").value.trim(), root.querySelector("#hlValue").value.trim()].filter(Boolean).join(" | "); root.querySelector("#hlOut").textContent = full; root.querySelector("#hlChars").textContent = `${full.length} / 220`; };
-  ["hlRole", "hlTools", "hlValue"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", updateHl));
-  root.querySelector("#copyHlBtn").addEventListener("click", () => copyText(root.querySelector("#hlOut").textContent, "Headline copied"));
-  const updateAb = () => { root.querySelector("#abOut").value = `I help ${root.querySelector("#abWho").value.trim()}.\n\nSelected Results:\n${root.querySelector("#abProof").value.trim()}\n\nCore Specialties:\n${root.querySelector("#abSkills").value.trim()}\n\nNext Step:\n${root.querySelector("#abCta").value.trim()}`; };
-  ["abWho", "abProof", "abSkills", "abCta"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", updateAb));
-  root.querySelector("#copyAbBtn").addEventListener("click", () => copyText(root.querySelector("#abOut").value, "About copied"));
-
-  // Post Architect & Planner
-  const liInput = root.querySelector("#liInput"), postMode = root.querySelector("#postMode"), deviceMode = root.querySelector("#deviceMode");
-  liInput.value = safeLoad("liDraft", TEMPLATES.PAS);
-  const updateLi = () => {
-    const text = liInput.value; safeSave("liDraft", text);
-    const { head, tail, cutByLine } = splitAtCutoff(text, Number(postMode.value));
-    const pr = root.querySelector("#liPreview"); pr.style.maxWidth = deviceMode.value; pr.innerHTML = "";
-    pr.appendChild(document.createTextNode(head));
-    if (tail) {
-      const m = document.createElement("span"); m.style.cssText = "color:#64748b;font-weight:700;"; m.textContent = " ...see more";
-      const hr = document.createElement("hr"); hr.style.cssText = "margin:8px 0;border:none;border-top:1px dashed #cbd5e1;";
-      const ts = document.createElement("span"); ts.style.opacity = "0.62"; ts.textContent = tail;
-      pr.append(m, hr, ts);
+  function renderPreviewAndCoach() {
+    readInputs();
+    safeSave("resumeData_v40", state);
+    if (hydrated) {
+      clearTimeout(saveTimer);
+      const sp = root.querySelector("#cvSavePill");
+      if (sp) sp.textContent = "💾 Saving...";
+      saveTimer = setTimeout(async () => {
+        const ok = await saveWorkspace("resumeBuilder_v1", { ...state, savedAt: Date.now() });
+        if (sp) sp.textContent = ok ? "💾 Saved" : "⚠ Local";
+      }, 300);
     }
-    root.querySelector("#liMeta").textContent = `${[...text].length} chars ${cutByLine ? "(folded at line 3)" : ""}`;
-  };
-  root.querySelectorAll(".tpl-btn").forEach((b) => b.addEventListener("click", () => { liInput.value = TEMPLATES[b.dataset.tpl]; updateLi(); }));
-  liInput.addEventListener("input", updateLi); postMode.addEventListener("change", updateLi); deviceMode.addEventListener("change", updateLi);
-  root.querySelector("#copyLiBtn").addEventListener("click", () => copyText(liInput.value, "Post copied"));
 
-  const STATUSES = ["Idea", "Draft", "Ready", "Posted"];
-  function renderCal() {
-    safeSave("liCalendar", calendar); const list = root.querySelector("#calList"); list.innerHTML = "";
-    calendar.forEach((item) => {
-      const row = document.createElement("div"); row.className = "list-item";
-      const left = document.createElement("div"); const pill = document.createElement("span"); pill.className = "pill pill-ok"; pill.textContent = item.pillar;
-      const t = document.createElement("span"); t.textContent = " " + item.title; left.append(pill, t);
-      const act = document.createElement("div"); act.style.cssText = "display:flex;gap:6px;";
-      const sb = document.createElement("button"); sb.className = "btn-outline btn-sm"; sb.textContent = item.status;
-      sb.addEventListener("click", () => { item.status = STATUSES[(STATUSES.indexOf(item.status) + 1) % STATUSES.length]; renderCal(); });
-      const db = document.createElement("button"); db.className = "btn-danger btn-sm"; db.textContent = "×";
-      db.addEventListener("click", () => { calendar = calendar.filter((c) => c.id !== item.id); renderCal(); });
-      act.append(sb, db); row.append(left, act); list.appendChild(row);
-    });
+    const paper = root.querySelector("#resumePaper");
+    const pt = parseFloat(state.bodyPt) || 11;
+    paper.style.fontFamily = fontFamilyCss(state.font);
+    paper.style.fontSize = `${pt}pt`;
+
+    const secHdr = (title) => `<div style="font-size:${Math.min(16, pt + 3)}pt;font-weight:800;color:#0f172a;letter-spacing:0.8px;border-bottom:1.5px solid #1e293b;padding-bottom:3px;margin:14px 0 7px;text-transform:uppercase;">${title}</div>`;
+
+    let html = `
+      <div style="text-align:left;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:10px;">
+        <div style="font-size:${pt + 9}pt;font-weight:900;color:#0f172a;letter-spacing:0.5px;">${esc(state.name || "[YOUR FULL NAME]")}</div>
+        <div style="font-size:${pt + 2}pt;font-weight:700;color:#1d4ed8;margin-top:2px;">${esc(state.headline || "[Your Target Job Title]")}</div>
+        <div style="font-size:${Math.max(9.5, pt - 1)}pt;color:#334155;margin-top:5px;">${esc(state.contact)}</div>
+      </div>
+    `;
+
+    if (state.summary.trim()) html += secHdr("PROFESSIONAL SUMMARY") + `<p style="margin:0;color:#1f2937;">${esc(state.summary).replace(/\n/g, "<br/>")}</p>`;
+    if (state.skills.trim()) html += secHdr("CORE COMPETENCIES") + formatBlockHtml(state.skills);
+    if (state.experience.trim()) html += secHdr("WORK EXPERIENCE") + formatBlockHtml(state.experience);
+    if (state.projects.trim()) html += secHdr("KEY PROJECTS") + formatBlockHtml(state.projects);
+    if (state.education.trim()) html += secHdr("EDUCATION") + formatBlockHtml(state.education);
+    if (state.certifications.trim()) html += secHdr("CERTIFICATIONS & PROFESSIONAL MEMBERSHIPS") + formatBlockHtml(state.certifications);
+    if (state.referees.trim()) html += secHdr("REFEREES") + `<p style="margin:0;color:#1f2937;">${esc(state.referees).replace(/\n/g, "<br/>")}</p>`;
+
+    paper.innerHTML = html;
+    root.querySelector("#pdfFileNamePill").textContent = buildCvPdfFilename(state.name);
+
+    // Update Live 10/10 Coach
+    const ev = evaluateCv(state);
+    const pill = root.querySelector("#cvScorePill");
+    pill.className = ev.score >= 85 ? "pill pill-ok" : ev.score >= 60 ? "pill pill-warn" : "pill pill-miss";
+    pill.textContent = `${ev.score}/100 (${ev.passed}/${ev.total})`;
+    root.querySelector("#cvCoachSummary").innerHTML =
+      `Est. Length: <strong>~${ev.estPages} page(s)</strong> (${ev.words} words) • Target PDF: <strong>${esc(buildCvPdfFilename(state.name))}</strong> • Passed <strong>${ev.passed}/${ev.total}</strong> rules`;
+    root.querySelector("#cvChecksGrid").innerHTML = ev.checks.map((c) => {
+      const ico = c.status === "ok" ? "✅" : c.status === "warn" ? "⚠️" : "❌";
+      return `<div class="cv-check-row"><div><strong>${ico} ${c.name}</strong><div class="cv-check-note">${esc(c.detail)}</div></div><span class="pill pill-${c.status}">${c.pillar}</span></div>`;
+    }).join("");
   }
-  root.querySelector("#calAddBtn").addEventListener("click", () => {
-    const val = root.querySelector("#calTitle").value.trim(); if (!val) return;
-    calendar.unshift({ id: Date.now(), title: val, pillar: root.querySelector("#calPillar").value, status: "Idea" });
-    root.querySelector("#calTitle").value = ""; renderCal();
+
+  // Bind all editor inputs
+  ["cvLevelSel", "resFont", "resPt", "resName", "resHeadline", "resContact", "resSummary", "resSkills", "resExp", "resProj", "resEdu", "resCerts", "resRefs"].forEach((id) => {
+    const el = root.querySelector(`#${id}`);
+    el.addEventListener("input", renderPreviewAndCoach);
+    el.addEventListener("change", renderPreviewAndCoach);
   });
 
-  renderResumeSwatches(); renderOrderControls(); renderResumePreview(); updateXyz(); renderProfileAudit(); updateHl(); updateAb(); updateLi(); renderCal(); switchSub(activeSub);
+  // Load 10/10 Standard CV & Career Presets
+  function loadPreset(key) {
+    const p = CV_PRESETS[key];
+    if (!p) return;
+    state = { ...MASTER_10_CV, ...p.data };
+    syncInputs();
+    renderPreviewAndCoach();
+    showToast(`Loaded: ${p.label}`);
+  }
+  root.querySelector("#loadMaster10Btn").addEventListener("click", () => loadPreset("master_10"));
+  root.querySelector("#jumpLoad10Btn").addEventListener("click", () => { loadPreset("master_10"); switchSub("builder"); });
+  root.querySelector("#openGuideJumpBtn").addEventListener("click", () => switchSub("guide"));
+  root.querySelector("#cvPresetSel").addEventListener("change", (e) => { if (e.target.value) { loadPreset(e.target.value); e.target.value = ""; } });
+
+  // 1-Click Auto-Fix CV
+  root.querySelector("#cvAutoFixBtn").addEventListener("click", () => {
+    const fixes = [];
+    if (SENSITIVE_RX.test(state.contact)) {
+      state.contact = state.contact.split("|").map((s) => s.trim()).filter((s) => s && !SENSITIVE_RX.test(s)).join(" | ");
+      fixes.push("Removed sensitive personal info");
+    }
+    if (GENERIC_OBJ_RX.test(state.summary)) {
+      state.summary = MASTER_10_CV.summary;
+      fixes.push("Replaced generic Objective with 10/10 Summary");
+    }
+    const cleanS = cleanBullets(state.summary, false);
+    if (cleanS !== state.summary) { state.summary = cleanS; fixes.push("Fixed summary typos"); }
+    const cleanE = cleanBullets(state.experience, true);
+    if (cleanE !== state.experience) { state.experience = cleanE; fixes.push("Upgraded weak verbs & bullets"); }
+    if (state.projects.trim()) state.projects = cleanBullets(state.projects, true);
+    if (!SOFT_SKILL_RX.test(state.skills)) {
+      state.skills = (state.skills.trim() ? state.skills.trim() + "\n" : "") + "• Professional Skills: Project Management | Stakeholder Engagement | Team Leadership";
+      fixes.push("Added Professional/Soft Skills");
+    }
+    if (!state.certifications.trim()) { state.certifications = MASTER_10_CV.certifications; fixes.push("Added Certifications section"); }
+    if (!state.referees.trim()) { state.referees = "Available upon request."; fixes.push("Added Referees section"); }
+    syncInputs();
+    renderPreviewAndCoach();
+    showToast(fixes.length ? `Auto-Fixed: ${fixes.join(" • ")}` : "Your CV already passes spelling, verb & privacy checks!");
+  });
+
+  // 10-Second Recruiter Scan Simulator
+  root.querySelector("#cvScan10sBtn").addEventListener("click", (e) => {
+    const paper = root.querySelector("#resumePaper");
+    if (scanTimer) {
+      clearInterval(scanTimer); scanTimer = null;
+      paper.classList.remove("cv-scan-10s");
+      e.target.textContent = "⏱ 10-Sec Scan Check"; e.target.className = "btn-outline btn-sm";
+      return;
+    }
+    paper.classList.add("cv-scan-10s");
+    paper.scrollIntoView({ behavior: "smooth", block: "center" });
+    let sec = 10;
+    e.target.className = "btn-sm"; e.target.textContent = `⏱ Scanning (${sec}s)...`;
+    scanTimer = setInterval(() => {
+      sec--;
+      if (sec <= 0) {
+        clearInterval(scanTimer); scanTimer = null;
+        paper.classList.remove("cv-scan-10s");
+        e.target.textContent = "⏱ 10-Sec Scan Check"; e.target.className = "btn-outline btn-sm";
+        showToast("10 seconds up! Were your Title, Top Skills & Biggest Result visible immediately?");
+      } else e.target.textContent = `⏱ Scanning (${sec}s)...`;
+    }, 1000);
+  });
+
+  // True-Text ATS Single-Column PDF Export (FirstName_LastName_CV.pdf)
+  root.querySelector("#cvExportPdfBtn").addEventListener("click", () => {
+    if (!window.jspdf) { showToast("PDF engine offline — use Word (.doc) export instead."); return; }
+    readInputs();
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "p", unit: "pt", format: "a4" });
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const margin = 48, maxW = pageW - margin * 2;
+    const pdfFont = state.font === "Garamond" ? "times" : "helvetica";
+    const bodyPt = Math.max(10, Math.min(12, parseFloat(state.bodyPt) || 11));
+    const headPt = Math.min(16, bodyPt + 2.5);
+    let y = margin;
+
+    const ensureSpace = (needed = 18) => { if (y + needed > pageH - margin) { doc.addPage(); y = margin; } };
+    const cleanPdfText = (s) => String(s || "").replace(/[•]/g, "-").replace(/[—–]/g, "-").replace(/[“”]/g, '"').replace(/[’]/g, "'");
+
+    // Header
+    doc.setFont(pdfFont, "bold"); doc.setFontSize(bodyPt + 8); doc.setTextColor(15, 23, 42);
+    doc.text(cleanPdfText(state.name || "YOUR FULL NAME"), margin, y); y += bodyPt + 12;
+
+    doc.setFont(pdfFont, "bold"); doc.setFontSize(bodyPt + 1.5); doc.setTextColor(29, 78, 216);
+    doc.text(cleanPdfText(state.headline || ""), margin, y); y += bodyPt + 6;
+
+    doc.setFont(pdfFont, "normal"); doc.setFontSize(Math.max(9.5, bodyPt - 1)); doc.setTextColor(55, 65, 81);
+    const contactLines = doc.splitTextToSize(cleanPdfText(state.contact), maxW);
+    doc.text(contactLines, margin, y); y += contactLines.length * (bodyPt + 2) + 4;
+
+    doc.setDrawColor(15, 23, 42); doc.setLineWidth(1.5);
+    doc.line(margin, y, pageW - margin, y); y += 16;
+
+    const writeSection = (heading, body) => {
+      if (!String(body || "").trim()) return;
+      ensureSpace(36);
+      doc.setFont(pdfFont, "bold"); doc.setFontSize(headPt); doc.setTextColor(15, 23, 42);
+      doc.text(heading, margin, y); y += 4;
+      doc.setDrawColor(148, 163, 184); doc.setLineWidth(0.7);
+      doc.line(margin, y, pageW - margin, y); y += 13;
+
+      String(body).split("\n").forEach((rawLine) => {
+        const ln = rawLine.trim();
+        if (!ln) { y += 5; return; }
+        const isBullet = /^[•\-*]/.test(ln);
+        const isMeta = !isBullet && ln.includes("|");
+        const isSubHead = !isBullet && !isMeta && (heading === "WORK EXPERIENCE" || heading === "EDUCATION" || heading === "KEY PROJECTS");
+        doc.setFont(pdfFont, isSubHead ? "bold" : "normal");
+        doc.setFontSize(bodyPt);
+        doc.setTextColor(isMeta ? 55 : 20, isMeta ? 65 : 25, isMeta ? 81 : 35);
+        const textOut = cleanPdfText(isBullet ? "- " + ln.replace(/^[•\-*]\s*/, "") : ln);
+        const indent = isBullet ? 12 : 0;
+        const wrapped = doc.splitTextToSize(textOut, maxW - indent);
+        wrapped.forEach((wl) => {
+          ensureSpace(bodyPt + 4);
+          doc.text(wl, margin + indent, y);
+          y += bodyPt + 3.5;
+        });
+      });
+      y += 8;
+    };
+
+    writeSection("PROFESSIONAL SUMMARY", state.summary);
+    writeSection("CORE COMPETENCIES", state.skills);
+    writeSection("WORK EXPERIENCE", state.experience);
+    writeSection("KEY PROJECTS", state.projects);
+    writeSection("EDUCATION", state.education);
+    writeSection("CERTIFICATIONS & PROFESSIONAL MEMBERSHIPS", state.certifications);
+    writeSection("REFEREES", state.referees);
+
+    const fname = buildCvPdfFilename(state.name);
+    doc.save(fname);
+    showToast(`Exported ATS PDF: ${fname}`);
+  });
+
+  // Word (.doc) Export
+  root.querySelector("#cvExportDocBtn").addEventListener("click", () => {
+    const html = `<html><head><meta charset="utf-8"><style>body{font-family:${fontFamilyCss(state.font)};font-size:${state.bodyPt}pt;color:#111827;margin:36pt;}</style></head><body>${root.querySelector("#resumePaper").innerHTML}</body></html>`;
+    const blob = new Blob([html], { type: "application/msword" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = buildCvPdfFilename(state.name).replace(/\.pdf$/i, ".doc");
+    a.click();
+    showToast("Exported clean Word (.doc) CV!");
+  });
+
+  // Copy Plain Text
+  root.querySelector("#cvCopyTxtBtn").addEventListener("click", () => {
+    const plain = [
+      state.name, state.headline, state.contact,
+      "\nPROFESSIONAL SUMMARY\n" + state.summary,
+      "\nCORE COMPETENCIES\n" + state.skills,
+      "\nWORK EXPERIENCE\n" + state.experience,
+      state.projects.trim() ? "\nKEY PROJECTS\n" + state.projects : "",
+      "\nEDUCATION\n" + state.education,
+      "\nCERTIFICATIONS & PROFESSIONAL MEMBERSHIPS\n" + state.certifications,
+      "\nREFEREES\n" + state.referees
+    ].filter(Boolean).join("\n");
+    copyText(plain, "Copied complete 10/10 CV text!");
+  });
+
+  // Reset
+  root.querySelector("#cvResetBtn").addEventListener("click", async () => {
+    if (!confirm("Reset CV to the 10/10 Standard CV Template?")) return;
+    await clearWorkspace("resumeBuilder_v1");
+    state = { ...MASTER_10_CV };
+    syncInputs(); renderPreviewAndCoach();
+    showToast("Reset to 10/10 Standard CV Template!");
+  });
+
+  // --- SUBTAB 2: ATS JOB-DESCRIPTION KEYWORD MATCHER ---
+  let lastMissingKws = [];
+  root.querySelector("#runAtsBtn").addEventListener("click", () => {
+    const jd = (root.querySelector("#atsJdInput").value || "").trim();
+    if (!jd) { showToast("Paste a job description first."); return; }
+    const freq = new Map();
+    (jd.toLowerCase().match(/\b[a-z][a-z0-9+#.-]{2,}\b/g) || []).forEach((w) => {
+      if (!STOP_WORDS.has(w) && w.length >= 3) freq.set(w, (freq.get(w) || 0) + 1);
+    });
+    const topKws = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([w]) => w);
+    const cvLow = [state.headline, state.summary, state.skills, state.experience, state.projects, state.education, state.certifications].join(" ").toLowerCase();
+    const matched = topKws.filter((w) => cvLow.includes(w));
+    const missing = topKws.filter((w) => !cvLow.includes(w));
+    lastMissingKws = missing;
+    const pct = topKws.length ? Math.round((matched.length / topKws.length) * 100) : 0;
+
+    const sp = root.querySelector("#atsScorePill");
+    sp.className = pct >= 80 ? "pill pill-ok" : pct >= 55 ? "pill pill-warn" : "pill pill-miss";
+    sp.textContent = `${pct}% Match (${matched.length}/${topKws.length})`;
+
+    root.querySelector("#atsReportBox").innerHTML = `
+      <div style="margin-bottom:10px;"><strong>Matched Keywords (${matched.length}):</strong><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;">${matched.map((w) => `<span class="pill pill-ok">${esc(w)}</span>`).join("") || "<span style='color:var(--muted)'>None yet</span>"}</div></div>
+      <div><strong>Missing Keywords (${missing.length}) — Weave into Summary &amp; Skills:</strong><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;">${missing.map((w) => `<span class="pill pill-miss">${esc(w)}</span>`).join("") || "<span class='pill pill-ok'>All top keywords covered!</span>"}</div></div>
+    `;
+  });
+  root.querySelector("#injectMissingBtn").addEventListener("click", () => {
+    if (!lastMissingKws.length) { showToast("Run an ATS scan first."); return; }
+    const add = lastMissingKws.slice(0, 6).join(" | ");
+    state.skills = (state.skills.trim() ? state.skills.trim() + "\n" : "") + `• Role-Tailored Keywords: ${add}`;
+    syncInputs(); renderPreviewAndCoach(); switchSub("builder");
+    showToast("Added top missing JD keywords to Core Competencies!");
+  });
+
+  // --- SUBTAB 3: LINKEDIN OPTIMIZER ---
+  root.querySelector("#liRole").value = liState.role;
+  root.querySelector("#liNiche").value = liState.niche;
+  root.querySelector("#liProof").value = liState.proof;
+  root.querySelector("#liSkills").value = liState.skills;
+  function genLi() {
+    liState = {
+      role: root.querySelector("#liRole").value.trim(),
+      niche: root.querySelector("#liNiche").value.trim(),
+      proof: root.querySelector("#liProof").value.trim(),
+      skills: root.querySelector("#liSkills").value.trim()
+    };
+    safeSave("linkedinData_v40", liState);
+    root.querySelector("#liOutHead").value = `${liState.role} | Helping ${liState.niche} | ${liState.skills.split(",").slice(0, 3).map((s) => s.trim()).join(" • ")}`;
+    root.querySelector("#liOutAbout").value = `I help ${liState.niche} solve operational and growth bottlenecks through clean execution and measurable results.\n\nRecent Proof:\n• ${liState.proof}\n\nCore Strengths:\n• ${liState.skills}\n\nOpen to collaborating on high-impact projects — send a message to connect.`;
+  }
+  root.querySelector("#genLiBtn").addEventListener("click", () => { genLi(); showToast("Generated LinkedIn copy!"); });
+  root.querySelector("#copyLiBtn").addEventListener("click", () => copyText(`${root.querySelector("#liOutHead").value}\n\n${root.querySelector("#liOutAbout").value}`, "Copied LinkedIn profile copy!"));
+  genLi();
+
+  // --- SUBTAB 4: EXPORT GOOD VS BAD TABLE TO CSV/SHEETS + PASTE & REWRITE ---
+  root.querySelector("#exportGoodBadCsvBtn").addEventListener("click", () => {
+    const csvRows = [["Feature", "Good CV (10/10)", "Bad CV (Needs Work)"], ...GOOD_VS_BAD_ROWS]
+      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csvRows], { type: "text/csv;charset=utf-8;" }));
+    a.download = "Good_CV_vs_Bad_CV_Checklist.csv";
+    a.click();
+    showToast("Exported Good vs. Bad CV table to CSV (ready for Google Sheets / Excel)!");
+  });
+
+  root.querySelector("#rewritePasteBtn").addEventListener("click", () => {
+    const ta = root.querySelector("#pasteCvIn");
+    const raw = (ta.value || "").trim();
+    if (!raw) { showToast("Paste your CV text first."); return; }
+    const cleaned = cleanBullets(raw, true).replace(SENSITIVE_RX, "[REMOVED SENSITIVE INFO]");
+    ta.value = cleaned;
+    root.querySelector("#pasteAuditOut").innerHTML = `<span class="pill pill-ok">Cleaned!</span> Upgraded duty openers to strong action verbs, standardized bullets, fixed typos, and flagged sensitive personal info.`;
+    showToast("Rewrote pasted CV text!");
+  });
+  root.querySelector("#sendToExpBtn").addEventListener("click", () => {
+    const v = root.querySelector("#pasteCvIn").value.trim();
+    if (!v) return;
+    state.experience = v;
+    syncInputs(); renderPreviewAndCoach(); switchSub("builder");
+    showToast("Sent rewritten text to Work Experience!");
+  });
+  root.querySelector("#copyPasteOutBtn").addEventListener("click", () => copyText(root.querySelector("#pasteCvIn").value, "Copied cleaned CV text!"));
+
+  // Hydrate from IndexedDB so reloading never erases CV edits
+  (async () => {
+    const saved = await loadWorkspace("resumeBuilder_v1");
+    if (saved && typeof saved.name === "string") {
+      state = { ...MASTER_10_CV, ...saved };
+    }
+    syncInputs();
+    hydrated = true;
+    renderPreviewAndCoach();
+    switchSub(activeSub);
+  })();
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
