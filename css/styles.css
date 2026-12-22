@@ -471,3 +471,41 @@ body[data-page="design"]:not([data-custom-theme="true"]) .main {
   transition: background 0.25s ease;
 }
 /* PROBLEM-POINTER-END */
+
+/* SMART-FIX-UI-START */
+.problem-callout-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.problem-fix-btn {
+  background: #22c55e !important;
+  color: #052e16 !important;
+  border: none !important;
+  border-radius: 6px;
+  padding: 3px 9px !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.problem-fix-btn:hover {
+  filter: brightness(1.08);
+}
+.dash-fix-btn {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.55);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dash-fix-btn:hover {
+  background: #22c55e;
+  color: #052e16;
+}
+/* SMART-FIX-UI-END */

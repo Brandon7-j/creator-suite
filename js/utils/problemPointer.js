@@ -8,7 +8,6 @@ export function clearProblemPointers(scope = document) {
   scope.querySelectorAll(".preview-problem-pulse").forEach((el) => el.classList.remove("preview-problem-pulse"));
 }
 
-// Finds the next regex match inside a string, cycling cleanly when user clicks the same problem row again
 export function findNextRegexMatch(text, regex, cycleKey = "") {
   const str = String(text || "");
   if (!str || !regex) return null;
@@ -27,7 +26,6 @@ export function findNextRegexMatch(text, regex, cycleKey = "") {
   return { ...matches[idx], index: idx + 1, total: matches.length };
 }
 
-// Chrome-safe internal textarea scroll to a character range before setSelectionRange
 function scrollTextareaToOffset(ta, start, end) {
   try {
     const full = ta.value;
@@ -40,7 +38,17 @@ function scrollTextareaToOffset(ta, start, end) {
   try { ta.setSelectionRange(start, end); } catch {}
 }
 
-export function pointToProblem(root, { selector, start = -1, end = -1, message = "Fix this section", severity = "miss", previewHeading = "", previewContainerSelector = "" }) {
+export function pointToProblem(root, {
+  selector,
+  start = -1,
+  end = -1,
+  message = "Fix this section",
+  severity = "miss",
+  previewHeading = "",
+  previewContainerSelector = "",
+  onFix = null,
+  fixLabel = "✨ Fix From Document"
+}) {
   clearProblemPointers(root);
   const el = root.querySelector(selector);
   if (!el) return false;
@@ -48,40 +56,57 @@ export function pointToProblem(root, { selector, start = -1, end = -1, message =
   const isWarn = severity === "warn";
   el.classList.add(isWarn ? "problem-pointer-warn" : "problem-pointer-ring");
 
-  // Insert a clear directional pointer callout immediately above the target field
   const callout = document.createElement("div");
   callout.className = "problem-callout" + (isWarn ? " is-warn" : "");
-  callout.innerHTML = `<span>👇 ${message}</span><button type="button" title="Dismiss">✕</button>`;
-  callout.querySelector("button").addEventListener("click", () => clearProblemPointers(root));
-  el.parentNode?.insertBefore(callout, el);
 
-  // Smoothly center the target field in view
+  const msgSpan = document.createElement("span");
+  msgSpan.textContent = `👇 ${message}`;
+  callout.appendChild(msgSpan);
+
+  const actions = document.createElement("div");
+  actions.className = "problem-callout-actions";
+
+  if (typeof onFix === "function") {
+    const fixBtn = document.createElement("button");
+    fixBtn.type = "button";
+    fixBtn.className = "problem-fix-btn";
+    fixBtn.textContent = fixLabel;
+    fixBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      clearProblemPointers(root);
+      onFix();
+    });
+    actions.appendChild(fixBtn);
+  }
+
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.title = "Dismiss";
+  closeBtn.textContent = "✕";
+  closeBtn.addEventListener("click", () => clearProblemPointers(root));
+  actions.appendChild(closeBtn);
+  callout.appendChild(actions);
+
+  el.parentNode?.insertBefore(callout, el);
   el.scrollIntoView({ behavior: "smooth", block: "center" });
 
-  // Focus & select exact problem text inside input/textarea (Chrome-safe scroll)
   setTimeout(() => {
     if (el.tagName === "TEXTAREA") {
-      if (start >= 0 && end > start) {
-        scrollTextareaToOffset(el, start, end);
-      } else if (start >= 0) {
-        scrollTextareaToOffset(el, start, start);
-      } else {
+      if (start >= 0 && end > start) scrollTextareaToOffset(el, start, end);
+      else if (start >= 0) scrollTextareaToOffset(el, start, start);
+      else {
         el.focus({ preventScroll: true });
         try { el.setSelectionRange(el.value.length, el.value.length); } catch {}
       }
     } else if (el.tagName === "INPUT") {
       el.focus({ preventScroll: true });
-      if (start >= 0 && end > start) {
-        try { el.setSelectionRange(start, end); } catch {}
-      } else {
-        try { el.select(); } catch {}
-      }
+      if (start >= 0 && end > start) { try { el.setSelectionRange(start, end); } catch {} }
+      else { try { el.select(); } catch {} }
     } else {
       el.focus({ preventScroll: true });
     }
   }, 180);
 
-  // Also pulse the matching section inside the Live Preview pane if available
   if (previewHeading && previewContainerSelector) {
     const pv = root.querySelector(previewContainerSelector);
     if (pv) {
@@ -95,7 +120,6 @@ export function pointToProblem(root, { selector, start = -1, end = -1, message =
     }
   }
 
-  // Auto-clear ring once the user starts fixing the field
   const cleanup = () => {
     el.classList.remove("problem-pointer-ring", "problem-pointer-warn");
     callout.remove();

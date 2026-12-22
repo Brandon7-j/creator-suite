@@ -1,6 +1,6 @@
-﻿import { pointToProblem, findNextRegexMatch } from "../utils/problemPointer.js?v=41";
-import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=41";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=41";
+﻿import { pointToProblem, findNextRegexMatch } from "../utils/problemPointer.js?v=42";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=42";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=42";
 
 const MASTER_10_CV = {
   level: "mid",
@@ -296,22 +296,24 @@ function evaluateCv(cv) {
     fixHint: "Add a measurable metric (%, KES amount, time saved, or count) to this bullet point."
   });
 
-  // 8. Education, Certifications & Referees
+  // 8. Education, Credentials & Referees (respects entry-level CVs with Projects & no Certifications)
   const hasEdu = (cv.education || "").trim().length > 10;
   const hasCert = (cv.certifications || "").trim().length > 8;
+  const hasProj = (cv.projects || "").trim().length > 20;
   const hasRef = (cv.referees || "").trim().length > 8;
-  const missingSecSel = !hasEdu ? "#resEdu" : !hasCert ? "#resCerts" : "#resRefs";
-  const missingSecName = !hasEdu ? "EDUCATION" : !hasCert ? "CERTIFICATIONS" : "REFEREES";
+  const credOk = hasEdu && hasRef && (hasCert || hasProj);
+  const missingSecSel = !hasEdu ? "#resEdu" : !hasRef ? "#resRefs" : "#resCerts";
+  const missingSecName = !hasEdu ? "EDUCATION" : !hasRef ? "REFEREES" : "CERTIFICATIONS";
   checks.push({
-    id: "cv_eduref", pillar: "Sections", name: "Education, Certs & Referees",
-    pass: hasEdu && hasCert && hasRef,
-    status: hasEdu && hasCert && hasRef ? "ok" : "warn",
-    detail: `${hasEdu ? "Edu ✔" : "Add Edu"} • ${hasCert ? "Certs ✔" : "Add Certs"} • ${hasRef ? "Referees ✔" : "Add Referees"}`,
+    id: "cv_eduref", pillar: "Sections", name: "Education, Credentials & Referees",
+    pass: credOk,
+    status: credOk ? "ok" : "warn",
+    detail: `${hasEdu ? "Edu ✔" : "Add Edu"} • ${hasCert ? "Certs ✔" : hasProj ? "Projects ✔ (Certs optional)" : "Add Certs/Projects"} • ${hasRef ? "Referees ✔" : "Add Referees"}`,
     selector: missingSecSel,
     previewSec: missingSecName,
     fixHint: !hasEdu ? "Add your degree, diploma, school name, and graduation year here."
-      : !hasCert ? "Add relevant certifications here (or leave blank if you have none — the PDF will hide it cleanly)."
-      : "Add 'Available upon request.' or 2–3 professional referees here."
+      : !hasRef ? "Add 'Available upon request.' or 2–3 professional referees here."
+      : "Add certifications if you have them, or list your Key Projects."
   });
 
   // 9. Error-Free Proofread
@@ -352,7 +354,7 @@ function evaluateCv(cv) {
 
 export function renderResumeLinkedin(root) {
   let activeSub = safeLoad("resumeSubTab", "builder");
-  let hydrated = false, saveTimer = null, scanTimer = null, latestCvChecks = [], cvNextProbIdx = 0;
+  let hydrated = false, saveTimer = null, scanTimer = null, latestCvChecks = [], cvNextProbIdx = 0, lastCvSnapshot = null;
 
   // Load saved state, merging new fields (certifications & referees) cleanly
   const savedLocal = safeLoad("resumeData_v40", null);
@@ -401,7 +403,7 @@ export function renderResumeLinkedin(root) {
         </div>
         <div class="row" style="margin-top:8px;">
           <button id="cvNextProbBtn" class="btn-sm" style="background:#ef4444;color:#ffffff;">👉 Point to Next Problem</button>
-          <button id="cvAutoFixBtn" class="btn-sm">✨ 1-Click Auto-Fix CV</button>
+          <button id="cvAutoFixBtn" class="btn-sm" style="background:#22c55e;color:#052e16;">✨ Auto-Fix From My CV</button><button id="cvUndoFixBtn" class="btn-outline btn-sm" style="display:none;">↩ Undo Fix</button>
           <button id="cvScan10sBtn" class="btn-outline btn-sm">⏱ 10-Sec Scan Check</button>
           <button id="openGuideJumpBtn" class="btn-outline btn-sm">📊 Good vs. Bad CV Guide</button>
           <button id="cvExportPdfBtn" class="btn-sm" style="background:#00A651;color:#ffffff;">📄 Download ATS PDF</button>
@@ -724,13 +726,25 @@ export function renderResumeLinkedin(root) {
     const grid = root.querySelector("#cvChecksGrid");
     grid.innerHTML = ev.checks.map((c, i) => {
       const ico = c.status === "ok" ? "✅" : c.status === "warn" ? "⚠️" : "❌";
-      const tag = c.pass ? "" : `<span class="locate-tag ${c.status === "warn" ? "locate-tag-warn" : ""}">👉 Locate</span>`;
-      return `<div class="cv-check-row clickable-issue" data-cidx="${i}" title="Click to point directly at this problem in your CV"><div><strong>${ico} ${c.name}${tag}</strong><div class="cv-check-note">${esc(c.detail)}</div></div><span class="pill pill-${c.status}">${c.pillar}</span></div>`;
+      const canAutoFix = !c.pass && c.id !== "cv_brackets";
+      const rightCtrl = c.pass
+        ? `<span class="pill pill-ok">${c.pillar}</span>`
+        : canAutoFix
+          ? `<button type="button" class="dash-fix-btn" data-cfix="${i}" title="Fix directly from what is already in your CV">✨ Fix</button>`
+          : `<span class="locate-tag">👉 Fill In</span>`;
+      return `<div class="cv-check-row clickable-issue" data-cidx="${i}" title="Click row to point directly at this problem in your CV"><div><strong>${ico} ${c.name}</strong><div class="cv-check-note">${esc(c.detail)}</div></div>${rightCtrl}</div>`;
     }).join("");
     grid.querySelectorAll("[data-cidx]").forEach((row) => {
       row.addEventListener("click", () => {
         const chk = latestCvChecks[Number(row.dataset.cidx)];
         if (chk) locateCvProblem(chk);
+      });
+    });
+    grid.querySelectorAll("[data-cfix]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const chk = latestCvChecks[Number(btn.dataset.cfix)];
+        if (chk) runSingleCvSmartFix(chk);
       });
     });
   }
@@ -753,6 +767,7 @@ export function renderResumeLinkedin(root) {
       }
     }
 
+    const canFix = !chk.pass && chk.id !== "cv_brackets";
     pointToProblem(root, {
       selector: chk.selector,
       start,
@@ -760,9 +775,36 @@ export function renderResumeLinkedin(root) {
       message: msg,
       severity: chk.status === "warn" ? "warn" : "miss",
       previewHeading: chk.previewSec || "",
-      previewContainerSelector: "#resumePaper"
+      previewContainerSelector: "#resumePaper",
+      onFix: canFix ? () => runSingleCvSmartFix(chk) : null,
+      fixLabel: "✨ Fix From My CV"
     });
   }
+
+  function snapshotCvForUndo() {
+    readInputs();
+    lastCvSnapshot = { ...state };
+    const u = root.querySelector("#cvUndoFixBtn");
+    if (u) u.style.display = "inline-block";
+  }
+
+  function runSingleCvSmartFix(chk) {
+    snapshotCvForUndo();
+    const notes = applySmartCvFix(state, chk.id);
+    syncInputs();
+    renderPreviewAndCoach();
+    showToast(notes.length ? notes.join(" • ") : "Checked — update this field with your real details.");
+  }
+
+  root.querySelector("#cvUndoFixBtn")?.addEventListener("click", () => {
+    if (!lastCvSnapshot) return;
+    state = { ...lastCvSnapshot };
+    lastCvSnapshot = null;
+    root.querySelector("#cvUndoFixBtn").style.display = "none";
+    syncInputs();
+    renderPreviewAndCoach();
+    showToast("Reverted last smart CV fix!");
+  });
 
   root.querySelector("#cvNextProbBtn")?.addEventListener("click", () => {
     const issues = latestCvChecks.filter((c) => !c.pass);
@@ -793,31 +835,13 @@ export function renderResumeLinkedin(root) {
   root.querySelector("#openGuideJumpBtn").addEventListener("click", () => switchSub("guide"));
   root.querySelector("#cvPresetSel").addEventListener("change", (e) => { if (e.target.value) { loadPreset(e.target.value); e.target.value = ""; } });
 
-  // 1-Click Auto-Fix CV
+  // 1-Click Document-Aware Auto-Fix CV (adapts strictly to what is already written in your CV)
   root.querySelector("#cvAutoFixBtn").addEventListener("click", () => {
-    const fixes = [];
-    if (SENSITIVE_RX.test(state.contact)) {
-      state.contact = state.contact.split("|").map((s) => s.trim()).filter((s) => s && !SENSITIVE_RX.test(s)).join(" | ");
-      fixes.push("Removed sensitive personal info");
-    }
-    if (GENERIC_OBJ_RX.test(state.summary)) {
-      state.summary = MASTER_10_CV.summary;
-      fixes.push("Replaced generic Objective with 10/10 Summary");
-    }
-    const cleanS = cleanBullets(state.summary, false);
-    if (cleanS !== state.summary) { state.summary = cleanS; fixes.push("Fixed summary typos"); }
-    const cleanE = cleanBullets(state.experience, true);
-    if (cleanE !== state.experience) { state.experience = cleanE; fixes.push("Upgraded weak verbs & bullets"); }
-    if (state.projects.trim()) state.projects = cleanBullets(state.projects, true);
-    if (!SOFT_SKILL_RX.test(state.skills)) {
-      state.skills = (state.skills.trim() ? state.skills.trim() + "\n" : "") + "• Professional Skills: Project Management | Stakeholder Engagement | Team Leadership";
-      fixes.push("Added Professional/Soft Skills");
-    }
-    if (!state.certifications.trim()) { state.certifications = MASTER_10_CV.certifications; fixes.push("Added Certifications section"); }
-    if (!state.referees.trim()) { state.referees = "Available upon request."; fixes.push("Added Referees section"); }
+    snapshotCvForUndo();
+    const notes = applyAllSmartCvFixes(state, latestCvChecks);
     syncInputs();
     renderPreviewAndCoach();
-    showToast(fixes.length ? `Auto-Fixed: ${fixes.join(" • ")}` : "Your CV already passes spelling, verb & privacy checks!");
+    showToast(notes.length ? `Fixed from your CV: ${notes.slice(0, 3).join(" • ")}` : "Your CV already passes every automatic check!");
   });
 
   // 10-Second Recruiter Scan Simulator
@@ -1046,4 +1070,5 @@ export function renderResumeLinkedin(root) {
     switchSub(activeSub);
   })();
 }
+
 

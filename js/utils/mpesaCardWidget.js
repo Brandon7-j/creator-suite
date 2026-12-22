@@ -1,4 +1,4 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=41";
+﻿import { generateQrDataUrl } from "./designTemplates.js?v=42";
 
 export const MPESA_THEMES = {
   safaricom: { name: "Safaricom Green", primary: "#00A651", dark: "#006837", accent: "#E31E24", tint: "#F0FDF4" },
@@ -567,5 +567,6 @@ export function drawMpesaCardLayer(ctx, el, onReady) {
 
   ctx.restore();
 }
+
 
 

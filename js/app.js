@@ -1,11 +1,11 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=41";
+﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=42";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=41")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=41")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=41")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=41")).renderMarketing,
-  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=41")).renderOchiengsNotes,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=42")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=42")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=42")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=42")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=42")).renderOchiengsNotes,
 };
 
 const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc", custom: false };
@@ -89,7 +89,7 @@ async function loadTab(tabName) {
     const renderFn = await loaders[target]();
     workspace.innerHTML = "";
     renderFn(workspace);
-    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=41"); mountMarketingMpesaQr(workspace); }
+    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=42"); mountMarketingMpesaQr(workspace); }
     safeSave("activeTab", target);
   } catch (err) {
     console.error("Module load failed:", target, err);
@@ -126,6 +126,7 @@ impFile?.addEventListener("change", async (e) => {
 });
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
+
 
 
 
