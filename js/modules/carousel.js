@@ -1,9 +1,11 @@
-﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=24";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=24";
-import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=24";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=24";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=24";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=24";
+﻿import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=25";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=25";
+import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=25";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=25";
+import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=25";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=25";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=25";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=25";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -42,7 +44,7 @@ export function renderCarousel(root) {
     ...safeLoad("carouselBrand", {})
   };
   let savedKits = safeLoad("carouselBrandKits", BUILTIN_KITS);
-  let idx = 0, avatarImg = null, timerSec = 0, timerHandle = null, copiedSlideStyle = null;
+  let idx = 0, avatarImg = null, timerSec = 0, timerHandle = null, copiedSlideStyle = null, cHydrated = false, cSaveTimer = null, cLangMode = "en";
   const grainTile = makeGrainCanvas();
   const slideImgCache = new Map();
 
@@ -132,7 +134,7 @@ export function renderCarousel(root) {
             <button id="cAnimBtn" class="btn-outline btn-sm">✨ Animate</button>
             <button id="cCopyStyleBtn" class="btn-outline btn-sm">🖌 Copy Style</button>
             <button id="cPasteStyleBtn" class="btn-outline btn-sm">Paste</button>
-            <button id="cMobileZoomBtn" class="btn-outline btn-sm">25% Check</button>
+            <button id="cSwToggleBtn" class="btn-outline btn-sm">🇰🇪 SW: OFF</button><button id="cMobileZoomBtn" class="btn-outline btn-sm">25% Check</button>
           </div>
 
           <canvas id="slideCanvas" width="1080" height="1350" style="max-width:390px;"></canvas>
@@ -364,7 +366,7 @@ export function renderCarousel(root) {
   }
 
   function renderAllPreviews() {
-    safeSave("carouselSlides", slides); safeSave("carouselBrand", brand);
+    safeSave("carouselSlides", slides); safeSave("carouselBrand", brand); if (cHydrated) { clearTimeout(cSaveTimer); cSaveTimer = setTimeout(() => saveWorkspace("carouselStudio_v1", { slides, brand, idx, cLangMode }), 350); }
     const s = slides[idx];
     root.querySelector("#sRole").value = s.role; root.querySelector("#sTag").value = s.tag || "";
     root.querySelector("#sTitle").value = s.title; root.querySelector("#sBody").value = s.body;
@@ -558,9 +560,44 @@ export function renderCarousel(root) {
     root.querySelector("#kitNameInput").value = ""; renderKitsUI(); showToast(`Saved kit: ${nm}`);
   });
 
-  loadGoogleFontOnDemand(brand.font, renderAllPreviews);
-  syncBrandInputs(); renderLiSwatches(); renderKitsUI(); loadAvatar(brand.avatar, () => { renderAllPreviews(); switchSub(activeSub); });
+  root.querySelector("#cSwToggleBtn")?.addEventListener("click", (e) => {
+    cLangMode = cLangMode === "sw" ? "en" : "sw";
+    slides.forEach((s) => {
+      if (cLangMode === "sw") {
+        if (!s._enTitle) s._enTitle = s.title;
+        if (!s._enBody) s._enBody = s.body;
+        if (!s._enTag) s._enTag = s.tag;
+        s.title = translateTextBetweenEnSw(s._enTitle, "sw");
+        s.body = translateTextBetweenEnSw(s._enBody, "sw");
+        s.tag = translateTextBetweenEnSw(s._enTag, "sw");
+      } else {
+        s.title = s._enTitle || translateTextBetweenEnSw(s.title, "en");
+        s.body = s._enBody || translateTextBetweenEnSw(s.body, "en");
+        s.tag = s._enTag || translateTextBetweenEnSw(s.tag, "en");
+      }
+    });
+    e.target.textContent = cLangMode === "sw" ? "🇰🇪 SW: ON" : "🇰🇪 SW: OFF";
+    e.target.className = cLangMode === "sw" ? "btn-sm" : "btn-outline btn-sm";
+    renderAllPreviews();
+    showToast(cLangMode === "sw" ? "Translated carousel to Kiswahili!" : "Restored English carousel!");
+  });
+
+  (async () => {
+    const saved = await loadWorkspace("carouselStudio_v1");
+    if (saved && Array.isArray(saved.slides) && saved.slides.length) {
+      slides = saved.slides;
+      if (saved.brand) brand = { ...brand, ...saved.brand };
+      idx = Math.max(0, Math.min(slides.length - 1, Number(saved.idx) || 0));
+      cLangMode = saved.cLangMode || "en";
+      const swb = root.querySelector("#cSwToggleBtn");
+      if (swb) { swb.textContent = cLangMode === "sw" ? "🇰🇪 SW: ON" : "🇰🇪 SW: OFF"; swb.className = cLangMode === "sw" ? "btn-sm" : "btn-outline btn-sm"; }
+    }
+    loadGoogleFontOnDemand(brand.font, renderAllPreviews);
+    syncBrandInputs(); renderLiSwatches(); renderKitsUI();
+    loadAvatar(brand.avatar, () => { cHydrated = true; renderAllPreviews(); switchSub(activeSub); });
+  })();
 }
+
 
 
 

@@ -1,8 +1,11 @@
-﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=24";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=24";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=24";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=24";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=24";
+﻿import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=25";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=25";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=25";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=25";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=25";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=25";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=25";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=25";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -56,7 +59,7 @@ export function renderDesign(root) {
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
   let eraserMode = false, eraserType = "patch", eraserSize = 36, activeEraseCanvas = null;
   let undoStack = [], redoStack = [], dragBadgeText = "";
-  let timerSec = 0, timerHandle = null;
+  let timerSec = 0, timerHandle = null, isHydrated = false, autoSaveTimer = null, langMode = "en";
   const imgCache = new Map();
 
   root.innerHTML = `
@@ -150,6 +153,19 @@ export function renderDesign(root) {
                 ${STICKER_LIBRARY.map((s) => `<option value="${s.glyph}">${s.glyph} ${s.label}</option>`).join("")}
               </select>
               <button id="addStickerBtn" class="btn-outline btn-sm">Insert</button>
+            </div>
+            <!-- Online Vector SVG Icon Search (Iconify) -->
+            <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
+              <label style="margin:0 0 4px;color:var(--accent);">✨ Online Vector SVG Icons (Transparent)</label>
+              <div class="row" style="margin-top:0;">
+                <input id="svgIconSearchIn" placeholder="Search SVG icon (whatsapp, bus, phone, cross)..." value="whatsapp" style="flex:1;" />
+                <input type="color" id="svgIconColorIn" value="#ffffff" style="width:38px;height:32px;" title="SVG Icon Color" />
+                <button id="svgIconSearchBtn" class="btn-outline btn-sm">Find SVG</button>
+              </div>
+              <div class="row" style="margin-top:4px;gap:4px;">
+                ${ICON_QUICK_CHIPS.slice(0, 8).map((c) => `<button class="btn-outline btn-sm svg-q-chip" data-q="${c.q}" style="padding:3px 6px;font-size:0.7rem;">${c.label}</button>`).join("")}
+              </div>
+              <div id="svgIconGrid" class="svg-icon-grid" style="display:none;"></div>
             </div>
             <div class="row">
               <input id="qrInput" placeholder="QR URL / Till / Phone..." value="M-PESA TILL: 123456" style="flex:1;" />
@@ -341,7 +357,7 @@ export function renderDesign(root) {
               </select>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-              <span id="studioDimPill" class="pill pill-ok">1080×1350</span>
+              <span id="autoSavePill" class="pill pill-ok" title="Changes auto-save automatically">💾 Saved</span><button id="resetStudioWsBtn" class="btn-outline btn-sm" title="Start fresh canvas">↺ Reset</button><span id="studioDimPill" class="pill pill-ok">1080×1350</span>
               <button id="expPngBtn" class="btn-sm">PNG</button>
               <button id="expTransPngBtn" class="btn-outline btn-sm">Trans PNG</button>
               <button id="expJpgBtn" class="btn-outline btn-sm">JPG</button>
@@ -383,7 +399,7 @@ export function renderDesign(root) {
             <button id="tbPosFrontBtn" class="btn-outline" title="Bring Forward">↑ Front</button>
             <button id="tbPosBackBtn" class="btn-outline" title="Send Backward">↓ Back</button>
             <button id="copyStyleBtn" class="btn-outline" title="Ctrl+Alt+C">🖌 Style</button>
-            <button id="pasteStyleBtn" class="btn-outline" title="Ctrl+Alt+V">Paste</button>
+            <button id="pasteStyleBtn" class="btn-outline" title="Ctrl+Alt+V">Paste</button><span class="canva-sep"></span><button id="tbSwToggleBtn" class="btn-outline" title="Toggle English / Kiswahili on canvas">🇰🇪 Kiswahili: OFF</button>
           </div>
 
           <!-- ADD & MERGE ELEMENTS DIRECTLY INTO AN ADDED PHOTO -->
@@ -404,7 +420,7 @@ export function renderDesign(root) {
             <span id="floatSelName" style="font-size:0.74rem;color:#94a3b8;font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Element</span>
             <button id="flReplaceBtn" class="btn-outline" title="Replace Photo or Text">⇄ Replace</button>
             <button id="flLockBtn" class="btn-outline" title="Lock / Unlock">🔓</button>
-            <button id="flDupBtn" class="btn-outline" title="Duplicate Element">⧉</button>
+            <button id="flSwBtn" class="btn-outline" title="Toggle Selected Text EN/SW">🇰🇪 SW/EN</button><button id="flDupBtn" class="btn-outline" title="Duplicate Element">⧉</button>
             <button id="flDelBtn" class="btn-danger" title="Delete (Del Key)">🗑 Delete</button>
           </div>
 
@@ -553,7 +569,7 @@ export function renderDesign(root) {
       frame: raw.frame || "rect", duo: raw.duo || "none",
       bri: raw.bri ?? 100, con: raw.con ?? 100, sat: raw.sat ?? 100, warm: raw.warm ?? 0, tint: raw.tint ?? 0, vig: raw.vig ?? 0, blur: raw.blur ?? 0,
       chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130",
-      points: Array.isArray(raw.points) ? raw.points : [], brush: raw.brush || "pen"
+      points: Array.isArray(raw.points) ? raw.points : [], brush: raw.brush || "pen", iconifyName: raw.iconifyName || "", iconColor: raw.iconColor || "", _enText: raw._enText ?? null
     };
   }
 
@@ -736,6 +752,7 @@ export function renderDesign(root) {
         ctx.strokeRect(24, 24, docW - 48, docH - 48); ctx.setLineDash([]); ctx.restore();
       }
       const sel = layers.find((l) => l.id === selectedId);
+      if (isHydrated) scheduleAutoSave();
       if (sel && !sel.hidden && !drawMode) {
         const b = getLayerBounds(sel), h = getHandles(b);
         ctx.save();
@@ -990,7 +1007,7 @@ export function renderDesign(root) {
     }
     syncInspector(); renderStudio();
   });
-  canvas.addEventListener("pointerup", () => { if (dragAction === "draw") renderLayersPanel(); dragAction = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; renderStudio(); });
+  canvas.addEventListener("pointerup", () => { if (dragAction === "draw") renderLayersPanel(); dragAction = null; activeDrawLayer = null; activeEraseCanvas = null; dragBadgeText = ""; renderStudio(); flushAutoSave(); });
 
   // Keyboard shortcuts (Delete, Undo, Redo, T/R/C/L, Copy/Paste Style, 1px/10px Nudge)
   const keyHandler = (e) => {
@@ -1090,6 +1107,13 @@ export function renderDesign(root) {
       const sel = layers.find((l) => l.id === selectedId); if (!sel || sel.locked) return;
       pushHistory();
       if (sel.type === "text") sel.color = b.dataset.c;
+      else if (sel.type === "image" && sel.iconifyName) {
+        sel.iconColor = b.dataset.c;
+        fetchIconSvgDataUrl(sel.iconifyName, b.dataset.c).then((url) => {
+          if (!url) return;
+          const ni = new Image(); ni.onload = () => { imgCache.set(url, ni); sel.src = url; sel.origSrc = url; renderStudio(); }; ni.src = url;
+        });
+      }
       else if (sel.type === "shape" || sel.type === "chart") sel.fill = b.dataset.c;
       else docBg = b.dataset.c;
       syncInspector(); renderStudio();
@@ -1459,13 +1483,164 @@ export function renderDesign(root) {
   const calcDpi = () => { const eff = Math.round(Math.min((+root.querySelector("#dpiPxW").value || 1) / (+root.querySelector("#dpiInW").value || 1), (+root.querySelector("#dpiPxH").value || 1) / (+root.querySelector("#dpiInH").value || 1))); root.querySelector("#dpiOut").innerHTML = `<div class="list-item"><span>Effective: <strong>${eff} DPI</strong></span><span class="pill ${eff >= 300 ? "pill-ok" : "pill-miss"}">${eff >= 300 ? "300+ CRISP" : "LOW RES"}</span></div>`; };
   ["dpiPxW", "dpiPxH", "dpiInW", "dpiInH"].forEach((id) => root.querySelector(`#${id}`).addEventListener("input", calcDpi));
 
-  // Initialize with Lipa na M-Pesa template ready + load catalog
+  // --- RELOAD-SAFE AUTO-SAVE ENGINE (IndexedDB) ---
+  function buildWorkspacePayload() {
+    syncActivePageToArray();
+    return { pages, pageIdx, docW, docH, docBg, docBgStyle, docName, grainOverlay, selectedId, langMode, savedAt: Date.now() };
+  }
+  async function flushAutoSave() {
+    if (!isHydrated) return;
+    clearTimeout(autoSaveTimer);
+    const pill = root.querySelector("#autoSavePill");
+    if (pill) pill.textContent = "💾 Saving...";
+    const ok = await saveWorkspace("designStudio_v1", buildWorkspacePayload());
+    if (pill) pill.textContent = ok ? "💾 Saved" : "⚠ Save Full";
+  }
+  function scheduleAutoSave() {
+    if (!isHydrated) return;
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => { flushAutoSave(); }, 350);
+  }
+  const onLeavePage = () => { if (document.body.contains(canvas)) flushAutoSave(); };
+  window.addEventListener("pagehide", onLeavePage);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") onLeavePage(); });
+
+  root.querySelector("#resetStudioWsBtn")?.addEventListener("click", async () => {
+    if (!confirm("Reset canvas to a fresh template and clear auto-saved draft?")) return;
+    await clearWorkspace("designStudio_v1");
+    pages = []; pageIdx = 0; langMode = "en";
+    updateSwButtonUi();
+    applyTemplate(generateAiTemplatesForQuery("Lipa na M-Pesa template", 1080, 1350)[0], false);
+    flushAutoSave();
+    showToast("Workspace reset!");
+  });
+
+  // --- ONLINE VECTOR SVG ICON SEARCH (ICONIFY) ---
+  async function runSvgIconSearch(customQ = null) {
+    const q = (customQ || root.querySelector("#svgIconSearchIn").value || "").trim();
+    if (!q) return;
+    root.querySelector("#svgIconSearchIn").value = q;
+    const col = root.querySelector("#svgIconColorIn").value || "#ffffff";
+    const grid = root.querySelector("#svgIconGrid");
+    grid.style.display = "grid";
+    grid.innerHTML = `<span style="font-size:0.74rem;color:var(--muted);grid-column:1/-1;">Searching SVG icons for "${q}"...</span>`;
+    const icons = await searchIconifyIcons(q, 18);
+    grid.innerHTML = "";
+    if (!icons.length) {
+      grid.innerHTML = `<span style="font-size:0.74rem;color:var(--muted);grid-column:1/-1;">No icons found for "${q}". Try whatsapp, phone, bus, food, cross.</span>`;
+      return;
+    }
+    icons.forEach((iconName) => {
+      const btn = document.createElement("button");
+      btn.className = "svg-icon-btn";
+      btn.title = `Insert ${iconName}`;
+      btn.innerHTML = `<img src="${getIconifyPreviewUrl(iconName, "#f8fafc")}" alt="${iconName}" />`;
+      btn.addEventListener("click", async () => {
+        const chosenColor = root.querySelector("#svgIconColorIn").value || "#ffffff";
+        const dataUrl = await fetchIconSvgDataUrl(iconName, chosenColor);
+        if (!dataUrl) { showToast("Could not load SVG icon right now."); return; }
+        const im = new Image();
+        im.onload = () => {
+          pushHistory();
+          imgCache.set(dataUrl, im);
+          const sel = layers.find((l) => l.id === selectedId);
+          const onPhoto = sel && sel.type === "image" && !sel.iconifyName;
+          const sz = onPhoto ? Math.round(Math.min(sel.w, sel.h) * 0.28) : 180;
+          const ix = onPhoto ? Math.round(sel.x + sel.w / 2 - sz / 2) : Math.round(docW / 2 - sz / 2);
+          const iy = onPhoto ? Math.round(sel.y + sel.h / 2 - sz / 2) : Math.round(docH / 2 - sz / 2);
+          const el = normalizeLayer({
+            type: "image", name: `SVG: ${iconName.split(":")[1] || iconName}`,
+            src: dataUrl, origSrc: dataUrl, iconifyName: iconName, iconColor: chosenColor,
+            x: ix, y: iy, w: sz, h: sz
+          });
+          const insertAt = onPhoto ? layers.indexOf(sel) + 1 : layers.length;
+          layers.splice(insertAt, 0, el);
+          selectedId = el.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+          showToast(`Inserted SVG icon (${iconName.split(":")[1]})!`);
+        };
+        im.src = dataUrl;
+      });
+      grid.appendChild(btn);
+    });
+  }
+  root.querySelector("#svgIconSearchBtn")?.addEventListener("click", () => runSvgIconSearch());
+  root.querySelector("#svgIconSearchIn")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runSvgIconSearch(); });
+  root.querySelectorAll(".svg-q-chip").forEach((b) => b.addEventListener("click", () => runSvgIconSearch(b.dataset.q)));
+
+  // --- KISWAHILI (EN <-> SW) TOGGLE ---
+  function updateSwButtonUi() {
+    const btn = root.querySelector("#tbSwToggleBtn");
+    if (!btn) return;
+    btn.textContent = langMode === "sw" ? "🇰🇪 Kiswahili: ON" : "🇰🇪 Kiswahili: OFF";
+    btn.className = langMode === "sw" ? "btn-sm" : "btn-outline";
+  }
+  function toggleLayerLang(el, target) {
+    if (el.type !== "text" || el.locked) return;
+    if (target === "sw") {
+      if (el._enText === null || el._enText === undefined) el._enText = el.text;
+      el.text = translateTextBetweenEnSw(el._enText, "sw");
+    } else {
+      el.text = el._enText ? el._enText : translateTextBetweenEnSw(el.text, "en");
+    }
+  }
+  root.querySelector("#tbSwToggleBtn")?.addEventListener("click", () => {
+    pushHistory();
+    langMode = langMode === "sw" ? "en" : "sw";
+    layers.forEach((el) => toggleLayerLang(el, langMode));
+    updateSwButtonUi(); syncInspector(); renderStudio(); flushAutoSave();
+    showToast(langMode === "sw" ? "Switched canvas text to Kiswahili!" : "Switched canvas text back to English!");
+  });
+  root.querySelector("#flSwBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    if (!sel || sel.type !== "text") { showToast("Select a text element to toggle EN/SW."); return; }
+    pushHistory();
+    const isCurrentlySw = sel._enText && sel.text !== sel._enText;
+    toggleLayerLang(sel, isCurrentlySw ? "en" : "sw");
+    syncInspector(); renderStudio(); flushAutoSave();
+    showToast(isCurrentlySw ? "Restored English text" : "Translated text to Kiswahili");
+  });
+
+  // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=24", false);
-  const starter = generateAiTemplatesForQuery("Lipa na M-Pesa template", 1080, 1350)[0];
-  applyTemplate(starter, false);
+  loadCatalog("./templates/catalog.json?v=25", false);
   switchSub(activeSub);
+
+  (async () => {
+    const saved = await loadWorkspace("designStudio_v1");
+    if (saved && Array.isArray(saved.pages) && saved.pages.length) {
+      pages = saved.pages.map((p) => ({ ...p, layers: (p.layers || []).map(normalizeLayer) }));
+      pageIdx = Math.max(0, Math.min(pages.length - 1, Number(saved.pageIdx) || 0));
+      const p = pages[pageIdx];
+      docW = Number(p.w) || 1080; docH = Number(p.h) || 1350;
+      docBg = p.bg || "#FFFFFF"; docBgStyle = p.bgStyle || "solid";
+      docName = saved.docName || "design";
+      grainOverlay = Boolean(saved.grainOverlay);
+      langMode = saved.langMode || "en";
+      layers = p.layers;
+      selectedId = saved.selectedId || layers[layers.length - 1]?.id || null;
+
+      root.querySelector("#canvasBgIn").value = isHex(docBg) ? docBg : "#FFFFFF";
+      root.querySelector("#canvasBgStyleSel").value = docBgStyle;
+      root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+      root.querySelector("#pagesCountLbl").textContent = `Pages ${pageIdx + 1}/${pages.length}`;
+      root.querySelector("#custW").value = docW; root.querySelector("#custH").value = docH;
+      root.querySelector("#dPageNoteBox").value = p.note || "";
+      const gBtn = root.querySelector("#trickGrainBtn");
+      if (gBtn) { gBtn.textContent = grainOverlay ? "Grain: ON" : "Grain: OFF"; gBtn.className = grainOverlay ? "btn-sm" : "btn-outline btn-sm"; }
+      updateSwButtonUi();
+      layers.forEach((l) => { if (l.type === "text") loadGoogleFontOnDemand(l.font, () => renderStudio()); });
+      syncInspector(); renderLayersPanel(); renderStudio();
+      isHydrated = true;
+      showToast("Restored your unsaved design automatically!");
+    } else {
+      const starter = generateAiTemplatesForQuery("Lipa na M-Pesa template", 1080, 1350)[0];
+      applyTemplate(starter, false);
+      isHydrated = true;
+      flushAutoSave();
+    }
+  })();
 }
+
 
 
 
