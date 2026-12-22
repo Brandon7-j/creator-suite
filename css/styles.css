@@ -364,3 +364,31 @@ body[data-page="design"]:not([data-custom-theme="true"]) .main {
   white-space: nowrap;
 }
 /* INLINE-EDIT-SHORTCUTS-END */
+
+/* POSTER-AUDIT-START */
+.distance-view-6ft {
+  max-height: 235px !important;
+  filter: blur(0.65px);
+  box-shadow: 0 0 0 3px #f59e0b;
+  transition: all 0.22s ease;
+}
+.poster-check-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  margin-bottom: 5px;
+}
+.poster-check-row strong {
+  color: var(--text);
+}
+.poster-check-note {
+  color: var(--muted);
+  font-size: 0.71rem;
+}
+/* POSTER-AUDIT-END */

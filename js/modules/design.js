@@ -1,13 +1,14 @@
-﻿import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=30";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=30";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=30";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=30";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=30";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=30";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=30";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=30";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=30";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=30";
+﻿import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=31";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=31";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=31";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=31";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=31";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=31";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=31";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=31";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=31";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=31";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=31";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -61,7 +62,7 @@ export function renderDesign(root) {
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
   let eraserMode = false, eraserType = "patch", eraserSize = 36, activeEraseCanvas = null, photoToolMode = "none", boxDragStart = null, boxDragCur = null;
   let undoStack = [], redoStack = [], dragBadgeText = "";
-  let timerSec = 0, timerHandle = null, isHydrated = false, autoSaveTimer = null, langMode = "en", copiedLayer = null, editingTextId = null;
+  let timerSec = 0, timerHandle = null, isHydrated = false, autoSaveTimer = null, posterAuditTimer = null, langMode = "en", copiedLayer = null, editingTextId = null;
   const imgCache = new Map();
 
   root.innerHTML = `
@@ -136,6 +137,25 @@ export function renderDesign(root) {
       <div class="studio-wrap">
         <!-- LEFT TOOL SIDEBAR -->
         <div>
+          <!-- 0. 10/10 POSTER QUALITY COACH & TYPE STARTER -->
+          <div class="card" id="posterAuditCard" style="border-color:var(--accent);">
+            <h3>🎯 10/10 Poster Coach <span id="posterScorePill" class="pill pill-ok">--/100</span></h3>
+            <label style="margin-top:0;">Start a 10/10 Poster by Type (30–40% White Space + 2 Fonts + CTA/QR):</label>
+            <div class="row" style="margin-top:4px;">
+              <button class="btn-outline btn-sm poster-type-btn" data-ptype="event">🎉 Event Poster</button>
+              <button class="btn-outline btn-sm poster-type-btn" data-ptype="business">🛍 Business Promo</button>
+              <button class="btn-outline btn-sm poster-type-btn" data-ptype="school">🎓 School Project</button>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button id="posterAutoFixBtn" class="btn-sm" style="flex:1;">✨ 1-Click Auto-Fix Poster</button>
+              <button id="posterAddCtaBtn" class="btn-outline btn-sm">+ Add CTA & QR</button>
+            </div>
+            <div id="posterAuditSummary" style="font-size:0.75rem;color:var(--muted);margin:8px 0 6px;">Analyzing layout, typography, contrast & CTA...</div>
+            <details open>
+              <summary style="cursor:pointer;font-size:0.76rem;color:var(--accent);font-weight:700;margin-bottom:6px;">4-Pillar Quality Checklist (11 Rules) ▾</summary>
+              <div id="posterChecksList"></div>
+            </details>
+          </div>
           <div class="card">
             <h3>1. Elements, Uploads, QR, Charts & Draw</h3>
             <div class="row" style="margin-top:0;">
@@ -375,7 +395,7 @@ export function renderDesign(root) {
               </select>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-              <span id="autoSavePill" class="pill pill-ok" title="Changes auto-save automatically">💾 Saved</span><button id="resetStudioWsBtn" class="btn-outline btn-sm" title="Start fresh canvas">↺ Reset</button><span id="studioDimPill" class="pill pill-ok">1080×1350</span>
+              <button id="posterScoreBadge" class="pill pill-ok" style="cursor:pointer;border:none;font-weight:800;" title="Click to open 10/10 Poster Quality Coach">🎯 Poster: --</button><span id="autoSavePill" class="pill pill-ok" title="Changes auto-save automatically">💾 Saved</span><button id="resetStudioWsBtn" class="btn-outline btn-sm" title="Start fresh canvas">↺ Reset</button><span id="studioDimPill" class="pill pill-ok">1080×1350</span>
               <button id="expPngBtn" class="btn-sm">PNG</button>
               <button id="expTransPngBtn" class="btn-outline btn-sm">Trans PNG</button>
               <button id="expJpgBtn" class="btn-outline btn-sm">JPG</button>
@@ -462,7 +482,7 @@ export function renderDesign(root) {
           <div class="canva-bottombar">
             <div style="display:flex;gap:6px;align-items:center;">
               <button id="dNotesBtn" class="btn-outline btn-sm">📝 Notes</button>
-              <button id="dTimerBtn" class="btn-outline btn-sm">⏱ Timer</button><button id="dShortcutsBtn" class="btn-outline btn-sm" title="View Keyboard Shortcuts (?)">⌨ Shortcuts</button>
+              <button id="dTimerBtn" class="btn-outline btn-sm">⏱ Timer</button><button id="dShortcutsBtn" class="btn-outline btn-sm" title="View Keyboard Shortcuts (?)">⌨ Shortcuts</button><button id="dDistanceViewBtn" class="btn-outline btn-sm" title="Simulate reading poster from 6 feet away">👁 6ft View</button>
               <span id="dTimerTxt" style="color:var(--accent);font-weight:700;"></span>
             </div>
             <div style="display:flex;gap:5px;align-items:center;">
@@ -801,7 +821,7 @@ export function renderDesign(root) {
         ctx.strokeRect(24, 24, docW - 48, docH - 48); ctx.setLineDash([]); ctx.restore();
       }
       const sel = layers.find((l) => l.id === selectedId);
-      if (isHydrated) scheduleAutoSave();
+      if (isHydrated) { scheduleAutoSave(); schedulePosterAudit(); }
       if (boxDragStart && boxDragCur) {
         const bx = Math.min(boxDragStart.x, boxDragCur.x), by = Math.min(boxDragStart.y, boxDragCur.y);
         const bw = Math.abs(boxDragCur.x - boxDragStart.x), bh = Math.abs(boxDragCur.y - boxDragStart.y);
@@ -1907,6 +1927,82 @@ export function renderDesign(root) {
   root.querySelector("#glowSealBtn")?.addEventListener("click", () => addSp({ name: "🏅 Glow Seal", shape: "seal_badge", x: docW / 2 - 95, y: docH - 360, w: 190, h: 190, fill: "#F59E0B", glowColor: "#F59E0B", glowBlur: 22 }));
   root.querySelector("#glowKenyaBtn")?.addEventListener("click", () => addSp({ name: "🇰🇪 Flag Ribbon", shape: "kenya_ribbon", x: 0, y: 230, w: docW, h: 36 }));
 
+  // --- 10/10 POSTER QUALITY COACH, AUTO-FIX, 6FT DISTANCE VIEW & POSTER-TYPE STARTERS ---
+  function runPosterAudit() {
+    const res = evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, getBounds: getLayerBounds });
+    const cls = res.score >= 85 ? "pill pill-ok" : res.score >= 60 ? "pill pill-warn" : "pill pill-miss";
+    const badge = root.querySelector("#posterScoreBadge");
+    const pill = root.querySelector("#posterScorePill");
+    if (badge) { badge.className = cls; badge.textContent = `🎯 ${res.score}/100`; }
+    if (pill) { pill.className = cls; pill.textContent = `${res.score}/100 (${res.passed}/${res.total})`; }
+    const sum = root.querySelector("#posterAuditSummary");
+    if (sum) sum.innerHTML = `White space: <strong>${res.whiteSpacePct}%</strong> (ideal 30–40%) • Passed <strong>${res.passed}/${res.total}</strong> poster rules`;
+    const list = root.querySelector("#posterChecksList");
+    if (list) {
+      list.innerHTML = res.checks.map((c) => {
+        const ico = c.status === "ok" ? "✅" : c.status === "warn" ? "⚠️" : "❌";
+        return `<div class="poster-check-row"><div><strong>${ico} ${c.name}</strong><div class="poster-check-note">${c.detail}</div></div><span class="pill pill-${c.status === "ok" ? "ok" : c.status === "warn" ? "warn" : "miss"}">${c.pillar}</span></div>`;
+      }).join("");
+    }
+  }
+
+  function schedulePosterAudit() {
+    clearTimeout(posterAuditTimer);
+    posterAuditTimer = setTimeout(runPosterAudit, 240);
+  }
+
+  root.querySelector("#posterScoreBadge")?.addEventListener("click", () => {
+    runPosterAudit();
+    root.querySelector("#posterAuditCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  root.querySelectorAll(".poster-type-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [w, h] = (root.querySelector("#promptSizeSel")?.value || "1080x1350").split("x").map(Number);
+      const tpl = buildPosterByType(btn.dataset.ptype, w, h);
+      applyTemplate(tpl, true);
+      setTimeout(runPosterAudit, 120);
+      flushAutoSave();
+    });
+  });
+
+  root.querySelector("#posterAutoFixBtn")?.addEventListener("click", () => {
+    pushHistory();
+    const changes = autoFixPosterLayers({ docW, docH, docBg, layers, getBounds: getLayerBounds });
+    layers.forEach((l) => { if (l.type === "text") loadGoogleFontOnDemand(l.font, () => renderStudio()); });
+    syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(changes.length ? `Auto-Fixed: ${changes.join(" • ")}` : "Your poster already passes core layout & typography rules!");
+  });
+
+  root.querySelector("#posterAddCtaBtn")?.addEventListener("click", () => {
+    pushHistory();
+    const pad = Math.round(docW * 0.075);
+    const pillW = Math.min(650, docW - pad * 2 - 190);
+    const pillY = docH - 175;
+    const qrSrc = generateQrDataUrl(root.querySelector("#qrInput")?.value || "https://brandon7-j.github.io/creator-suite/", "#0F172A", "#FFFFFF");
+    const ctaPill = normalizeLayer({ type: "shape", name: "CTA Pill", shape: "rect", x: pad, y: pillY, w: pillW, h: 104, fill: "#F59E0B", radius: 52, shadow: "lift" });
+    const ctaTxt = normalizeLayer({ type: "text", name: "CTA Action Copy", text: "CALL / WHATSAPP: 0700 000 000", x: Math.round(pad + pillW / 2), y: Math.round(pillY + 64), fontSize: 30, font: "Montserrat", fontWeight: 900, color: "#0F172A", align: "center" });
+    loadGoogleFontOnDemand("Montserrat", () => renderStudio());
+    layers.push(ctaPill, ctaTxt);
+    const qi = new Image();
+    qi.onload = () => {
+      imgCache.set(qrSrc, qi);
+      const qrLayer = normalizeLayer({ type: "image", name: "CTA QR Code", src: qrSrc, origSrc: qrSrc, x: docW - pad - 168, y: docH - 206, w: 168, h: 168, frame: "rounded" });
+      layers.push(qrLayer);
+      selectedId = ctaTxt.id;
+      syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+      showToast("Added high-contrast CTA pill & scannable QR code!");
+    };
+    qi.src = qrSrc;
+  });
+
+  root.querySelector("#dDistanceViewBtn")?.addEventListener("click", (e) => {
+    const on = canvas.classList.toggle("distance-view-6ft");
+    e.target.textContent = on ? "👁 100% Close-Up" : "👁 6ft View";
+    e.target.className = on ? "btn-sm" : "btn-outline btn-sm";
+    if (on) showToast("6-Foot Distance View: Check if your headline & CTA are instantly readable!");
+  });
+
   // --- RELOAD-SAFE AUTO-SAVE ENGINE (IndexedDB) ---
   function buildWorkspacePayload() {
     syncActivePageToArray();
@@ -2027,7 +2123,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=30", false);
+  loadCatalog("./templates/catalog.json?v=31", false);
   switchSub(activeSub);
 
   (async () => {
@@ -2065,6 +2161,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
