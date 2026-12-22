@@ -1,9 +1,9 @@
-﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=22";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=22";
-import { generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=22";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=22";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=22";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=22";
+﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=23";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=23";
+import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=23";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=23";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=23";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=23";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -169,6 +169,12 @@ export function renderCarousel(root) {
             <button id="cAiSearchBtn">Search Online</button>
           </div>
           <div class="row">
+            <select id="cLocalBizSel" style="width:auto;padding:5px 8px;font-size:0.76rem;font-weight:700;">
+              <option value="">🇰🇪 All Matatu, Sacco & Local Business Decks (18)...</option>
+              ${LOCAL_BUSINESS_PRESETS.map((p) => `<option value="${p.query}">${p.label}</option>`).join("")}
+            </select>
+            <button class="btn-outline btn-sm c-q-chip" data-q="Matatu Route & Fare Poster">Matatu</button>
+            <button class="btn-outline btn-sm c-q-chip" data-q="Sacco Savings & Loans">Sacco</button>
             <button class="btn-outline btn-sm c-q-chip" data-q="Lipa na M-Pesa">Lipa na M-Pesa</button>
             <button class="btn-outline btn-sm c-q-chip" data-q="M-Pesa Agent Float">M-Pesa Agent Float</button>
             <button class="btn-outline btn-sm c-q-chip" data-q="Kinyozi & Salon Price List">Kinyozi / Salon</button>
@@ -491,7 +497,7 @@ export function renderCarousel(root) {
     });
   }
   root.querySelector("#cAiSearchBtn").addEventListener("click", () => runCarouselAiSearch());
-  root.querySelectorAll(".c-q-chip").forEach((b) => b.addEventListener("click", () => runCarouselAiSearch(b.dataset.q)));
+  root.querySelectorAll(".c-q-chip").forEach((b) => b.addEventListener("click", () => runCarouselAiSearch(b.dataset.q))); root.querySelector("#cLocalBizSel")?.addEventListener("change", (e) => { if (!e.target.value) return; runCarouselAiSearch(e.target.value); e.target.value = ""; });
 
   // Standard slide controls
   root.querySelector("#cAspect").addEventListener("change", (e) => { brand.aspect = e.target.value; renderAllPreviews(); });
@@ -555,4 +561,5 @@ export function renderCarousel(root) {
   loadGoogleFontOnDemand(brand.font, renderAllPreviews);
   syncBrandInputs(); renderLiSwatches(); renderKitsUI(); loadAvatar(brand.avatar, () => { renderAllPreviews(); switchSub(activeSub); });
 }
+
 

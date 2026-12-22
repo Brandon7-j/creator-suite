@@ -1,8 +1,8 @@
-﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=22";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg } from "../utils/designProTricks.js?v=22";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=22";
-import { generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=22";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=22";
+﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=23";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=23";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=23";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=23";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=23";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -54,7 +54,7 @@ export function renderDesign(root) {
   let copiedStyle = null, savedVersions = safeLoad("designVersions", []);
   let paletteIdx = 0;
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
-  let eraserMode = false, eraserSize = 36, activeEraseCanvas = null;
+  let eraserMode = false, eraserType = "patch", eraserSize = 36, activeEraseCanvas = null;
   let undoStack = [], redoStack = [], dragBadgeText = "";
   let timerSec = 0, timerHandle = null;
   const imgCache = new Map();
@@ -89,7 +89,14 @@ export function renderDesign(root) {
           <button id="aiSearchOnlineBtn">🔍 AI Search Online</button>
         </div>
         <div class="row">
-          <span style="font-size:0.75rem;color:var(--muted);">Quick Templates:</span>
+          <select id="localBizSel" style="width:auto;padding:5px 8px;font-size:0.76rem;font-weight:700;">
+            <option value="">🇰🇪 All Matatu, Sacco & Local Business Templates (18)...</option>
+            ${LOCAL_BUSINESS_PRESETS.map((p) => `<option value="${p.query}">${p.label}</option>`).join("")}
+          </select>
+          <span style="font-size:0.75rem;color:var(--muted);">Quick:</span>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Matatu Route & Fare Poster">Matatu Route</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Sacco Savings & Loans">Sacco</button>
+          <button class="btn-outline btn-sm qgen-btn" data-q="Hotel & Restaurant Menu">Hotel Menu</button>
           <button class="btn-outline btn-sm qgen-btn" data-q="Lipa na M-Pesa template">Lipa na M-Pesa</button>
           <button class="btn-outline btn-sm qgen-btn" data-q="M-Pesa Agent Float">M-Pesa Agent Float</button>
           <button class="btn-outline btn-sm qgen-btn" data-q="Royal Kinyozi & Salon Price List">Kinyozi / Salon</button>
@@ -352,7 +359,7 @@ export function renderDesign(root) {
               <input type="file" id="tbReplaceFile" accept="image/*" style="display:none;" />
             </label>
             <button id="rmBgBtn" class="btn-outline">BG Remover</button>
-            <button id="tbEraserBtn" class="btn-outline">Eraser</button>
+            <button id="tbPatchBtn" class="btn-outline" title="Brush over unwanted objects inside an uploaded photo to delete & blend">🧹 Magic Delete</button><button id="tbEraserBtn" class="btn-outline" title="Erase photo pixels to transparent">✂ Eraser</button>
             <span class="canva-sep"></span>
             <button class="canva-dot tb-swatch" data-c="#1D4ED8" style="background:#1D4ED8;" title="Royal Blue"></button>
             <button class="canva-dot tb-swatch" data-c="#00A651" style="background:#00A651;" title="M-Pesa Green"></button>
@@ -377,6 +384,19 @@ export function renderDesign(root) {
             <button id="tbPosBackBtn" class="btn-outline" title="Send Backward">↓ Back</button>
             <button id="copyStyleBtn" class="btn-outline" title="Ctrl+Alt+C">🖌 Style</button>
             <button id="pasteStyleBtn" class="btn-outline" title="Ctrl+Alt+V">Paste</button>
+          </div>
+
+          <!-- ADD & MERGE ELEMENTS DIRECTLY INTO AN ADDED PHOTO -->
+          <div id="photoEditBar" class="canva-topbar" style="border-color:#22c55e;background:rgba(20,83,45,0.22);margin-top:-4px;">
+            <span style="font-size:0.72rem;font-weight:800;color:#4ade80;">📷 Inside Photo:</span>
+            <button id="inPhotoTextBtn" class="btn-outline" title="Add text directly onto selected photo">+ Text on Photo</button>
+            <button id="inPhotoBadgeBtn" class="btn-outline" title="Add a KES price or promo badge onto photo">+ Price Badge</button>
+            <button id="inPhotoStickerBtn" class="btn-outline" title="Add sticker/icon onto photo">+ Icon</button>
+            <label style="margin:0;cursor:pointer;">
+              <span class="btn-outline" style="padding:5px 9px;font-size:0.76rem;border-radius:7px;display:inline-block;">+ Add Photo/Logo Inside</span>
+              <input type="file" id="inPhotoOverlayFile" accept="image/*" style="display:none;" />
+            </label>
+            <button id="bakePhotoBtn" class="btn-sm" style="background:#22c55e;color:#052e16;" title="Flatten overlays into this photo">🔗 Merge Into Photo</button>
           </div>
 
           <!-- FLOATING ELEMENT ACTION PILL (Replace / Lock / Duplicate / Delete — like Canva screenshot) -->
@@ -872,14 +892,11 @@ export function renderDesign(root) {
 
   function eraseAtPoint(sel, pt) {
     if (!activeEraseCanvas) return;
-    const ec = activeEraseCanvas.getContext("2d");
     const relX = ((pt.x - sel.x) / sel.w) * activeEraseCanvas.width;
     const relY = ((pt.y - sel.y) / sel.h) * activeEraseCanvas.height;
     const r = (eraserSize / sel.w) * activeEraseCanvas.width;
-    ec.save();
-    ec.globalCompositeOperation = "destination-out";
-    ec.beginPath(); ec.arc(relX, relY, Math.max(4, r), 0, Math.PI * 2); ec.fill();
-    ec.restore();
+    if (eraserType === "patch") magicPatchAtPoint(activeEraseCanvas, relX, relY, r);
+    else eraseTransparentAtPoint(activeEraseCanvas, relX, relY, r);
     const url = activeEraseCanvas.toDataURL("image/png");
     const ni = new Image();
     ni.onload = () => { imgCache.set(url, ni); sel.src = url; renderStudio(); };
@@ -1444,9 +1461,10 @@ export function renderDesign(root) {
 
   // Initialize with Lipa na M-Pesa template ready + load catalog
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=22", false);
+  loadCatalog("./templates/catalog.json?v=23", false);
   const starter = generateAiTemplatesForQuery("Lipa na M-Pesa template", 1080, 1350)[0];
   applyTemplate(starter, false);
   switchSub(activeSub);
 }
+
 

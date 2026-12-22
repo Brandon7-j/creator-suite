@@ -116,3 +116,49 @@ export function knockOutSolidBg(img, tol = 38) {
   octx.putImageData(idata, 0, 0);
   return off.toDataURL("image/png");
 }
+
+// Soft transparent eraser on an offscreen photo canvas
+export function eraseTransparentAtPoint(offCanvas, relX, relY, radius) {
+  const ec = offCanvas.getContext("2d");
+  const r = Math.max(5, radius);
+  ec.save();
+  ec.globalCompositeOperation = "destination-out";
+  const grad = ec.createRadialGradient(relX, relY, r * 0.45, relX, relY, r);
+  grad.addColorStop(0, "rgba(0,0,0,1)");
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  ec.fillStyle = grad;
+  ec.beginPath();
+  ec.arc(relX, relY, r, 0, Math.PI * 2);
+  ec.fill();
+  ec.restore();
+}
+
+// Magic Patch Remover: samples surrounding ring pixels to cleanly remove objects/clutter inside a photo
+export function magicPatchAtPoint(offCanvas, relX, relY, radius) {
+  const ec = offCanvas.getContext("2d");
+  const W = offCanvas.width, H = offCanvas.height;
+  const r = Math.max(6, radius);
+  const sampleDist = r + Math.max(5, Math.round(r * 0.45));
+  let sumR = 0, sumG = 0, sumB = 0, count = 0;
+
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    const sx = Math.max(0, Math.min(W - 1, Math.round(relX + Math.cos(ang) * sampleDist)));
+    const sy = Math.max(0, Math.min(H - 1, Math.round(relY + Math.sin(ang) * sampleDist)));
+    const px = ec.getImageData(sx, sy, 1, 1).data;
+    if (px[3] > 120) { sumR += px[0]; sumG += px[1]; sumB += px[2]; count++; }
+  }
+  if (!count) return;
+  const avgR = Math.round(sumR / count), avgG = Math.round(sumG / count), avgB = Math.round(sumB / count);
+
+  ec.save();
+  const grad = ec.createRadialGradient(relX, relY, r * 0.2, relX, relY, r);
+  grad.addColorStop(0, `rgba(${avgR},${avgG},${avgB},0.94)`);
+  grad.addColorStop(0.7, `rgba(${avgR},${avgG},${avgB},0.75)`);
+  grad.addColorStop(1, `rgba(${avgR},${avgG},${avgB},0)`);
+  ec.fillStyle = grad;
+  ec.beginPath();
+  ec.arc(relX, relY, r, 0, Math.PI * 2);
+  ec.fill();
+  ec.restore();
+}
