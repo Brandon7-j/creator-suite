@@ -1,13 +1,15 @@
-﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=38";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=38";
-import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=38";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=38";
-import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=38";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=38";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=38";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=38";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=38";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=38";
+﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=39";
+import { generateQrDataUrl } from "../utils/designTemplates.js?v=39";
+import { normalizeKePhone } from "../utils/mpesaCardWidget.js?v=39";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=39";
+import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=39";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=39";
+import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=39";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=39";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=39";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=39";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=39";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=39";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -140,7 +142,7 @@ export function renderCarousel(root) {
           </div>
 
           <canvas id="slideCanvas" width="1080" height="1350" style="max-width:390px;"></canvas>
-          <button id="addPageBtn" class="add-page-btn">+ Add page</button>
+          <div class="row" style="margin-top:8px;"><button id="addPageBtn" class="add-page-btn" style="flex:2;margin-top:0;">+ Add page</button><button id="addMpesaSlideBtn" class="btn-sm" style="flex:1;background:#00A651;color:#fff;" title="Insert Lipa na M-Pesa + WhatsApp Confirmation QR slide">💚 + M-Pesa Slide</button></div>
 
           <!-- Canva-Style Bottom Bar (Notes, Timer, Zoom, Pages) -->
           <div class="canva-bottombar">
@@ -590,6 +592,26 @@ export function renderCarousel(root) {
   root.querySelector("#prevBtn").addEventListener("click", () => { idx = Math.max(0, idx - 1); renderAllPreviews(); });
   root.querySelector("#nextBtn").addEventListener("click", () => { idx = Math.min(slides.length - 1, idx + 1); renderAllPreviews(); });
   root.querySelector("#addPageBtn").addEventListener("click", () => { slides.splice(idx + 1, 0, { role: "content", tag: `0${idx + 1} • INSIGHT`, title: "New Slide Headline", body: "Add one clear, scannable point under 25 words.", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.92, note: "" }); idx++; renderAllPreviews(); showToast("Added new page!"); });
+  root.querySelector("#addMpesaSlideBtn")?.addEventListener("click", () => {
+    const num = prompt("Enter Till / Paybill / Pochi Number:", "418 433") || "418 433";
+    const conf = prompt("Name to Confirm (Registered Recipient):", brand.author || "OCHIENG'S SHOP") || "OCHIENG'S SHOP";
+    const wa = prompt("WhatsApp Phone for Confirmation SMS QR (e.g. 0700000000):", "0700000000") || "0700000000";
+    const normWa = normalizeKePhone(wa);
+    const qrSrc = normWa
+      ? generateQrDataUrl(`https://wa.me/${normWa}?text=${encodeURIComponent(`Hello ${conf}, here is my M-Pesa confirmation SMS for ${num}.`)}`, "#006837", "#FFFFFF")
+      : generateQrDataUrl(`LIPA NA M-PESA: ${num} | ${conf}`, "#006837", "#FFFFFF");
+    slides.splice(idx + 1, 0, {
+      role: "cta",
+      tag: "LIPA NA M-PESA • CASHLESS CHECKOUT",
+      title: `Till / Paybill: ${num}`,
+      body: `Name to Confirm: ${conf.toUpperCase()} • Airtel *222# / T-Kash *160# accepted. Scan QR to forward your M-Pesa SMS on WhatsApp!`,
+      imgSrc: qrSrc, imgFlipH: false, imgFlipV: false, imgOp: 0.98, note: "M-Pesa payment & WhatsApp SMS confirmation slide"
+    });
+    idx++;
+    renderAllPreviews();
+    showToast("Inserted M-Pesa Payment + WhatsApp Confirmation QR slide!");
+  });
+
   root.querySelector("#dupBtn").addEventListener("click", () => { slides.splice(idx + 1, 0, { ...slides[idx] }); idx++; renderAllPreviews(); });
   root.querySelector("#delBtn").addEventListener("click", () => { if (slides.length <= 1) return; slides.splice(idx, 1); idx = Math.max(0, idx - 1); renderAllPreviews(); });
 
@@ -672,6 +694,7 @@ export function renderCarousel(root) {
     loadAvatar(brand.avatar, () => { cHydrated = true; renderAllPreviews(); switchSub(activeSub); });
   })();
 }
+
 
 
 

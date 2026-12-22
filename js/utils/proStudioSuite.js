@@ -1,7 +1,10 @@
 ﻿export const MAGIC_RESIZE_FORMATS = [
   { id: "poster45", label: "Poster / IG Feed (4:5 • 1080×1350)", w: 1080, h: 1350 },
   { id: "story916", label: "WhatsApp Status / IG Story (9:16 • 1080×1920)", w: 1080, h: 1920 },
+  { id: "waSquare1200", label: "WhatsApp / Social Square (1200×1200)", w: 1200, h: 1200 },
   { id: "square11", label: "Square Promo (1:1 • 1080×1080)", w: 1080, h: 1080 },
+  { id: "a4land", label: "A4 Landscape Counter Banner (3508×2480)", w: 3508, h: 2480 },
+  { id: "a5land", label: "A5 Landscape Acrylic Stand (2480×1748)", w: 2480, h: 1748 },
   { id: "a4print", label: "A4 Print Poster / Sticker (2480×3508)", w: 2480, h: 3508 },
   { id: "a5print", label: "A5 Counter Stand Sticker (1748×2480)", w: 1748, h: 2480 },
   { id: "a6print", label: "A6 Mini Till Sticker (1240×1748)", w: 1240, h: 1748 },
@@ -246,5 +249,7 @@ export function exportPrintReadyPdfWithMarks({ pages, docName, renderPageToCanva
 
   pdf.save(`${docName}-print-300dpi-cropmarks.pdf`);
 }
+
+
 
 

@@ -1,17 +1,17 @@
-﻿import { MPESA_THEMES, MPESA_TYPES, drawMpesaCardLayer } from "../utils/mpesaCardWidget.js?v=38";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=38";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=38";
-import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=38";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=38";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=38";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=38";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=38";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=38";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=38";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=38";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=38";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=38";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=38";
+﻿import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=39";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=39";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=39";
+import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=39";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=39";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=39";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=39";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=39";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=39";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=39";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=39";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=39";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=39";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=39";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -371,25 +371,80 @@ export function renderDesign(root) {
               </div>
 
               <div id="mpesaProps" style="display:none;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
-                <label style="margin-top:0;color:#4ade80;">💚 Resizable Lipa na M-Pesa Card (Drag Any Edge to Squeeze!)</label>
+                <label style="margin-top:0;color:#4ade80;">💚 20-Feature Lipa na M-Pesa Generator (Live Preview)</label>
+                <!-- 1. Service, Bank Theme & Design Style -->
                 <div class="row" style="margin-top:4px;">
-                  <div style="flex:1;"><label>M-Pesa Type</label><select id="mpTypeSel"><option value="till">Buy Goods (Till)</option><option value="paybill">Paybill + Account</option><option value="pochi">Pochi la Biashara</option><option value="agent">M-Pesa Agent</option></select></div>
-                  <div style="flex:1;"><label>Bank / Color Theme</label><select id="mpThemeSel">${Object.entries(MPESA_THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("")}</select></div>
+                  <div style="flex:1;"><label>Service Type</label><select id="mpTypeSel"><option value="till">Buy Goods (Till)</option><option value="paybill">Paybill + Account</option><option value="pochi">Pochi la Biashara</option><option value="agent">M-Pesa Agent</option><option value="send_money">Send Money</option></select></div>
+                  <div style="flex:1;"><label>Bank / Color Preset</label><select id="mpThemeSel">${Object.entries(MPESA_THEMES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("")}</select></div>
                 </div>
                 <div class="row">
-                  <div style="flex:1;"><label>Main Number</label><input id="mpNumIn" placeholder="123 456" /></div>
-                  <div style="flex:1;"><label>Account / Store No.</label><input id="mpAccIn" placeholder="Account / Store" /></div>
+                  <div style="flex:1;"><label>Design Style Theme</label><select id="mpStyleSel">${Object.entries(MPESA_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div>
+                  <label style="display:flex;align-items:center;gap:4px;margin:16px 0 0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpUseCustomColChk" style="width:auto;" /> Custom</label>
+                  <div style="width:46px;"><label>Hex</label><input type="color" id="mpCustomColIn" value="#00A651" /></div>
                 </div>
+
+                <!-- 2. Number, Account & Verification Fields -->
                 <div class="row">
-                  <div style="flex:1;"><label>Business / Merchant Name</label><input id="mpMerchIn" placeholder="OCHIENG'S SHOP" /></div>
-                  <label style="display:flex;align-items:center;gap:5px;margin:16px 0 0;cursor:pointer;"><input type="checkbox" id="mpQrChk" checked style="width:auto;" /> QR</label>
+                  <div style="flex:1;"><label>Main Number (Auto-Scales Boxes)</label><input id="mpNumIn" placeholder="418433" /></div>
+                  <div style="flex:1;"><label>Account / Store No.</label><input id="mpAccIn" placeholder="INVOICE 01" /></div>
                 </div>
-                <label>Footer Line</label><input id="mpFootIn" placeholder="FAST • CASHLESS • INSTANT" />
+                <div class="row" style="gap:8px;">
+                  <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpDividedChk" checked style="width:auto;" /> Divided Digit Boxes</label>
+                  <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpBlankAccChk" style="width:auto;" /> Blank Write-In Acc</label>
+                  <input type="number" id="mpBlankAccCount" value="7" min="4" max="12" style="width:52px;padding:3px 5px;" title="Number of blank write-in boxes" />
+                </div>
+
+                <!-- 3. Business Name, Case Control & Name to Confirm -->
+                <div class="row">
+                  <div style="flex:1;"><label>Business / Shop Name (Auto-Fits)</label><input id="mpMerchIn" placeholder="Ochieng's Shop" /></div>
+                  <label style="display:flex;align-items:center;gap:4px;margin:16px 0 0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpUpperChk" checked style="width:auto;" /> ALL CAPS</label>
+                </div>
+                <label>Name to Confirm (Registered Recipient Before PIN)</label>
+                <input id="mpConfirmIn" placeholder="e.g. BRANDON OCHIENG ENTERPRISES" />
+
+                <!-- 4. Dual Logos Upload & Size Slider -->
+                <div class="row" style="align-items:center;">
+                  <label style="margin:0;cursor:pointer;"><span class="btn-outline btn-sm" style="padding:4px 7px;border-radius:6px;display:inline-block;">+ Shop Logo</span><input type="file" id="mpLogo1File" accept="image/*" style="display:none;" /></label>
+                  <label style="margin:0;cursor:pointer;"><span class="btn-outline btn-sm" style="padding:4px 7px;border-radius:6px;display:inline-block;">+ Partner/Bank Logo</span><input type="file" id="mpLogo2File" accept="image/*" style="display:none;" /></label>
+                  <button id="mpClearLogosBtn" class="btn-outline btn-sm" style="padding:4px 7px;">Clear</button>
+                  <div style="flex:1;"><label style="margin:0;font-size:0.7rem;">Logo Size</label><input type="range" id="mpLogoSizeIn" min="26" max="120" value="58" /></div>
+                </div>
+
+                <!-- 5. Scan-to-Pay QR, WhatsApp Confirmation QR, Steps & Cross-Network USSD -->
+                <div class="row">
+                  <div style="flex:1;"><label>WhatsApp SMS Confirm Phone</label><input id="mpWaPhoneIn" placeholder="0700 000 000" /></div>
+                  <label style="display:flex;align-items:center;gap:4px;margin:16px 0 0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpWaQrChk" style="width:auto;" /> WA QR</label>
+                  <label style="display:flex;align-items:center;gap:4px;margin:16px 0 0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpQrChk" checked style="width:auto;" /> Pay QR</label>
+                </div>
+                <div class="row" style="gap:8px;align-items:center;">
+                  <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpStepsChk" checked style="width:auto;" /> How-to-Pay Steps</label>
+                  <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.74rem;"><input type="checkbox" id="mpCrossNetChk" checked style="width:auto;" /> Airtel/T-Kash USSD</label>
+                  <label style="margin:0;cursor:pointer;"><span class="btn-outline btn-sm" style="padding:3px 7px;border-radius:6px;display:inline-block;">+ Official QR</span><input type="file" id="mpCustomQrFile" accept="image/*" style="display:none;" /></label>
+                </div>
+
+                <label>Custom Footer / Wi-Fi / CTA Banner</label>
+                <input id="mpFootIn" placeholder="Fast • Cashless • Free Wi-Fi: SHOP2026" />
+
+                <!-- 6. Paper Sizes, Portrait/Landscape, 1200x1200 Square & Side-by-Side Fitting -->
                 <div class="row" style="margin-top:8px;">
-                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="right">◨ Right of Photo</button>
-                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="left">◧ Left of Photo</button>
-                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="bottom">⬓ Bottom Strip</button>
-                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="corner">◰ Corner Sticker</button>
+                  <select id="mpPaperSizeSel" style="flex:1;font-size:0.74rem;">
+                    <option value="">📐 Paper / Social Size...</option>
+                    <option value="2480x3508">A4 Counter Poster (Portrait)</option>
+                    <option value="3508x2480">A4 Counter Banner (Landscape)</option>
+                    <option value="1748x2480">A5 Tabletop Stand (Portrait)</option>
+                    <option value="2480x1748">A5 Tabletop Stand (Landscape)</option>
+                    <option value="1240x1748">A6 Small Till Sticker</option>
+                    <option value="2800x3960">A3 Wall / Window Poster</option>
+                    <option value="1200x1200">1200×1200 WhatsApp / Social Square</option>
+                  </select>
+                  <button id="mpFlipOrientBtn" class="btn-outline btn-sm">⇄ Flip Orient</button>
+                </div>
+                <div class="row" style="margin-top:6px;">
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="right">◨ Right</button>
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="left">◧ Left</button>
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="bottom">⬓ Bottom</button>
+                  <button class="btn-outline btn-sm mp-fit-btn" data-pos="corner">◰ Corner</button>
+                  <button id="mpDualExportBtn" class="btn-sm" style="background:#00A651;color:#fff;">🖨+🖼 PDF+PNG</button>
                 </div>
               </div>
               <div id="photoProps" style="display:none;">
@@ -457,7 +512,7 @@ export function renderDesign(root) {
               <button id="expPngBtn" class="btn-sm">PNG</button>
               <button id="expTransPngBtn" class="btn-outline btn-sm">Trans PNG</button>
               <button id="expJpgBtn" class="btn-outline btn-sm">JPG</button>
-              <button id="expPdfBtn" class="btn-outline btn-sm">PDF</button><button id="expPrintPdfBtn" class="btn-outline btn-sm" title="300 DPI Print PDF with 3mm Bleed & Crop Marks">🖨 300DPI</button>
+              <button id="expPdfBtn" class="btn-outline btn-sm">PDF</button><button id="expPrintPdfBtn" class="btn-outline btn-sm" title="300 DPI Print PDF with 3mm Bleed & Crop Marks">🖨 300DPI</button><button id="expDualPdfPngBtn" class="btn-sm" style="background:#00A651;color:#fff;" title="Download both Print PDF and Digital PNG at once">🖨+🖼 Dual</button>
               <button id="expSvgBtn" class="btn-outline btn-sm">SVG</button>
               <button id="expTplJsonBtn" class="btn-outline btn-sm">JSON</button>
             </div>
@@ -478,7 +533,7 @@ export function renderDesign(root) {
             <button class="canva-dot tb-swatch" data-c="#F59E0B" style="background:#F59E0B;" title="Gold"></button>
             <button class="canva-dot tb-swatch" data-c="#FFFFFF" style="background:#FFFFFF;" title="White"></button>
             <span class="canva-sep"></span>
-            <button id="tbFreeSqueezeBtn" class="btn-sm" title="Allow free squeezing in any direction (width & height independently)">🔓 Squeeze: ON</button><button id="fitBesidePhotoBtn" class="btn-outline" title="Auto-fit selected M-Pesa card or element neatly beside your photo">◫ Fit Beside Photo</button><button id="tbCropBtn" class="btn-outline" title="Cycle Crop / Zoom Fit">⌌ Crop</button>
+            <button id="tbFreeSqueezeBtn" class="btn-sm" title="Allow free squeezing in any direction (width & height independently)">🔓 Squeeze: ON</button><button id="fitBesidePhotoBtn" class="btn-outline" title="Auto-fit selected M-Pesa card or element neatly beside your photo">◫ Fit Beside Photo</button><button id="tbFlipOrientBtn" class="btn-outline" title="Flip Canvas between Portrait & Landscape">⇄ Portrait/Land</button><button id="tbCropBtn" class="btn-outline" title="Cycle Crop / Zoom Fit">⌌ Crop</button>
             <button id="tbFlipHBtn" class="btn-outline" title="Flip Horizontal">⇄ Flip H</button>
             <button id="tbFlipVBtn" class="btn-outline" title="Flip Vertical">⇅ Flip V</button>
             <span title="Transparency" style="display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--muted);">
@@ -703,7 +758,7 @@ export function renderDesign(root) {
       src: raw.src || "", origSrc: raw.origSrc || raw.src || "",
       frame: raw.frame || "rect", duo: raw.duo || "none",
       bri: raw.bri ?? 100, shadows: Number(raw.shadows) || 0, feather: Number(raw.feather) || 0, con: raw.con ?? 100, sat: raw.sat ?? 100, warm: raw.warm ?? 0, tint: raw.tint ?? 0, vig: raw.vig ?? 0, blur: raw.blur ?? 0,
-      chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130", fitMode: raw.fitMode || "cover", mpesaType: raw.mpesaType || "till", mpesaTheme: raw.mpesaTheme || "safaricom", mpesaTitle: raw.mpesaTitle || "", mpesaNumber: raw.mpesaNumber || "123 456", mpesaAccount: raw.mpesaAccount || "YOUR SHOP", mpesaMerchant: raw.mpesaMerchant || "OCHIENG'S SHOP", mpesaFooter: raw.mpesaFooter || "FAST • CASHLESS • INSTANT", mpesaShowQr: raw.mpesaShowQr !== false,
+      chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130", fitMode: raw.fitMode || "cover", mpesaType: raw.mpesaType || "till", mpesaTheme: raw.mpesaTheme || "safaricom", mpesaTitle: raw.mpesaTitle || "", mpesaNumber: raw.mpesaNumber || "123 456", mpesaAccount: raw.mpesaAccount || "YOUR SHOP", mpesaMerchant: raw.mpesaMerchant || "OCHIENG'S SHOP", mpesaFooter: raw.mpesaFooter || "FAST • CASHLESS • INSTANT", mpesaShowQr: raw.mpesaShowQr !== false, mpesaDividedBoxes: raw.mpesaDividedBoxes !== false, mpesaBlankAccBoxes: Boolean(raw.mpesaBlankAccBoxes), mpesaBlankAccCount: Number(raw.mpesaBlankAccCount) || 7, mpesaStyle: raw.mpesaStyle || "classic", mpesaUseCustomColor: Boolean(raw.mpesaUseCustomColor), mpesaCustomColor: raw.mpesaCustomColor || "#00A651", mpesaUpperCase: raw.mpesaUpperCase !== false, mpesaConfirmName: raw.mpesaConfirmName || "", mpesaWaPhone: raw.mpesaWaPhone || "", mpesaShowWaQr: Boolean(raw.mpesaShowWaQr), mpesaCustomQr: raw.mpesaCustomQr || "", mpesaShowSteps: raw.mpesaShowSteps !== false, mpesaCrossNet: raw.mpesaCrossNet !== false, mpesaLogo1: raw.mpesaLogo1 || "", mpesaLogo2: raw.mpesaLogo2 || "", mpesaLogoSize: Number(raw.mpesaLogoSize) || 58,
       points: Array.isArray(raw.points) ? raw.points : [], brush: raw.brush || "pen", iconifyName: raw.iconifyName || "", iconColor: raw.iconColor || "", _enText: raw._enText ?? null
     };
   }
@@ -1075,13 +1130,28 @@ export function renderDesign(root) {
       root.querySelector("#chType").value = sel.chartType; root.querySelector("#chData").value = sel.chartData;
       root.querySelector("#chColor").value = isHex(sel.fill) ? sel.fill : "#38bdf8";
     } else if (sel.type === "mpesa_card") {
-      if (root.querySelector("#mpTypeSel")) root.querySelector("#mpTypeSel").value = sel.mpesaType || "till";
-      if (root.querySelector("#mpThemeSel")) root.querySelector("#mpThemeSel").value = sel.mpesaTheme || "safaricom";
-      if (root.querySelector("#mpNumIn")) root.querySelector("#mpNumIn").value = sel.mpesaNumber || "";
-      if (root.querySelector("#mpAccIn")) root.querySelector("#mpAccIn").value = sel.mpesaAccount || "";
-      if (root.querySelector("#mpMerchIn")) root.querySelector("#mpMerchIn").value = sel.mpesaMerchant || "";
-      if (root.querySelector("#mpFootIn")) root.querySelector("#mpFootIn").value = sel.mpesaFooter || "";
-      if (root.querySelector("#mpQrChk")) root.querySelector("#mpQrChk").checked = sel.mpesaShowQr !== false;
+      const setV = (id, v) => { const n = root.querySelector(id); if (n) n.value = v; };
+      const setC = (id, v) => { const n = root.querySelector(id); if (n) n.checked = Boolean(v); };
+      setV("#mpTypeSel", sel.mpesaType || "till");
+      setV("#mpThemeSel", sel.mpesaTheme || "safaricom");
+      setV("#mpStyleSel", sel.mpesaStyle || "classic");
+      setC("#mpUseCustomColChk", sel.mpesaUseCustomColor);
+      setV("#mpCustomColIn", isHex(sel.mpesaCustomColor) ? sel.mpesaCustomColor : "#00A651");
+      setV("#mpNumIn", sel.mpesaNumber || "");
+      setV("#mpAccIn", sel.mpesaAccount || "");
+      setC("#mpDividedChk", sel.mpesaDividedBoxes !== false);
+      setC("#mpBlankAccChk", sel.mpesaBlankAccBoxes);
+      setV("#mpBlankAccCount", sel.mpesaBlankAccCount || 7);
+      setV("#mpMerchIn", sel.mpesaMerchant || "");
+      setC("#mpUpperChk", sel.mpesaUpperCase !== false);
+      setV("#mpConfirmIn", sel.mpesaConfirmName || "");
+      setV("#mpLogoSizeIn", sel.mpesaLogoSize || 58);
+      setV("#mpWaPhoneIn", sel.mpesaWaPhone || "");
+      setC("#mpWaQrChk", sel.mpesaShowWaQr);
+      setC("#mpQrChk", sel.mpesaShowQr !== false);
+      setC("#mpStepsChk", sel.mpesaShowSteps !== false);
+      setC("#mpCrossNetChk", sel.mpesaCrossNet !== false);
+      setV("#mpFootIn", sel.mpesaFooter || "");
     } else if (sel.type === "image") {
       if (root.querySelector("#imgFitMode")) root.querySelector("#imgFitMode").value = sel.fitMode || "cover";
       root.querySelector("#imgFrame").value = sel.frame; if (root.querySelector("#imgBlend")) root.querySelector("#imgBlend").value = sel.blendMode || "source-over"; root.querySelector("#imgDuo").value = sel.duo;
@@ -2442,6 +2512,79 @@ export function renderDesign(root) {
   root.querySelector("#mpFootIn")?.addEventListener("input", onSel((s) => { s.mpesaFooter = root.querySelector("#mpFootIn").value; }));
   root.querySelector("#mpQrChk")?.addEventListener("change", onSel((s) => { s.mpesaShowQr = root.querySelector("#mpQrChk").checked; }));
 
+  root.querySelector("#mpStyleSel")?.addEventListener("change", onSel((s) => { s.mpesaStyle = root.querySelector("#mpStyleSel").value; }));
+  root.querySelector("#mpUseCustomColChk")?.addEventListener("change", onSel((s) => { s.mpesaUseCustomColor = root.querySelector("#mpUseCustomColChk").checked; }));
+  root.querySelector("#mpCustomColIn")?.addEventListener("input", onSel((s) => { s.mpesaCustomColor = root.querySelector("#mpCustomColIn").value; s.mpesaUseCustomColor = true; if (root.querySelector("#mpUseCustomColChk")) root.querySelector("#mpUseCustomColChk").checked = true; }));
+  root.querySelector("#mpDividedChk")?.addEventListener("change", onSel((s) => { s.mpesaDividedBoxes = root.querySelector("#mpDividedChk").checked; }));
+  root.querySelector("#mpBlankAccChk")?.addEventListener("change", onSel((s) => { s.mpesaBlankAccBoxes = root.querySelector("#mpBlankAccChk").checked; }));
+  root.querySelector("#mpBlankAccCount")?.addEventListener("input", onSel((s) => { s.mpesaBlankAccCount = Math.max(4, Math.min(12, Number(root.querySelector("#mpBlankAccCount").value) || 7)); }));
+  root.querySelector("#mpUpperChk")?.addEventListener("change", onSel((s) => { s.mpesaUpperCase = root.querySelector("#mpUpperChk").checked; }));
+  root.querySelector("#mpConfirmIn")?.addEventListener("input", onSel((s) => { s.mpesaConfirmName = root.querySelector("#mpConfirmIn").value; }));
+  root.querySelector("#mpLogoSizeIn")?.addEventListener("input", onSel((s) => { s.mpesaLogoSize = Number(root.querySelector("#mpLogoSizeIn").value) || 58; }));
+  root.querySelector("#mpWaPhoneIn")?.addEventListener("input", onSel((s) => {
+    s.mpesaWaPhone = root.querySelector("#mpWaPhoneIn").value;
+    if (normalizeKePhone(s.mpesaWaPhone) && !s.mpesaShowWaQr) {
+      s.mpesaShowWaQr = true;
+      if (root.querySelector("#mpWaQrChk")) root.querySelector("#mpWaQrChk").checked = true;
+    }
+  }));
+  root.querySelector("#mpWaQrChk")?.addEventListener("change", onSel((s) => { s.mpesaShowWaQr = root.querySelector("#mpWaQrChk").checked; }));
+  root.querySelector("#mpStepsChk")?.addEventListener("change", onSel((s) => { s.mpesaShowSteps = root.querySelector("#mpStepsChk").checked; }));
+  root.querySelector("#mpCrossNetChk")?.addEventListener("change", onSel((s) => { s.mpesaCrossNet = root.querySelector("#mpCrossNetChk").checked; }));
+
+  // Dual Business Logo Uploads + Official Scan-to-Pay QR Upload
+  const wireMpesaFile = (inputId, propKey, msg) => {
+    root.querySelector(inputId)?.addEventListener("change", (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel || sel.type !== "mpesa_card") { showToast("Select your M-Pesa Card first."); return; }
+      const r = new FileReader();
+      r.onload = () => { pushHistory(); sel[propKey] = r.result; renderStudio(); flushAutoSave(); showToast(msg); };
+      r.readAsDataURL(f); e.target.value = "";
+    });
+  };
+  wireMpesaFile("#mpLogo1File", "mpesaLogo1", "Uploaded Primary Shop Logo onto M-Pesa card!");
+  wireMpesaFile("#mpLogo2File", "mpesaLogo2", "Uploaded Secondary Partner/Bank Logo onto M-Pesa card!");
+  wireMpesaFile("#mpCustomQrFile", "mpesaCustomQr", "Embedded Official Scan-to-Pay QR onto M-Pesa card!");
+  root.querySelector("#mpClearLogosBtn")?.addEventListener("click", onSel((s) => { s.mpesaLogo1 = ""; s.mpesaLogo2 = ""; s.mpesaCustomQr = ""; showToast("Cleared uploaded M-Pesa logos & custom QR"); }));
+
+  // Paper Size Switcher (A3, A4, A5, A6, Landscape & 1200x1200 Social Square)
+  root.querySelector("#mpPaperSizeSel")?.addEventListener("change", (e) => {
+    if (!e.target.value) return;
+    const [nw, nh] = e.target.value.split("x").map(Number);
+    pushHistory();
+    magicResizeLayers(layers, docW, docH, nw, nh);
+    docW = nw; docH = nh; syncActivePageToArray();
+    root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+    root.querySelector("#custW").value = docW; root.querySelector("#custH").value = docH;
+    syncInspector(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(`Formatted canvas to ${nw}×${nh} px!`);
+    e.target.value = "";
+  });
+
+  // 1-Click Portrait <-> Landscape Orientation Switch
+  const flipOrientation = () => {
+    pushHistory();
+    const nw = docH, nh = docW;
+    magicResizeLayers(layers, docW, docH, nw, nh);
+    docW = nw; docH = nh; syncActivePageToArray();
+    root.querySelector("#studioDimPill").textContent = `${docW}×${docH}`;
+    root.querySelector("#custW").value = docW; root.querySelector("#custH").value = docH;
+    syncInspector(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(docW > docH ? `Switched to Landscape (${docW}×${docH})` : `Switched to Portrait (${docW}×${docH})`);
+  };
+  root.querySelector("#mpFlipOrientBtn")?.addEventListener("click", flipOrientation);
+  root.querySelector("#tbFlipOrientBtn")?.addEventListener("click", flipOrientation);
+
+  // Dual High-Res Export (Print PDF + Digital PNG in 1 click)
+  const runDualExport = () => {
+    downloadCanvas("png", false);
+    setTimeout(() => { root.querySelector("#expPrintPdfBtn")?.click(); }, 250);
+    showToast("Exporting BOTH Print-Ready PDF & Digital PNG!");
+  };
+  root.querySelector("#mpDualExportBtn")?.addEventListener("click", runDualExport);
+  root.querySelector("#expDualPdfPngBtn")?.addEventListener("click", runDualExport);
+
   // --- 20/20 PRO PHOTO & POSTER MAKER HANDLERS ---
   root.querySelector("#magicResizeSel")?.addEventListener("change", (e) => {
     const fmt = MAGIC_RESIZE_FORMATS.find((f) => f.id === e.target.value);
@@ -2874,7 +3017,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=38", false);
+  loadCatalog("./templates/catalog.json?v=39", false);
   switchSub(activeSub);
 
   (async () => {
@@ -2912,6 +3055,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
