@@ -1,4 +1,4 @@
-﻿import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=23";
+﻿import { buildPromptTemplate, generateQrDataUrl } from "./designTemplates.js?v=24";
 
 export const LOCAL_BUSINESS_PRESETS = [
   { id: "matatu", label: "🚌 Matatu Route & Fare Poster", query: "Matatu Route & Fare Poster" },
@@ -18,7 +18,10 @@ export const LOCAL_BUSINESS_PRESETS = [
   { id: "realestate", label: "🏡 Real Estate 50x100 Plots", query: "Prime 50x100 Plots For Sale" },
   { id: "laundry", label: "🧺 Laundry & Dry Cleaning Flyer", query: "Aqualine Laundry Services" },
   { id: "cyber", label: "💻 Cyber Cafe & eCitizen Price List", query: "Cyber Cafe Price List" },
-  { id: "crusade", label: "✝ Church Crusade & Revival", query: "Great Gospel Crusade Campaign" }
+  { id: "crusade", label: "✝ Church Crusade & Revival", query: "Great Gospel Crusade Campaign" },
+  { id: "school_admission", label: "🏫 School Admission & Intake", query: "School Admission 2027 Intake" },
+  { id: "graduation", label: "🎓 Graduation Celebration & Invite", query: "Graduation Celebration Invite" },
+  { id: "memorial", label: "🕊 Memorial & Eulogy Program", query: "Memorial Eulogy Program" }
 ];
 
 function cleanLabel(raw, regex, fallback) {
@@ -436,9 +439,112 @@ export function buildCyberPriceListTemplate(rawQuery = "Cyber Cafe Price List", 
   };
 }
 
+
+export function buildSchoolAdmissionTemplate(rawQuery = "St. Joseph Academy", width = 1080, height = 1350) {
+  const name = cleanLabel(rawQuery, /admission|intake|2026|2027|enrollment|template|poster|flyer/gi, "EXCELLENCE ACADEMY KENYA");
+  const cx = Math.round(width / 2), pad = Math.round(width * 0.075);
+  const qr = generateQrDataUrl(`ADMISSIONS INQUIRY: ${name} | 0700000000`, "#1B365D", "#FFFFFF");
+  return {
+    id: "school_adm_" + Date.now(), name: `School Admission — ${name}`, category: "education",
+    width, height, bg: "#FFFFFF", bgStyle: "corporate_wave",
+    layers: [
+      { type: "shape", name: "Academic Navy Header", shape: "rect", x: 0, y: 0, w: width, h: 270, fill: "#1B365D", radius: 0 },
+      { type: "shape", name: "Gold Strip", shape: "rect", x: 0, y: 270, w: width, h: 16, fill: "#F59E0B", radius: 0 },
+      { type: "shape", name: "Intake Pill", shape: "rect", x: Math.round(width * 0.22), y: 42, w: Math.round(width * 0.56), h: 48, fill: "#F59E0B", radius: 24 },
+      { type: "text", name: "Intake Tag", text: "🏫  JAN 2027 ADMISSIONS NOW OPEN", x: cx, y: 74, fontSize: 23, font: "Montserrat", fontWeight: 900, color: "#1B365D", align: "center", letterSpacing: 1 },
+      { type: "text", name: "School Name", text: name, x: cx, y: 168, fontSize: 64, font: "Cinzel", fontWeight: 900, color: "#FFFFFF", align: "center", effect: "lift" },
+      { type: "text", name: "Curriculum Levels", text: "PP1–PP2  •  GRADE 1–6  •  JUNIOR SCHOOL (JSS)  •  BOARDING", x: cx, y: 234, fontSize: 23, font: "Montserrat", fontWeight: 800, color: "#DBEAFE", align: "center", letterSpacing: 1 },
+      { type: "shape", name: "Campus Photo Frame", shape: "rect", x: pad, y: 318, w: width - pad * 2, h: 350, fill: "#EFF6FF", radius: 24, strokeWidth: 4, strokeColor: "#1B365D" },
+      { type: "text", name: "Campus Photo Hint", text: "CLICK 'REPLACE' TO ADD STUDENTS / CAMPUS PHOTO", x: cx, y: 496, fontSize: 28, font: "Montserrat", fontWeight: 800, color: "#1B365D", align: "center" },
+      { type: "text", name: "Why Choose Us", text: "WHY CHOOSE OUR SCHOOL?", x: pad, y: 734, fontSize: 30, font: "Oswald", fontWeight: 800, color: "#1B365D", align: "left", letterSpacing: 2 },
+      { type: "text", name: "Highlights List", text: "✔  Dedicated TSC-Registered Teachers\n✔  Modern CBC Science, ICT & Robotics Labs\n✔  Safe School Transport & Nutritious Meals\n✔  Sports, Music, Scouts & Holistic Mentorship\n✔  Affordable Termly Fee Plans", x: pad, y: 794, fontSize: 29, font: "Inter", fontWeight: 700, color: "#222222", align: "left" },
+      { type: "image", name: "Admissions QR", src: qr, origSrc: qr, x: width - pad - 195, y: 765, w: 195, h: 195, frame: "rounded" },
+      { type: "text", name: "Location Info", text: "📍  RUIRU / THIKA ROAD  •  INTERVIEWS MON–SAT 8 AM – 4 PM", x: cx, y: 1082, fontSize: 24, font: "Montserrat", fontWeight: 800, color: "#475569", align: "center" },
+      { type: "shape", name: "Admissions CTA", shape: "rect", x: Math.round(width * 0.14), y: 1132, w: Math.round(width * 0.72), h: 106, fill: "#1B365D", radius: 53 },
+      { type: "text", name: "Admissions Phone", text: "ADMISSIONS OFFICE: 0700 000 000", x: cx, y: 1196, fontSize: 33, font: "Montserrat", fontWeight: 900, color: "#FACC15", align: "center" }
+    ]
+  };
+}
+
+export function buildGraduationTemplate(rawQuery = "Graduation Celebration", width = 1080, height = 1350) {
+  const gradName = cleanLabel(rawQuery, /graduation|celebration|invite|party|thanksgiving|template|poster|flyer/gi, "BRANDON OCHIENG");
+  const cx = Math.round(width / 2), pad = Math.round(width * 0.08);
+  return {
+    id: "grad_celebrate_" + Date.now(), name: `Graduation Celebration — ${gradName}`, category: "celebration",
+    width, height, bg: "#0B1120", bgStyle: "soft_mesh",
+    layers: [
+      { type: "shape", name: "Gold Royal Frame", shape: "rect", x: 34, y: 34, w: width - 68, h: height - 68, fill: "#111A30", radius: 28, strokeWidth: 5, strokeColor: "#F59E0B" },
+      { type: "text", name: "Top Kicker", text: "🎓  CONGRATULATIONS  •  CLASS OF 2026  🎓", x: cx, y: 106, fontSize: 26, font: "Montserrat", fontWeight: 800, color: "#FBBF24", align: "center", letterSpacing: 3 },
+      { type: "text", name: "Main Heading", text: "GRADUATION", x: cx, y: 196, fontSize: 82, font: "Cinzel", fontWeight: 900, color: "#FFFFFF", align: "center", effect: "lift" },
+      { type: "text", name: "Sub Heading", text: "THANKSGIVING & CELEBRATION DINNER", x: cx, y: 248, fontSize: 27, font: "Montserrat", fontWeight: 800, color: "#FDE68A", align: "center", letterSpacing: 3 },
+      { type: "shape", name: "Graduate Portrait Frame", shape: "rect", x: Math.round(width * 0.22), y: 286, w: Math.round(width * 0.56), h: 410, fill: "#1E293B", radius: 28, strokeWidth: 5, strokeColor: "#F59E0B" },
+      { type: "text", name: "Portrait Hint", text: "CLICK 'REPLACE' TO ADD GRADUATE PHOTO", x: cx, y: 496, fontSize: 27, font: "Montserrat", fontWeight: 800, color: "#CBD5E1", align: "center" },
+      { type: "text", name: "Graduate Name", text: gradName, x: cx, y: 786, fontSize: 58, font: "Cinzel", fontWeight: 900, color: "#FBBF24", align: "center" },
+      { type: "text", name: "Award & University", text: "DIPLOMA / DEGREE IN BUSINESS INFORMATION TECHNOLOGY\nSTRATHMORE UNIVERSITY", x: cx, y: 848, fontSize: 25, font: "Montserrat", fontWeight: 700, color: "#F8FAFC", align: "center" },
+      { type: "shape", name: "Event Details Card", shape: "rect", x: pad, y: 938, w: width - pad * 2, h: 165, fill: "#1E293B", radius: 20, strokeWidth: 2, strokeColor: "#F59E0B" },
+      { type: "text", name: "Event Date & Time", text: "📅  SATURDAY, 26 DEC 2026  |  1:00 PM ONWARDS", x: cx, y: 998, fontSize: 28, font: "Oswald", fontWeight: 700, color: "#FFFFFF", align: "center", letterSpacing: 1 },
+      { type: "text", name: "Event Venue & Dress", text: "📍  FAMILY GARDENS, NAIROBI  •  DRESS CODE: TOUCH OF GOLD", x: cx, y: 1058, fontSize: 24, font: "Montserrat", fontWeight: 700, color: "#FDE68A", align: "center" },
+      { type: "shape", name: "RSVP Button", shape: "rect", x: Math.round(width * 0.18), y: 1142, w: Math.round(width * 0.64), h: 92, fill: "#F59E0B", radius: 46 },
+      { type: "text", name: "RSVP Phone", text: "RSVP & CONGRATS: 0700 000 000", x: cx, y: 1199, fontSize: 31, font: "Montserrat", fontWeight: 900, color: "#0B1120", align: "center" }
+    ]
+  };
+}
+
+export function buildMemorialTemplates(rawQuery = "In Loving Memory", width = 1080, height = 1350) {
+  const personName = cleanLabel(rawQuery, /memorial|eulogy|funeral|program|programme|burial|sunset|sunrise|in\s*loving\s*memory|template|poster/gi, "LATE MZEI / MAMA FULL NAME");
+  const cx = Math.round(width / 2), pad = Math.round(width * 0.085);
+
+  const cover = {
+    id: "memorial_cover_" + Date.now(), name: `Memorial Cover — ${personName}`, category: "memorial",
+    width, height, bg: "#FAF8F5", bgStyle: "subtle_paper",
+    layers: [
+      { type: "shape", name: "Outer Plum Frame", shape: "rect", x: 34, y: 34, w: width - 68, h: height - 68, fill: "#FAF8F5", radius: 22, strokeWidth: 5, strokeColor: "#4B2E59" },
+      { type: "shape", name: "Inner Gold Hairline", shape: "rect", x: 52, y: 52, w: width - 104, h: height - 104, fill: "#FAF8F5", radius: 16, strokeWidth: 2, strokeColor: "#B45309" },
+      { type: "text", name: "Memorial Header", text: "🕊   CELEBRATION OF A LIFE WELL LIVED   🕊", x: cx, y: 122, fontSize: 25, font: "Montserrat", fontWeight: 800, color: "#B45309", align: "center", letterSpacing: 3 },
+      { type: "text", name: "Loving Memory", text: "IN LOVING MEMORY OF", x: cx, y: 186, fontSize: 34, font: "Cinzel", fontWeight: 700, color: "#4B2E59", align: "center", letterSpacing: 4 },
+      { type: "shape", name: "Portrait Frame", shape: "rect", x: Math.round(width * 0.25), y: 226, w: Math.round(width * 0.50), h: 430, fill: "#EFECE6", radius: 24, strokeWidth: 5, strokeColor: "#B45309" },
+      { type: "text", name: "Portrait Hint", text: "CLICK 'REPLACE' TO ADD PORTRAIT PHOTO", x: cx, y: 446, fontSize: 25, font: "Montserrat", fontWeight: 700, color: "#64748B", align: "center" },
+      { type: "text", name: "Deceased Full Name", text: personName, x: cx, y: 742, fontSize: 54, font: "Cinzel", fontWeight: 900, color: "#4B2E59", align: "center" },
+      { type: "shape", name: "Dates Band", shape: "rect", x: Math.round(width * 0.14), y: 780, w: Math.round(width * 0.72), h: 66, fill: "#4B2E59", radius: 33 },
+      { type: "text", name: "Sunrise Sunset", text: "SUNRISE: 12 MAR 1954   •   SUNSET: 14 DEC 2026", x: cx, y: 822, fontSize: 25, font: "Montserrat", fontWeight: 800, color: "#FDE68A", align: "center", letterSpacing: 1 },
+      { type: "text", name: "Scripture Quote", text: "\"I have fought the good fight, I have finished the race,\nI have kept the faith.\" — 2 Timothy 4:7", x: cx, y: 924, fontSize: 29, font: "Playfair Display", fontWeight: 700, color: "#334155", align: "center" },
+      { type: "shape", name: "Gold Rule", shape: "rect", x: cx - 140, y: 1018, w: 280, h: 4, fill: "#B45309", radius: 2 },
+      { type: "text", name: "Service Heading", text: "FUNERAL & THANKSGIVING SERVICE", x: cx, y: 1084, fontSize: 28, font: "Oswald", fontWeight: 700, color: "#4B2E59", align: "center", letterSpacing: 3 },
+      { type: "text", name: "Service Details", text: "Tuesday, 29 December 2026  •  10:00 AM\nFamily Home / Local Church Grounds, Kenya\nRest in Eternal Peace", x: cx, y: 1142, fontSize: 27, font: "Montserrat", fontWeight: 600, color: "#222222", align: "center" }
+    ]
+  };
+
+  const orderOfService = {
+    id: "memorial_program_" + (Date.now() + 1), name: `Order of Service — ${personName}`, category: "memorial",
+    width, height, bg: "#FAF8F5", bgStyle: "subtle_paper",
+    layers: [
+      { type: "shape", name: "Header Band", shape: "rect", x: 0, y: 0, w: width, h: 195, fill: "#4B2E59", radius: 0 },
+      { type: "shape", name: "Gold Line", shape: "rect", x: 0, y: 195, w: width, h: 10, fill: "#B45309", radius: 0 },
+      { type: "text", name: "Program Title", text: "ORDER OF SERVICE & EULOGY", x: cx, y: 98, fontSize: 52, font: "Cinzel", fontWeight: 900, color: "#FFFFFF", align: "center" },
+      { type: "text", name: "Person Subtitle", text: `IN LOVING MEMORY OF ${personName}`, x: cx, y: 156, fontSize: 24, font: "Montserrat", fontWeight: 700, color: "#FDE68A", align: "center", letterSpacing: 2 },
+      { type: "text", name: "T1", text: "08:00 AM  —  Cortege Leaves Mortuary & Arrival at Home", x: pad, y: 300, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#1E293B", align: "left" },
+      { type: "text", name: "T2", text: "09:30 AM  —  Viewing of the Body & Family Prayers", x: pad, y: 382, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#1E293B", align: "left" },
+      { type: "text", name: "T3", text: "10:30 AM  —  Opening Hymn, Scripture & Welcome Remarks", x: pad, y: 464, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#1E293B", align: "left" },
+      { type: "text", name: "T4", text: "11:15 AM  —  Reading of the Eulogy (English / Kiswahili)", x: pad, y: 546, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#4B2E59", align: "left" },
+      { type: "text", name: "T5", text: "11:45 AM  —  Tributes (Family, Friends, Church & Leaders)", x: pad, y: 628, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#1E293B", align: "left" },
+      { type: "text", name: "T6", text: "12:45 PM  —  Sermon, Prayers for the Family & Benediction", x: pad, y: 710, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#1E293B", align: "left" },
+      { type: "text", name: "T7", text: "01:45 PM  —  Procession to Graveside, Final Rites & Wreaths", x: pad, y: 792, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#4B2E59", align: "left" },
+      { type: "text", name: "T8", text: "02:45 PM  —  Vote of Thanks & Refreshments", x: pad, y: 874, fontSize: 30, font: "Montserrat", fontWeight: 700, color: "#1E293B", align: "left" },
+      { type: "shape", name: "Appreciation Box", shape: "rect", x: pad, y: 970, w: width - pad * 2, h: 240, fill: "#F3EEF6", radius: 20, strokeWidth: 3, strokeColor: "#4B2E59" },
+      { type: "text", name: "Appreciation Header", text: "FAMILY APPRECIATION", x: cx, y: 1030, fontSize: 28, font: "Cinzel", fontWeight: 900, color: "#4B2E59", align: "center" },
+      { type: "text", name: "Appreciation Body", text: "We sincerely thank all relatives, friends, neighbours, and church members\nfor your prayers, presence, and generous support during this period.\nMay the Almighty God bless you abundantly.", x: cx, y: 1094, fontSize: 25, font: "Playfair Display", fontWeight: 600, color: "#334155", align: "center" }
+    ]
+  };
+
+  return [cover, orderOfService];
+}
+
 export function generateAiTemplatesForQuery(query, width = 1080, height = 1350) {
   const q = (query || "").trim();
   const low = q.toLowerCase();
+  if (/school|admission|intake|academy|college|cbc|jss|kindergarten|enroll/.test(low)) return [buildSchoolAdmissionTemplate(q, width, height), buildPromptTemplate(q, width, height, "others")];
+  if (/graduat|convocat|class\s*of|degree|diploma|congrat/.test(low)) return [buildGraduationTemplate(q, width, height), buildPromptTemplate(q, width, height, "celebration")];
+  if (/memorial|eulogy|funeral|burial|rip|rest\s*in\s*peace|sunset|sunrise|tribute|condolence/.test(low)) return buildMemorialTemplates(q, width, height);
   if (/parcel|shuttle|express\s*booking/.test(low)) return [buildMatatuParcelTemplate(q, width, height), buildMatatuRouteTemplate(q, width, height)];
   if (/matatu|nganya|super\s*metro|bus|stage|fare|psv|route/.test(low)) return [buildMatatuRouteTemplate(q, width, height), buildMatatuParcelTemplate(q, width, height)];
   if (/sacco|chama|dividend|savings|loan|bosa|fosa/.test(low)) return [buildSaccoFinanceTemplate(q, width, height), buildMatatuParcelTemplate(q, width, height)];
@@ -462,6 +568,37 @@ export function generateAiTemplatesForQuery(query, width = 1080, height = 1350) 
 export function generateCarouselDeckFromQuery(query) {
   const q = (query || "Local Business").trim();
   const low = q.toLowerCase();
+  if (/school|admission|intake|academy|college|cbc|jss/.test(low)) {
+    return {
+      brandPatch: { bg: "#F8FAFC", card: "#EFF6FF", fg: "#0F172A", acc: "#1B365D", bgStyle: "corporate_wave" },
+      slides: [
+        { role: "cover", tag: "SCHOOL ADMISSIONS OPEN", title: `${q}: Enroll for Jan 2027`, body: "Quality CBC education, dedicated TSC teachers, and holistic mentorship. Swipe for details →" },
+        { role: "content", tag: "01 • LEVELS OFFERED", title: "PP1–PP2, Primary & Junior School", body: "Structured learning pathways with modern science labs, ICT classes, and co-curricular clubs." },
+        { role: "content", tag: "02 • CAMPUS CARE", title: "Safe Transport & Balanced Meals", body: "Reliable bus routes, secure grounds, and flexible termly fee payment plans." },
+        { role: "cta", tag: "BOOK INTERVIEW", title: "Visit Our Admissions Office", body: "Call or WhatsApp 0700 000 000 Monday–Saturday (8 AM – 4 PM) to reserve a slot." }
+      ]
+    };
+  }
+  if (/graduat|convocat|class\s*of|degree|diploma/.test(low)) {
+    return {
+      brandPatch: { bg: "#0B1120", card: "#1E293B", fg: "#FFFFFF", acc: "#F59E0B", bgStyle: "soft_mesh" },
+      slides: [
+        { role: "cover", tag: "CLASS OF 2026", title: `${q}: Celebrating a Milestone`, body: "Hard work, late nights, and grace paid off. Swipe for thanksgiving & dinner details →" },
+        { role: "content", tag: "01 • GRATITUDE", title: "Thank You Family, Mentors & Friends", body: "Every word of encouragement and prayer carried this journey across the finish line." },
+        { role: "cta", tag: "YOU ARE INVITED", title: "Join the Celebration Dinner", body: "Saturday 26 Dec 2026 at 1:00 PM • Touch of Gold dress code • RSVP: 0700 000 000." }
+      ]
+    };
+  }
+  if (/memorial|eulogy|funeral|burial|sunset|sunrise/.test(low)) {
+    return {
+      brandPatch: { bg: "#FAF8F5", card: "#F3EEF6", fg: "#1E293B", acc: "#4B2E59", bgStyle: "subtle_paper" },
+      slides: [
+        { role: "cover", tag: "IN LOVING MEMORY", title: `${q}: Celebrating a Life Well Lived`, body: "Forever cherished in our hearts. Swipe for funeral service and order of programme →" },
+        { role: "content", tag: "01 • SERVICE DETAILS", title: "Funeral & Thanksgiving Service", body: "Tuesday, 29 December 2026 at 10:00 AM • Family Home / Church Grounds." },
+        { role: "cta", tag: "REST IN PEACE", title: "2 Timothy 4:7", body: "I have fought the good fight, I have finished the race, I have kept the faith." }
+      ]
+    };
+  }
   if (/matatu|nganya|stage|route|parcel|shuttle/.test(low)) {
     return {
       brandPatch: { bg: "#0B1120", card: "#1E293B", fg: "#FFFFFF", acc: "#FACC15", bgStyle: "dark_tech_grid" },
@@ -583,3 +720,4 @@ export async function searchOnlineAssets(query) {
   await Promise.allSettled([openverseFetch, wikiFetch]);
   return results.slice(0, 10);
 }
+

@@ -1,9 +1,9 @@
-﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=23";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=23";
-import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=23";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=23";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=23";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=23";
+﻿import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=24";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=24";
+import { LOCAL_BUSINESS_PRESETS, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=24";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=24";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=24";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=24";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -170,7 +170,7 @@ export function renderCarousel(root) {
           </div>
           <div class="row">
             <select id="cLocalBizSel" style="width:auto;padding:5px 8px;font-size:0.76rem;font-weight:700;">
-              <option value="">🇰🇪 All Matatu, Sacco & Local Business Decks (18)...</option>
+              <option value="">🇰🇪 All Matatu, Sacco & Local Business Decks (21)...</option>
               ${LOCAL_BUSINESS_PRESETS.map((p) => `<option value="${p.query}">${p.label}</option>`).join("")}
             </select>
             <button class="btn-outline btn-sm c-q-chip" data-q="Matatu Route & Fare Poster">Matatu</button>
@@ -561,5 +561,6 @@ export function renderCarousel(root) {
   loadGoogleFontOnDemand(brand.font, renderAllPreviews);
   syncBrandInputs(); renderLiSwatches(); renderKitsUI(); loadAvatar(brand.avatar, () => { renderAllPreviews(); switchSub(activeSub); });
 }
+
 
 

@@ -1,8 +1,8 @@
-﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=23";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=23";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=23";
-import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=23";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=23";
+﻿import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=24";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint } from "../utils/designProTricks.js?v=24";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=24";
+import { LOCAL_BUSINESS_PRESETS, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=24";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=24";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -90,7 +90,7 @@ export function renderDesign(root) {
         </div>
         <div class="row">
           <select id="localBizSel" style="width:auto;padding:5px 8px;font-size:0.76rem;font-weight:700;">
-            <option value="">🇰🇪 All Matatu, Sacco & Local Business Templates (18)...</option>
+            <option value="">🇰🇪 All Matatu, Sacco & Local Business Templates (21)...</option>
             ${LOCAL_BUSINESS_PRESETS.map((p) => `<option value="${p.query}">${p.label}</option>`).join("")}
           </select>
           <span style="font-size:0.75rem;color:var(--muted);">Quick:</span>
@@ -1461,10 +1461,11 @@ export function renderDesign(root) {
 
   // Initialize with Lipa na M-Pesa template ready + load catalog
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=23", false);
+  loadCatalog("./templates/catalog.json?v=24", false);
   const starter = generateAiTemplatesForQuery("Lipa na M-Pesa template", 1080, 1350)[0];
   applyTemplate(starter, false);
   switchSub(activeSub);
 }
+
 
 
