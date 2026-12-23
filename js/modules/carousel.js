@@ -1,15 +1,15 @@
-﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=44";
-import { generateQrDataUrl } from "../utils/designTemplates.js?v=44";
-import { normalizeKePhone } from "../utils/mpesaCardWidget.js?v=44";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=44";
-import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=44";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=44";
-import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=44";
-import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=44";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=44";
-import { knockOutSolidBg } from "../utils/designProTricks.js?v=44";
-import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=44";
-import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=44";
+﻿import { loadEditableImageSrc } from "../utils/photoBridge.js?v=45";
+import { generateQrDataUrl } from "../utils/designTemplates.js?v=45";
+import { normalizeKePhone } from "../utils/mpesaCardWidget.js?v=45";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=45";
+import { saveWorkspace, loadWorkspace } from "../utils/studioStore.js?v=45";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=45";
+import { CANVAS_BG_STYLES, drawCanvasBackground } from "../utils/pageThemes.js?v=45";
+import { loadGoogleFontOnDemand } from "../utils/designTemplates.js?v=45";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateCarouselDeckFromQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=45";
+import { knockOutSolidBg } from "../utils/designProTricks.js?v=45";
+import { safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=45";
+import { LINKEDIN_BG_COLORS, LINKEDIN_ACCENT_COLORS, LINKEDIN_CARD_COLORS } from "../utils/colorPalettes.js?v=45";
 
 const DEFAULT_SLIDES = [
   { role: "cover", tag: "TECH & GROWTH SYSTEM", title: "7 Rules for High-Converting LinkedIn Carousels", body: "Stop wasting hours dragging text boxes. Swipe for the mobile-first 60-30-10 blueprint →", imgSrc: "", imgFlipH: false, imgFlipV: false, imgOp: 0.9, note: "" },
@@ -694,6 +694,7 @@ export function renderCarousel(root) {
     loadAvatar(brand.avatar, () => { cHydrated = true; renderAllPreviews(); switchSub(activeSub); });
   })();
 }
+
 
 
 

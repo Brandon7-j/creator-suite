@@ -1,6 +1,6 @@
-﻿import { pointToProblem, findNextRegexMatch } from "../utils/problemPointer.js?v=44";
-import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=44";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=44";
+﻿import { pointToProblem, findNextRegexMatch } from "../utils/problemPointer.js?v=45";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=45";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=45";
 
 const MASTER_10_CV = {
   level: "mid",
@@ -432,7 +432,7 @@ export function renderResumeLinkedin(root) {
                 <option value="Lato">Lato (Balanced Modern)</option>
               </select>
             </div>
-            <div style="flex:0.8;"><label>Body Size (10–12 pt)</label>
+            <div style="flex:1;"><label>Official ATS Header Style</label><select id="resHeaderStyle"><option value="classic">Classic Single Line</option><option value="navy_bar">Subtle Executive Navy Tint</option><option value="double_rule">Editorial Double Rule</option></select></div><div style="flex:0.8;"><label>Body Size (10–12 pt)</label>
               <select id="resPt">
                 <option value="10">10 pt</option>
                 <option value="10.5">10.5 pt</option>
@@ -521,7 +521,7 @@ export function renderResumeLinkedin(root) {
           <textarea id="liOutHead" style="min-height:64px;"></textarea>
           <label>About Section (First-person, scannable)</label>
           <textarea id="liOutAbout" style="min-height:170px;"></textarea>
-          <div class="row"><button id="copyLiBtn" class="btn-outline btn-sm">Copy LinkedIn Copy</button></div>
+          <div class="row"><button id="copyLiBtn" class="btn-outline btn-sm">Copy LinkedIn Copy</button><button id="openBannerStudioBtn" class="btn-sm" style="background:#f59e0b;color:#0f172a;" title="Keep your CV official — create glowing LinkedIn banners in Graphic Design!">✨ Design Glowing LinkedIn Banner (Tab 3)</button></div>
         </div>
       </div>
     </div>
@@ -614,7 +614,7 @@ export function renderResumeLinkedin(root) {
   function syncInputs() {
     root.querySelector("#cvLevelSel").value = state.level || "mid";
     root.querySelector("#resFont").value = state.font || "Calibri";
-    root.querySelector("#resPt").value = String(state.bodyPt || "11");
+    root.querySelector("#resPt").value = String(state.bodyPt || "11"); if (root.querySelector("#resHeaderStyle")) root.querySelector("#resHeaderStyle").value = state.headerStyle || "classic";
     root.querySelector("#resName").value = state.name || "";
     root.querySelector("#resHeadline").value = state.headline || "";
     root.querySelector("#resContact").value = state.contact || "";
@@ -630,7 +630,7 @@ export function renderResumeLinkedin(root) {
   function readInputs() {
     state.level = root.querySelector("#cvLevelSel").value;
     state.font = root.querySelector("#resFont").value;
-    state.bodyPt = root.querySelector("#resPt").value;
+    state.bodyPt = root.querySelector("#resPt").value; state.headerStyle = root.querySelector("#resHeaderStyle")?.value || "classic";
     state.name = root.querySelector("#resName").value;
     state.headline = root.querySelector("#resHeadline").value;
     state.contact = root.querySelector("#resContact").value;
@@ -691,7 +691,7 @@ export function renderResumeLinkedin(root) {
     const secHdr = (title) => `<div style="font-size:${Math.min(16, pt + 3)}pt;font-weight:800;color:#0f172a;letter-spacing:0.8px;border-bottom:1.5px solid #1e293b;padding-bottom:3px;margin:14px 0 7px;text-transform:uppercase;">${title}</div>`;
 
     let html = `
-      <div style="text-align:left;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:10px;">
+      <div style="${state.headerStyle === "navy_bar" ? "text-align:left;background:#f8fafc;border-left:5px solid #1d4ed8;border-bottom:2px solid #0f172a;padding:12px 14px;border-radius:6px;margin-bottom:12px;" : state.headerStyle === "double_rule" ? "text-align:left;border-bottom:4px double #0f172a;padding-bottom:10px;margin-bottom:12px;" : "text-align:left;border-bottom:2.5px solid #0f172a;padding-bottom:10px;margin-bottom:10px;"}">
         <div style="font-size:${pt + 9}pt;font-weight:900;color:#0f172a;letter-spacing:0.5px;">${esc(state.name || "[YOUR FULL NAME]")}</div>
         <div style="font-size:${pt + 2}pt;font-weight:700;color:#1d4ed8;margin-top:2px;">${esc(state.headline || "[Your Target Job Title]")}</div>
         <div style="font-size:${Math.max(9.5, pt - 1)}pt;color:#334155;margin-top:5px;">${esc(state.contact)}</div>
@@ -815,7 +815,7 @@ export function renderResumeLinkedin(root) {
   });
 
   // Bind all editor inputs
-  ["cvLevelSel", "resFont", "resPt", "resName", "resHeadline", "resContact", "resSummary", "resSkills", "resExp", "resProj", "resEdu", "resCerts", "resRefs"].forEach((id) => {
+  ["cvLevelSel", "resFont", "resPt", "resHeaderStyle", "resName", "resHeadline", "resContact", "resSummary", "resSkills", "resExp", "resProj", "resEdu", "resCerts", "resRefs"].forEach((id) => {
     const el = root.querySelector(`#${id}`);
     el.addEventListener("input", renderPreviewAndCoach);
     el.addEventListener("change", renderPreviewAndCoach);
@@ -1025,9 +1025,19 @@ export function renderResumeLinkedin(root) {
     root.querySelector("#liOutHead").value = `${liState.role} | Helping ${liState.niche} | ${liState.skills.split(",").slice(0, 3).map((s) => s.trim()).join(" • ")}`;
     root.querySelector("#liOutAbout").value = `I help ${liState.niche} solve operational and growth bottlenecks through clean execution and measurable results.\n\nRecent Proof:\n• ${liState.proof}\n\nCore Strengths:\n• ${liState.skills}\n\nOpen to collaborating on high-impact projects — send a message to connect.`;
   }
-  root.querySelector("#genLiBtn").addEventListener("click", () => { genLi(); showToast("Generated LinkedIn copy!"); });
+  root.querySelector("#genLiBtn").addEventListener("click", () => { genLi();
+  root.querySelector("#openBannerStudioBtn")?.addEventListener("click", () => {
+    const tabBtn = document.querySelector("[data-tab='design'], [data-module='design']");
+    if (tabBtn) tabBtn.click();
+    showToast("Tip: Use Magic Resize → LinkedIn Banner (1584×396) + Top 30 Glow FX!");
+  }); showToast("Generated LinkedIn copy!"); });
   root.querySelector("#copyLiBtn").addEventListener("click", () => copyText(`${root.querySelector("#liOutHead").value}\n\n${root.querySelector("#liOutAbout").value}`, "Copied LinkedIn profile copy!"));
   genLi();
+  root.querySelector("#openBannerStudioBtn")?.addEventListener("click", () => {
+    const tabBtn = document.querySelector("[data-tab='design'], [data-module='design']");
+    if (tabBtn) tabBtn.click();
+    showToast("Tip: Use Magic Resize → LinkedIn Banner (1584×396) + Top 30 Glow FX!");
+  });
 
   // --- SUBTAB 4: EXPORT GOOD VS BAD TABLE TO CSV/SHEETS + PASTE & REWRITE ---
   root.querySelector("#exportGoodBadCsvBtn").addEventListener("click", () => {
@@ -1070,6 +1080,7 @@ export function renderResumeLinkedin(root) {
     switchSub(activeSub);
   })();
 }
+
 
 
 

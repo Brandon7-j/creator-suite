@@ -1,17 +1,18 @@
-﻿import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=44";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=44";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=44";
-import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=44";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=44";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=44";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=44";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=44";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=44";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=44";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=44";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=44";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=44";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=44";
+﻿import { PRO_GLOW_CATALOG, PRO_LUT_PRESETS, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=45";
+import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=45";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=45";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=45";
+import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=45";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=45";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=45";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=45";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=45";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=45";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=45";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=45";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=45";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=45";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=45";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -59,7 +60,7 @@ export function renderDesign(root) {
   let docW = 1080, docH = 1350, docBg = "#FFFFFF", docBgStyle = "subtle_paper", docName = "lipa-na-mpesa";
   let layers = [];
   let selectedId = null;
-  let showGuides = true, showBleed = false, snapGrid = true, grainOverlay = false, freeSqueeze = true, sideLayoutIdx = 0;
+  let showGuides = true, showBleed = false, snapGrid = true, grainOverlay = false, freeSqueeze = true, sideLayoutIdx = 0, studioPostFx = { lut: "none", vignette: false, cmykSafe: false };
   let copiedStyle = null, savedVersions = safeLoad("designVersions", []);
   let paletteIdx = 0;
   let drawMode = false, drawBrush = "pen", drawColor = "#06B6D4", drawSize = 10;
@@ -239,6 +240,34 @@ export function renderDesign(root) {
                 <button id="glowSealBtn" class="btn-outline btn-sm">🏅 Glow Seal</button>
                 <button id="glowKenyaBtn" class="btn-outline btn-sm">🇰🇪 Flag Ribbon</button>
               </div>
+              <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
+                <label style="margin:0 0 4px;color:#fbbf24;">🔥 Top 30 Glowing, Campaign &amp; M-Pesa Elements</label>
+                <div class="row" style="margin-top:0;">
+                  <select id="proGlow30Sel" style="flex:1;font-size:0.75rem;">
+                    <option value="">Pick Any of the 30 Pro FX Elements to Insert...</option>
+                    <optgroup label="1–10. Glows, Flares &amp; Light Leaks">
+                      ${PRO_GLOW_CATALOG.glows.map((it) => `<option value="glows:${it.id}">${it.label}</option>`).join("")}
+                    </optgroup>
+                    <optgroup label="11–20. Kenyan Campaign &amp; Pro Depth FX">
+                      ${PRO_GLOW_CATALOG.campaign.map((it) => `<option value="campaign:${it.id}">${it.label}</option>`).join("")}
+                    </optgroup>
+                    <optgroup label="21–30. M-Pesa &amp; Action-Driving Visuals">
+                      ${PRO_GLOW_CATALOG.mpesa.map((it) => `<option value="mpesa:${it.id}">${it.label}</option>`).join("")}
+                    </optgroup>
+                  </select>
+                </div>
+                <label style="margin:8px 0 4px;color:#38bdf8;">🎬 15 Pro Depth, LUT Grading &amp; Print Secrets</label>
+                <div class="row" style="margin-top:0;">
+                  <select id="studioLutSel" style="flex:1;font-size:0.74rem;">
+                    ${Object.entries(PRO_LUT_PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}
+                  </select>
+                  <button id="studioVigBtn" class="btn-outline btn-sm" title="Darken outer edges by 15–20% to pull eye to center">Vignette: OFF</button>
+                </div>
+                <div class="row" style="margin-top:5px;">
+                  <button id="studioCmykBtn" class="btn-outline btn-sm" title="Preview how neon RGB greens/yellows look on River Road/Ruiru CMYK printers">🖨 CMYK Check: OFF</button>
+                  <button id="studio3SizeBtn" class="btn-outline btn-sm" title="Apply 3-Size Typography Rule: Massive Headline, Medium Slogan, Small Steps">Aa 3-Size Rule</button>
+                </div>
+              </div>
             </div>
 
             <!-- 1-Click Magic Resize -->
@@ -305,7 +334,7 @@ export function renderDesign(root) {
                 <div style="flex:1;"><label>Rot°</label><input type="number" id="elRot" /></div>
               </div>
               <div class="row">
-                <div style="flex:1;"><label>Shadow / Glow</label><select id="elShadow"><option value="none">None</option><option value="lift">Soft Lift</option><option value="deep">Deep Angled</option><option value="neon">Neon Glow</option></select></div>
+                <div style="flex:1;"><label>Shadow / Glow</label><select id="elShadow"><option value="none">None</option><option value="lift">Soft Lift</option><option value="colored">Colored Deep Shadow</option><option value="deep">Deep Angled</option><option value="neon">Neon Glow</option></select></div>
                 <div style="flex:1;"><label>Eraser Size: <span id="erVal">36px</span></label><input type="range" id="eraserSizeIn" min="8" max="90" value="36" /></div>
               </div>
               <div class="row">
@@ -336,7 +365,7 @@ export function renderDesign(root) {
                 </div>
                 <div class="row">
                   <div style="flex:1;"><label>Spacing</label><input type="range" id="elTrack" min="-4" max="24" value="0" /></div>
-                  <div style="flex:1;"><label>Effect</label><select id="elTextFx"><option value="none">Normal</option><option value="lift">Lift</option><option value="hollow">Hollow</option><option value="neon">Neon</option><option value="glitch">Glitch</option><option value="splice">Splice</option><option value="echo">Echo</option><option value="curve">Curved</option></select></div>
+                  <div style="flex:1;"><label>Effect</label><select id="elTextFx"><option value="none">Normal</option><option value="lift">Lift</option><option value="hollow">Hollow</option><option value="neon">Neon</option><option value="extrude3d">3D Extruded Block</option><option value="glitch">Glitch</option><option value="splice">Splice</option><option value="echo">Echo</option><option value="curve">Curved</option></select></div>
                 </div>
                 <div class="row">
                   <div style="flex:1;"><label>Color</label><input type="color" id="elColor" /></div>
@@ -453,6 +482,9 @@ export function renderDesign(root) {
                   <button id="upscaleImgBtn" class="btn-outline btn-sm" title="Double resolution & sharpen for crisp printing">🔍 2× Upscale</button>
                   <button id="expandImgBtn" class="btn-outline btn-sm" title="Smoothly expand photo edges outward">↔ Expand BG</button>
                   <button id="extractPalBtn" class="btn-outline btn-sm" title="Extract 5 matching brand colors from this photo">🎨 Colors</button>
+                  <button id="highPassImgBtn" class="btn-outline btn-sm" title="High-Pass face & print sharpening (#6 Pro Secret)">⚡ High-Pass</button>
+                  <button id="rgbSplitImgBtn" class="btn-outline btn-sm" title="Subtle RGB chromatic aberration split (#8 Pro Secret)">🌈 RGB Split</button>
+                  <button id="skinSmoothImgBtn" class="btn-outline btn-sm" title="Reduce outdoor rally sweat glare on skin (#12 Pro Secret)">✨ Smooth Glare</button>
                   <button id="resetImgBtn" class="btn-outline btn-sm">Reset</button>
                 </div>
                 <div id="extractedPaletteRow" class="swatch-row" style="margin-top:6px;"></div>
@@ -848,7 +880,8 @@ export function renderDesign(root) {
     ctx.clearRect(0, 0, docW, docH);
     if (!transparentBg) {
       drawCanvasBackground(ctx, docW, docH, docBg, "#06B6D4", docBgStyle);
-      if (grainOverlay) { ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = getGrainPattern(ctx); ctx.fillRect(0, 0, docW, docH); ctx.restore(); }
+      applyGlobalPostFx(ctx, docW, docH, studioPostFx);
+    if (grainOverlay) { ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = getGrainPattern(ctx); ctx.fillRect(0, 0, docW, docH); ctx.restore(); }
     }
 
     layers.forEach((el) => {
@@ -879,6 +912,7 @@ export function renderDesign(root) {
       if (el.shadow === "lift" || el.effect === "lift") { ctx.shadowColor = "rgba(0,0,0,0.38)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8; }
       else if (el.shadow === "deep") { ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 28; ctx.shadowOffsetX = 12; ctx.shadowOffsetY = 16; }
       else if (el.shadow === "neon" || el.effect === "neon") { ctx.shadowColor = el.glowColor || (el.type === "text" ? el.color : "#38bdf8"); ctx.shadowBlur = 26; }
+      else if (el.shadow === "colored") { ctx.shadowColor = isHex(el.glowColor) ? el.glowColor : "#052e16"; ctx.shadowBlur = 24; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 12; }
       if (el.glowBlur > 0) { ctx.shadowColor = el.glowColor || "#38bdf8"; ctx.shadowBlur = el.glowBlur; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
 
       const b = getLayerBounds(el);
@@ -979,6 +1013,7 @@ export function renderDesign(root) {
         if (el.effect === "curve") drawCurvedText(ctx, el, txt);
         else {
           ctx.font = getFontString(el); ctx.lineJoin = "round"; const tr = el.letterSpacing || 0; const lhPx = el.fontSize * (el.lineHeight || 1.25);
+          if (el.effect === "extrude3d") { ctx.save(); ctx.fillStyle = isHex(el.glowColor) ? el.glowColor : "#0F172A"; for (let d3 = 8; d3 >= 1; d3--) drawTrackedText(ctx, txt, el.x + d3 * 1.4, el.y + d3 * 1.6, el.align, tr, false, false, lhPx); ctx.restore(); }
           if (el.textBgOn) { const tb = getLayerBounds(el); ctx.save(); ctx.fillStyle = el.textBgColor || "#0F172A"; ctx.beginPath(); ctx.roundRect(tb.x - 10, tb.y - 6, tb.w + 20, tb.h + 12, 14); ctx.fill(); ctx.restore(); }
           if (el.effect === "glitch") {
             ctx.fillStyle = "#06b6d4"; drawTrackedText(ctx, txt, el.x - 5, el.y - 2, el.align, tr);
@@ -2585,6 +2620,78 @@ export function renderDesign(root) {
   root.querySelector("#mpDualExportBtn")?.addEventListener("click", runDualExport);
   root.querySelector("#expDualPdfPngBtn")?.addEventListener("click", runDualExport);
 
+  // --- TOP 30 GLOWING/CAMPAIGN ELEMENTS & 15 PRO DEPTH/PHOTO SECRETS ---
+  root.querySelector("#proGlow30Sel")?.addEventListener("change", (e) => {
+    const val = e.target.value; if (!val) return;
+    const [cat, id] = val.split(":");
+    const spec = (PRO_GLOW_CATALOG[cat] || []).find((it) => it.id === id);
+    if (!spec) return;
+    const nw = Math.round(docW * spec.w), nh = Math.round(docH * spec.h);
+    const nx = Math.round((docW - nw) / 2);
+    const ny = spec.shape === "crowd_silhouette" || spec.shape === "kenya_wave"
+      ? docH - nh
+      : spec.shape === "light_leak" || spec.shape === "spotlight_beam" || spec.shape === "fabric_texture" || spec.shape === "grunge_texture"
+        ? 0
+        : Math.round((docH - nh) / 2);
+    addSp({
+      name: spec.label,
+      shape: spec.shape,
+      x: nx, y: ny, w: nw, h: nh,
+      fill: spec.fill,
+      opacity: spec.op ?? 1,
+      blendMode: spec.blend || "source-over",
+      glowColor: spec.fill,
+      glowBlur: cat === "glows" ? 20 : 0
+    });
+    e.target.value = "";
+  });
+
+  root.querySelector("#studioLutSel")?.addEventListener("change", (e) => {
+    studioPostFx.lut = e.target.value;
+    renderStudio(); flushAutoSave();
+    showToast(`Applied ${PRO_LUT_PRESETS[studioPostFx.lut]?.label || "LUT"}`);
+  });
+
+  root.querySelector("#studioVigBtn")?.addEventListener("click", (e) => {
+    studioPostFx.vignette = !studioPostFx.vignette;
+    e.target.textContent = studioPostFx.vignette ? "Vignette: ON" : "Vignette: OFF";
+    e.target.className = studioPostFx.vignette ? "btn-sm" : "btn-outline btn-sm";
+    renderStudio(); flushAutoSave();
+  });
+
+  root.querySelector("#studioCmykBtn")?.addEventListener("click", (e) => {
+    studioPostFx.cmykSafe = !studioPostFx.cmykSafe;
+    e.target.textContent = studioPostFx.cmykSafe ? "🖨 CMYK Check: ON" : "🖨 CMYK Check: OFF";
+    e.target.className = studioPostFx.cmykSafe ? "btn-sm" : "btn-outline btn-sm";
+    renderStudio(); flushAutoSave();
+    showToast(studioPostFx.cmykSafe ? "CMYK Print Preview ON — check neon colors before printing!" : "Restored vibrant RGB screen view.");
+  });
+
+  root.querySelector("#studio3SizeBtn")?.addEventListener("click", () => {
+    pushHistory();
+    const n = applyThreeSizeHierarchy(layers, docW);
+    syncInspector(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(n ? `Applied 3-Size Typography Rule across ${n} text layers (Massive / Medium / Small)!` : "Add at least 2 text layers first.");
+  });
+
+  const wirePhotoSecret = (btnId, fn, label) => {
+    root.querySelector(btnId)?.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel || sel.type !== "image") { showToast("Select a photo first."); return; }
+      const im = imgCache.get(sel.src); if (!im) return;
+      try {
+        pushHistory();
+        const url = fn(im);
+        const ni = new Image();
+        ni.onload = () => { imgCache.set(url, ni); sel.src = url; renderStudio(); flushAutoSave(); showToast(label); };
+        ni.src = url;
+      } catch { showToast("Click Open Photo or upload from PC to apply this pro filter."); }
+    });
+  };
+  wirePhotoSecret("#highPassImgBtn", applyHighPassSharpen, "Applied High-Pass Print Sharpening!");
+  wirePhotoSecret("#rgbSplitImgBtn", (im) => applyChromaticAberration(im, 3), "Applied subtle RGB Chromatic Split!");
+  wirePhotoSecret("#skinSmoothImgBtn", applySkinGlareSmooth, "Softened outdoor rally sweat glare on skin!");
+
   // --- 20/20 PRO PHOTO & POSTER MAKER HANDLERS ---
   root.querySelector("#magicResizeSel")?.addEventListener("change", (e) => {
     const fmt = MAGIC_RESIZE_FORMATS.find((f) => f.id === e.target.value);
@@ -2977,7 +3084,7 @@ export function renderDesign(root) {
   // --- RELOAD-SAFE AUTO-SAVE ENGINE (IndexedDB) ---
   function buildWorkspacePayload() {
     syncActivePageToArray();
-    return { pages, pageIdx, docW, docH, docBg, docBgStyle, docName, grainOverlay, selectedId, langMode, savedAt: Date.now() };
+    return { pages, pageIdx, docW, docH, docBg, docBgStyle, docName, grainOverlay, studioPostFx, selectedId, langMode, savedAt: Date.now() };
   }
   async function flushAutoSave() {
     if (!isHydrated) return;
@@ -3094,7 +3201,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=44", false);
+  loadCatalog("./templates/catalog.json?v=45", false);
   switchSub(activeSub);
 
   (async () => {
@@ -3106,7 +3213,7 @@ export function renderDesign(root) {
       docW = Number(p.w) || 1080; docH = Number(p.h) || 1350;
       docBg = p.bg || "#FFFFFF"; docBgStyle = p.bgStyle || "solid";
       docName = saved.docName || "design";
-      grainOverlay = Boolean(saved.grainOverlay);
+      grainOverlay = Boolean(saved.grainOverlay); if (saved.studioPostFx) { studioPostFx = { ...studioPostFx, ...saved.studioPostFx }; const ls = root.querySelector("#studioLutSel"); if (ls) ls.value = studioPostFx.lut || "none"; }
       langMode = saved.langMode || "en";
       layers = p.layers;
       selectedId = saved.selectedId || layers[layers.length - 1]?.id || null;
@@ -3132,6 +3239,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

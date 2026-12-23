@@ -1,4 +1,5 @@
-﻿let cachedGrain = null;
+﻿import { drawProGlowShape } from "./proGlowPack.js?v=45";
+let cachedGrain = null;
 
 export function getGrainPattern(ctx) {
   if (!cachedGrain) {
@@ -18,6 +19,7 @@ function hexToRgba(hex, a = 1) {
 }
 
 export function drawSpecialShape(ctx, el) {
+  if (drawProGlowShape(ctx, el)) return true;
   const { x, y, w, h, fill, shape, radius } = el;
 
   if (shape === "scrim") {
@@ -372,4 +374,5 @@ export function smartPatchPhotoRect(img, relX, relY, relW, relH) {
   c.restore();
   return { dataUrl: off.toDataURL("image/png"), fillCol };
 }
+
 
