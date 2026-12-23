@@ -1,6 +1,6 @@
-﻿import { bakeUniversalCanvasText } from "./universalCanvasText.js?v=52";
-import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=52";
-import { safeLoad, safeSave, showToast } from "./safe.js?v=52";
+﻿import { bakeUniversalCanvasText } from "./universalCanvasText.js?v=53";
+import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=53";
+import { safeLoad, safeSave, showToast } from "./safe.js?v=53";
 
 function buildOptionsHtml(noneLabel) {
   return `<option value="none">${noneLabel}</option>` + Object.values(STAR_GLOW_50).map((cat) =>
@@ -123,6 +123,7 @@ export function mountCarouselGlowFx(workspace) {
   host.addEventListener("click", (e) => { if (!e.target.closest("#carouselGlowFxBar")) setTimeout(repaint, 120); });
   setTimeout(repaint, 250);
 }
+
 
 
 

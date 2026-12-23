@@ -1,4 +1,4 @@
-﻿import { drawProGlowShape } from "./proGlowPack.js?v=52";
+﻿import { drawProGlowShape } from "./proGlowPack.js?v=53";
 
 let cachedGrain = null;
 
@@ -352,6 +352,7 @@ export function smartPatchPhotoRect(img, relX, relY, relW, relH) {
   c.save(); c.fillStyle = fillCol; c.beginPath(); c.roundRect(relX - 2, relY - 2, relW + 4, relH + 4, 6); c.fill(); c.restore();
   return { dataUrl: off.toDataURL("image/png"), fillCol };
 }
+
 
 
 
