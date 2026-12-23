@@ -1,7 +1,7 @@
-﻿import { mountNotesDashboard } from "../utils/notesDashboard.js?v=42";
-import { TOP_LANGUAGES, getLangMeta, getLangLabels, formatPageFooter, translateTextOnline, generateAutoDescription } from "../utils/multiLang.js?v=42";
-import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=42";
-import { exportByFormat } from "../utils/noteExporters.js?v=42";
+﻿import { mountNotesDashboard } from "../utils/notesDashboard.js?v=43";
+import { TOP_LANGUAGES, getLangMeta, getLangLabels, formatPageFooter, translateTextOnline, generateAutoDescription } from "../utils/multiLang.js?v=43";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=43";
+import { exportByFormat } from "../utils/noteExporters.js?v=43";
 
 const DOC_PALETTES = [
   { name: "Executive Navy", primary: "#1B365D", accent: "#2563EB", body: "#222222" },
@@ -690,6 +690,7 @@ export function renderOchiengsNotes(root) {
 
   saveAndRender();
 }
+
 
 
 

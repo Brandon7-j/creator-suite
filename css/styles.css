@@ -509,3 +509,61 @@ body[data-page="design"]:not([data-custom-theme="true"]) .main {
   color: #052e16;
 }
 /* SMART-FIX-UI-END */
+
+/* DUAL-PANE-SCROLL-START */
+@media (min-width: 960px) {
+  main,
+  #workspace,
+  .subpanel {
+    overflow: visible !important;
+  }
+
+  .dual-scroll-grid {
+    align-items: start !important;
+  }
+
+  .dual-scroll-grid > .dual-scroll-pane {
+    position: sticky !important;
+    top: 12px !important;
+    max-height: calc(100vh - 28px) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain !important;
+    padding-right: 6px;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, 0.50) rgba(15, 23, 42, 0.25);
+  }
+
+  /* Allow panning both directions when a canvas pane is zoomed in */
+  .dual-scroll-grid > .dual-scroll-pane.dual-scroll-canvas {
+    overflow-x: auto !important;
+  }
+
+  /* Remove nested inner height caps so each side has ONE smooth scrollbar */
+  .dual-scroll-grid > .dual-scroll-pane #resumePaper,
+  .dual-scroll-grid > .dual-scroll-pane .resume-paper,
+  .dual-scroll-grid > .dual-scroll-pane #nPreview,
+  .dual-scroll-grid > .dual-scroll-pane .notes-paper {
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+
+  /* Sleek thin scrollbars for Chrome & Edge */
+  .dual-scroll-grid > .dual-scroll-pane::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .dual-scroll-grid > .dual-scroll-pane::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.25);
+    border-radius: 99px;
+  }
+  .dual-scroll-grid > .dual-scroll-pane::-webkit-scrollbar-thumb {
+    background: rgba(56, 189, 248, 0.45);
+    border-radius: 99px;
+  }
+  .dual-scroll-grid > .dual-scroll-pane::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.78);
+  }
+}
+/* DUAL-PANE-SCROLL-END */

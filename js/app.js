@@ -1,11 +1,12 @@
-﻿import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=42";
+﻿import { initDualPaneScroll, applyDualPaneScroll } from "./utils/dualPaneScroll.js?v=43";
+import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=43";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=42")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=42")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=42")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=42")).renderMarketing,
-  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=42")).renderOchiengsNotes,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=43")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=43")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=43")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=43")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=43")).renderOchiengsNotes,
 };
 
 const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc", custom: false };
@@ -89,7 +90,8 @@ async function loadTab(tabName) {
     const renderFn = await loaders[target]();
     workspace.innerHTML = "";
     renderFn(workspace);
-    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=42"); mountMarketingMpesaQr(workspace); }
+    applyDualPaneScroll(workspace);
+    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=43"); mountMarketingMpesaQr(workspace); }
     safeSave("activeTab", target);
   } catch (err) {
     console.error("Module load failed:", target, err);
@@ -126,23 +128,5 @@ impFile?.addEventListener("change", async (e) => {
 });
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+initDualPaneScroll();
 
