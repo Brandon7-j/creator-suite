@@ -8,15 +8,15 @@ export const STAR_GLOW_50 = {
   cosmic: {
     group: "1. Cosmic, Space & Nebula Glow (1–10)",
     items: [
-      { id: "cosmic_nebula",           label: "1. Cosmic Nebula Glow",           fill: "#9333EA", fill2: "#38BDF8", w: 1.00, h: 0.80, op: 0.78, blend: "screen" },
-      { id: "supernova_burst",         label: "2. Supernova Burst",              fill: "#FFD700", fill2: "#FFFFFF", w: 0.96, h: 0.76, op: 0.85, blend: "screen" },
-      { id: "deep_space_starfield",    label: "3. Deep-Space Starfield",         fill: "#E0F2FE", fill2: "#020617", w: 1.00, h: 1.00, op: 0.85, blend: "screen" },
-      { id: "aurora_borealis",         label: "4. Aurora Borealis Wave",         fill: "#00A651", fill2: "#22D3EE", w: 1.00, h: 0.45, op: 0.72, blend: "screen" },
-      { id: "celestial_constellation", label: "5. Celestial Gold Constellation", fill: "#F59E0B", fill2: "#FEF08A", w: 0.86, h: 0.56, op: 0.88, blend: "screen" },
+      { id: "cosmic_nebula",           label: "1. Cosmic Nebula Glow",           fill: "#9333EA", fill2: "#38BDF8", w: 1.00, h: 0.80, op: 0.78, blend: "source-over" },
+      { id: "supernova_burst",         label: "2. Supernova Burst",              fill: "#FFD700", fill2: "#FFFFFF", w: 0.96, h: 0.76, op: 0.85, blend: "source-over" },
+      { id: "deep_space_starfield",    label: "3. Deep-Space Starfield",         fill: "#E0F2FE", fill2: "#020617", w: 1.00, h: 1.00, op: 0.85, blend: "source-over" },
+      { id: "aurora_borealis",         label: "4. Aurora Borealis Wave",         fill: "#00A651", fill2: "#22D3EE", w: 1.00, h: 0.45, op: 0.72, blend: "source-over" },
+      { id: "celestial_constellation", label: "5. Celestial Gold Constellation", fill: "#F59E0B", fill2: "#FEF08A", w: 0.86, h: 0.56, op: 0.88, blend: "source-over" },
       { id: "solar_eclipse",           label: "6. Solar Eclipse Corona",         fill: "#F97316", fill2: "#FFD700", w: 0.56, h: 0.46, op: 0.96, blend: "source-over" },
-      { id: "stardust_trail",          label: "7. Stardust Trail / Comet Tail",  fill: "#FEF08A", fill2: "#38BDF8", w: 0.92, h: 0.34, op: 0.90, blend: "screen" },
-      { id: "galactic_spiral",         label: "8. Galactic Spiral",              fill: "#A855F7", fill2: "#38BDF8", w: 0.88, h: 0.70, op: 0.76, blend: "screen" },
-      { id: "twilight_horizon",        label: "9. Twilight Horizon Glow",        fill: "#F97316", fill2: "#312E81", w: 1.00, h: 0.58, op: 0.74, blend: "screen" },
+      { id: "stardust_trail",          label: "7. Stardust Trail / Comet Tail",  fill: "#FEF08A", fill2: "#38BDF8", w: 0.92, h: 0.34, op: 0.90, blend: "source-over" },
+      { id: "galactic_spiral",         label: "8. Galactic Spiral",              fill: "#A855F7", fill2: "#38BDF8", w: 0.88, h: 0.70, op: 0.76, blend: "source-over" },
+      { id: "twilight_horizon",        label: "9. Twilight Horizon Glow",        fill: "#F97316", fill2: "#312E81", w: 1.00, h: 0.58, op: 0.74, blend: "source-over" },
       { id: "black_hole_ring",         label: "10. Black Hole Accretion Ring",   fill: "#F59E0B", fill2: "#000000", w: 0.62, h: 0.44, op: 0.96, blend: "source-over" }
     ]
   },
@@ -24,28 +24,28 @@ export const STAR_GLOW_50 = {
     group: "2. Neon, Cyberpunk & Electric Glow (11–20)",
     items: [
       { id: "classic_glass_neon",      label: "11. Classic Glass Neon Sign",     fill: "#00A651", fill2: "#FFFFFF", w: 0.86, h: 0.22, op: 1.00, blend: "source-over" },
-      { id: "cyberpunk_dualtone",      label: "12. Cyberpunk Dual-Tone Glow",    fill: "#06B6D4", fill2: "#EC4899", w: 1.00, h: 0.72, op: 0.68, blend: "screen" },
-      { id: "laser_grid",              label: "13. Laser Grid / Synthwave",      fill: "#EC4899", fill2: "#38BDF8", w: 1.00, h: 0.42, op: 0.72, blend: "screen" },
-      { id: "electric_plasma",         label: "14. Electric Plasma Arc",         fill: "#38BDF8", fill2: "#FFFFFF", w: 0.88, h: 0.24, op: 0.96, blend: "screen" },
+      { id: "cyberpunk_dualtone",      label: "12. Cyberpunk Dual-Tone Glow",    fill: "#06B6D4", fill2: "#EC4899", w: 1.00, h: 0.72, op: 0.68, blend: "source-over" },
+      { id: "laser_grid",              label: "13. Laser Grid / Synthwave",      fill: "#EC4899", fill2: "#38BDF8", w: 1.00, h: 0.42, op: 0.72, blend: "source-over" },
+      { id: "electric_plasma",         label: "14. Electric Plasma Arc",         fill: "#38BDF8", fill2: "#FFFFFF", w: 0.88, h: 0.24, op: 0.96, blend: "source-over" },
       { id: "neon_outline",            label: "15. Neon Outline Silhouette",     fill: "#22C55E", fill2: "#38BDF8", w: 0.48, h: 0.42, op: 1.00, blend: "source-over" },
       { id: "led_matrix",              label: "16. LED Matrix Billboard Glow",   fill: "#FACC15", fill2: "#0F172A", w: 0.88, h: 0.18, op: 0.96, blend: "source-over" },
-      { id: "bioluminescent",          label: "17. Bioluminescent Glow",         fill: "#06B6D4", fill2: "#14B8A6", w: 0.90, h: 0.60, op: 0.72, blend: "screen" },
-      { id: "holographic_iridescent",  label: "18. Holographic Iridescent Glow", fill: "#C084FC", fill2: "#38BDF8", w: 0.88, h: 0.20, op: 0.86, blend: "screen" },
+      { id: "bioluminescent",          label: "17. Bioluminescent Glow",         fill: "#06B6D4", fill2: "#14B8A6", w: 0.90, h: 0.60, op: 0.72, blend: "source-over" },
+      { id: "holographic_iridescent",  label: "18. Holographic Iridescent Glow", fill: "#C084FC", fill2: "#38BDF8", w: 0.88, h: 0.20, op: 0.86, blend: "source-over" },
       { id: "acid_lime_glow",          label: "19. Radioactive / Acid Lime Glow",fill: "#A3E635", fill2: "#22C55E", w: 0.42, h: 0.14, op: 1.00, blend: "source-over" },
-      { id: "fiber_optic_trails",      label: "20. Fiber-Optic Light Trails",    fill: "#38BDF8", fill2: "#F472B6", w: 0.96, h: 0.36, op: 0.85, blend: "screen" }
+      { id: "fiber_optic_trails",      label: "20. Fiber-Optic Light Trails",    fill: "#38BDF8", fill2: "#F472B6", w: 0.96, h: 0.36, op: 0.85, blend: "source-over" }
     ]
   },
   luxury: {
     group: "3. Luxury Gold, Sparkle & Glint (21–30)",
     items: [
-      { id: "diamond_glint",           label: "21. 4-Point Diamond Glint",       fill: "#FEF08A", fill2: "#FFFFFF", w: 0.82, h: 0.42, op: 0.98, blend: "screen" },
+      { id: "diamond_glint",           label: "21. 4-Point Diamond Glint",       fill: "#FEF08A", fill2: "#FFFFFF", w: 0.82, h: 0.42, op: 0.98, blend: "source-over" },
       { id: "liquid_gold",             label: "22. Liquid Gold Metallic Glow",   fill: "#F59E0B", fill2: "#FEF08A", w: 0.84, h: 0.14, op: 1.00, blend: "source-over" },
-      { id: "champagne_bokeh",         label: "23. Champagne Bokeh Lights",      fill: "#FFD700", fill2: "#FEF9C3", w: 0.96, h: 0.62, op: 0.78, blend: "screen" },
-      { id: "gold_leaf_shimmer",       label: "24. Gold Leaf Shimmer",           fill: "#D97706", fill2: "#FEF08A", w: 0.90, h: 0.26, op: 0.84, blend: "screen" },
+      { id: "champagne_bokeh",         label: "23. Champagne Bokeh Lights",      fill: "#FFD700", fill2: "#FEF9C3", w: 0.96, h: 0.62, op: 0.78, blend: "source-over" },
+      { id: "gold_leaf_shimmer",       label: "24. Gold Leaf Shimmer",           fill: "#D97706", fill2: "#FEF08A", w: 0.90, h: 0.26, op: 0.84, blend: "source-over" },
       { id: "starburst_seal",          label: "25. Starburst Seal / Rosette",    fill: "#FFD700", fill2: "#78350F", w: 0.28, h: 0.23, op: 1.00, blend: "source-over" },
-      { id: "crystal_prism",           label: "26. Crystal Prism Refraction",    fill: "#38BDF8", fill2: "#F472B6", w: 0.92, h: 0.44, op: 0.76, blend: "screen" },
-      { id: "glitter_cascade",         label: "27. Glitter Dust Cascade",        fill: "#FDE047", fill2: "#FFFFFF", w: 1.00, h: 0.42, op: 0.92, blend: "screen" },
-      { id: "spotlight_halo",          label: "28. Spotlight Stage Halo",        fill: "#FEF3C7", fill2: "#F59E0B", w: 0.88, h: 0.68, op: 0.56, blend: "screen" },
+      { id: "crystal_prism",           label: "26. Crystal Prism Refraction",    fill: "#38BDF8", fill2: "#F472B6", w: 0.92, h: 0.44, op: 0.76, blend: "source-over" },
+      { id: "glitter_cascade",         label: "27. Glitter Dust Cascade",        fill: "#FDE047", fill2: "#FFFFFF", w: 1.00, h: 0.42, op: 0.92, blend: "source-over" },
+      { id: "spotlight_halo",          label: "28. Spotlight Stage Halo",        fill: "#FEF3C7", fill2: "#F59E0B", w: 0.88, h: 0.68, op: 0.56, blend: "source-over" },
       { id: "velvet_royal_glow",       label: "29. Velvet & Gold Royal Glow",    fill: "#064E3B", fill2: "#FFD700", w: 0.92, h: 0.92, op: 0.95, blend: "source-over" },
       { id: "chrome_shine",            label: "30. Chrome & Steel Specular",     fill: "#E2E8F0", fill2: "#475569", w: 0.84, h: 0.12, op: 1.00, blend: "source-over" }
     ]
@@ -53,30 +53,30 @@ export const STAR_GLOW_50 = {
   campaign: {
     group: "4. Campaign, Rally & Sunburst Glow (31–40)",
     items: [
-      { id: "rising_sunburst",         label: "31. Rising Sunburst (God Rays)",  fill: "#FFD700", fill2: "#FFFFFF", w: 0.98, h: 0.74, op: 0.76, blend: "screen" },
-      { id: "stadium_floodlight",      label: "32. Stadium Floodlight Flare",    fill: "#FEF08A", fill2: "#FFFFFF", w: 1.00, h: 0.44, op: 0.88, blend: "screen" },
-      { id: "hero_rim_light",          label: "33. Hero Rim-Light Portrait",     fill: "#22C55E", fill2: "#FFD700", w: 0.52, h: 0.46, op: 0.92, blend: "screen" },
-      { id: "torch_flame_glow",        label: "34. Torch / Flame Warm Glow",     fill: "#F97316", fill2: "#FACC15", w: 0.72, h: 0.52, op: 0.78, blend: "screen" },
+      { id: "rising_sunburst",         label: "31. Rising Sunburst (God Rays)",  fill: "#FFD700", fill2: "#FFFFFF", w: 0.98, h: 0.74, op: 0.76, blend: "source-over" },
+      { id: "stadium_floodlight",      label: "32. Stadium Floodlight Flare",    fill: "#FEF08A", fill2: "#FFFFFF", w: 1.00, h: 0.44, op: 0.88, blend: "source-over" },
+      { id: "hero_rim_light",          label: "33. Hero Rim-Light Portrait",     fill: "#22C55E", fill2: "#FFD700", w: 0.52, h: 0.46, op: 0.92, blend: "source-over" },
+      { id: "torch_flame_glow",        label: "34. Torch / Flame Warm Glow",     fill: "#F97316", fill2: "#FACC15", w: 0.72, h: 0.52, op: 0.78, blend: "source-over" },
       { id: "flag_ribbon_gloss",       label: "35. Flag-Ribbon Gloss Shine",     fill: "#006837", fill2: "#DC2626", w: 1.00, h: 0.13, op: 1.00, blend: "source-over" },
       { id: "glowing_ballot_tick",     label: "36. Glowing Ballot Tick (✔)",     fill: "#00A651", fill2: "#FFFFFF", w: 0.20, h: 0.16, op: 1.00, blend: "source-over" },
       { id: "extruded_lightbox",       label: "37. 3D Extruded Light-Box Text",  fill: "#FFD700", fill2: "#0F172A", w: 0.80, h: 0.16, op: 1.00, isTextPreset: true },
-      { id: "fireworks_sparks",        label: "38. Fireworks & Celebration",     fill: "#FFD700", fill2: "#EC4899", w: 0.96, h: 0.56, op: 0.92, blend: "screen" },
-      { id: "sunrise_dawn",            label: "39. Sunrise Horizon Dawn",        fill: "#F59E0B", fill2: "#FEF08A", w: 1.00, h: 0.46, op: 0.82, blend: "screen" },
-      { id: "badge_back_glow",         label: "40. Badge Emblem Back-Glow",      fill: "#00A651", fill2: "#FFD700", w: 0.42, h: 0.34, op: 0.85, blend: "screen" }
+      { id: "fireworks_sparks",        label: "38. Fireworks & Celebration",     fill: "#FFD700", fill2: "#EC4899", w: 0.96, h: 0.56, op: 0.92, blend: "source-over" },
+      { id: "sunrise_dawn",            label: "39. Sunrise Horizon Dawn",        fill: "#F59E0B", fill2: "#FEF08A", w: 1.00, h: 0.46, op: 0.82, blend: "source-over" },
+      { id: "badge_back_glow",         label: "40. Badge Emblem Back-Glow",      fill: "#00A651", fill2: "#FFD700", w: 0.42, h: 0.34, op: 0.85, blend: "source-over" }
     ]
   },
   modern_ui: {
     group: "5. Modern UI, Glass & Futuristic Glow (41–50)",
     items: [
       { id: "glassmorphism_card",      label: "41. Glassmorphism Frosted Glow",  fill: "#FFFFFF", fill2: "#38BDF8", w: 0.84, h: 0.24, op: 0.95, blend: "source-over" },
-      { id: "ambient_mesh",            label: "42. Soft Ambient Mesh Gradient",  fill: "#00A651", fill2: "#FACC15", w: 1.00, h: 0.72, op: 0.68, blend: "screen" },
-      { id: "anamorphic_flare",        label: "43. Anamorphic Cinema Flare",     fill: "#38BDF8", fill2: "#FFFFFF", w: 0.98, h: 0.14, op: 0.96, blend: "screen" },
+      { id: "ambient_mesh",            label: "42. Soft Ambient Mesh Gradient",  fill: "#00A651", fill2: "#FACC15", w: 1.00, h: 0.72, op: 0.68, blend: "source-over" },
+      { id: "anamorphic_flare",        label: "43. Anamorphic Cinema Flare",     fill: "#38BDF8", fill2: "#FFFFFF", w: 0.98, h: 0.14, op: 0.96, blend: "source-over" },
       { id: "glowing_qr_frame",        label: "44. Glowing QR Code Frame",       fill: "#00A651", fill2: "#FFFFFF", w: 0.30, h: 0.26, op: 1.00, blend: "source-over" },
       { id: "floating_pill_glow",      label: "45. 3D Floating Pill Glow",       fill: "#00A651", fill2: "#FFFFFF", w: 0.84, h: 0.15, op: 1.00, blend: "source-over" },
-      { id: "volumetric_fog",          label: "46. Volumetric Fog & Light Shafts",fill: "#E2E8F0", fill2: "#38BDF8", w: 1.00, h: 0.56, op: 0.54, blend: "screen" },
-      { id: "hud_target_ring",         label: "47. HUD / Sci-Fi Target Ring",    fill: "#38BDF8", fill2: "#22D3EE", w: 0.44, h: 0.36, op: 0.92, blend: "screen" },
+      { id: "volumetric_fog",          label: "46. Volumetric Fog & Light Shafts",fill: "#E2E8F0", fill2: "#38BDF8", w: 1.00, h: 0.56, op: 0.54, blend: "source-over" },
+      { id: "hud_target_ring",         label: "47. HUD / Sci-Fi Target Ring",    fill: "#38BDF8", fill2: "#22D3EE", w: 0.44, h: 0.36, op: 0.92, blend: "source-over" },
       { id: "backlit_papercut",        label: "48. Backlit Paper-Cut Layers",    fill: "#F59E0B", fill2: "#0F172A", w: 1.00, h: 0.30, op: 0.95, blend: "source-over" },
-      { id: "duotone_wash",            label: "49. Duotone Glow Wash",           fill: "#00A651", fill2: "#F59E0B", w: 1.00, h: 1.00, op: 0.34, blend: "screen" },
+      { id: "duotone_wash",            label: "49. Duotone Glow Wash",           fill: "#00A651", fill2: "#F59E0B", w: 1.00, h: 1.00, op: 0.34, blend: "source-over" },
       { id: "white_hot_core",          label: "50. Inner-Core White-Hot Glow",   fill: "#00A651", fill2: "#FFFFFF", w: 0.86, h: 0.20, op: 1.00, blend: "source-over" }
     ]
   }
@@ -85,7 +85,7 @@ export const STAR_GLOW_50 = {
 export const BEST_3_STYLE_COMBOS = {
   mpesa_pro: {
     label: "💚 M-Pesa Pro (Sunburst + White-Hot Border + Diamond Glints)",
-    ids: ["rising_sunburst", "white_hot_core", "diamond_glint"]
+    ids: ["rising_sunburst", "neon_frame", "sparkles"]
   },
   campaign_rally: {
     label: "🇰🇪 Campaign Rally (Sunburst + Flag Gloss + Ballot Tick)",
@@ -122,9 +122,6 @@ const SHAPE_ALIASES = {
   bokeh: "champagne_bokeh",
   kenya_wave: "flag_ribbon_gloss",
   atmos_haze: "volumetric_fog",
-  sparkles: "diamond_glint",
-  neon_frame: "white_hot_core",
-  neon_ring: "hero_rim_light",
   ballot_tick: "glowing_ballot_tick",
   qr_bracket: "glowing_qr_frame",
   mpesa_pill: "floating_pill_glow",
@@ -730,3 +727,5 @@ export function applyThreeSizeHierarchy(layers, docW) {
   });
   return sorted.length;
 }
+
+

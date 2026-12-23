@@ -1,18 +1,18 @@
-﻿import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=46";
-import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=46";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=46";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=46";
-import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=46";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=46";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=46";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=46";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=46";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=46";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=46";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=46";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=46";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=46";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=46";
+﻿import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=47";
+import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=47";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=47";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=47";
+import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=47";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=47";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=47";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=47";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=47";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=47";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=47";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=47";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=47";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=47";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=47";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -238,6 +238,16 @@ export function renderDesign(root) {
                   <label style="margin:0;color:#fbbf24;">✨ Top 50 Star &amp; Glowing Design Styles</label>
                   <span id="glowCountPill" class="pill pill-ok" style="font-size:0.68rem;">0/3 ideal</span>
                 </div>
+                <div class="row" style="margin:0 0 6px;gap:4px;">
+                  <button id="glowSparkleBtn" class="btn-sm" style="background:#f59e0b;color:#0f172a;font-weight:800;" title="Your signature golden star scatter box (resizable & customizable)">🌟 Sparkles Box</button>
+                  <button id="glowFrameBtn" class="btn-outline btn-sm" title="Glowing neon rounded border frame">🔲 Neon Frame</button>
+                  <button id="glowTickBtn" class="btn-outline btn-sm" title="Glowing green ballot checkmark box">☑ Ballot Tick</button>
+                  <button id="glowFlareBtn" class="btn-outline btn-sm">✨ Flare</button>
+                  <button id="glowRingBtn" class="btn-outline btn-sm">⭕ Ring</button>
+                  <button id="glowBeamBtn" class="btn-outline btn-sm">⚡ Beam</button>
+                  <button id="glowSealBtn" class="btn-outline btn-sm">🏅 Seal</button>
+                  <button id="glowKenyaBtn" class="btn-outline btn-sm">🇰🇪 Ribbon</button>
+                </div>
                 <div class="row" style="margin-top:0;">
                   <select id="starGlow50Sel" style="flex:1;font-size:0.75rem;">
                     <option value="">Pick From 50 Star &amp; Glow Styles (5 Categories)...</option>
@@ -393,6 +403,34 @@ export function renderDesign(root) {
                 <label>Data (Label:Value)</label><input id="chData" value="Q1:40,Q2:68,Q3:95,Q4:130" />
               </div>
 
+              <div id="sparklesProps" style="display:none;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
+                <label style="margin-top:0;color:#fbbf24;">🌟 Gold Sparkles Box Controls (Drag Any Edge to Squeeze!)</label>
+                <div class="row" style="margin-top:4px;">
+                  <div style="flex:1;"><label>Star Style</label>
+                    <select id="spStyleSel">
+                      <option value="classic">Classic Gold &amp; White 4-Pt (Original)</option>
+                      <option value="all_gold">All Metallic Gold 4-Pt</option>
+                      <option value="five_gold">5-Point Metallic Gold Stars</option>
+                      <option value="mixed_gold">Mixed 4-Pt &amp; 5-Pt Gold</option>
+                      <option value="shooting">Shooting Gold Stars</option>
+                      <option value="gold_bokeh">Gold Stars + Bokeh</option>
+                    </select>
+                  </div>
+                  <div style="flex:1;"><label>Box Frame</label>
+                    <select id="spBorderSel">
+                      <option value="none">Borderless (Floating Stars)</option>
+                      <option value="gold_glow">Gold Glow Border</option>
+                      <option value="double_gold">Double Gold Frame</option>
+                      <option value="frosted">Frosted Gold Card</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row">
+                  <div style="flex:1;"><label>Stars: <span id="spCountVal">12</span></label><input type="range" id="spCountIn" min="4" max="40" value="12" /></div>
+                  <div style="flex:1;"><label>Size: <span id="spScaleVal">1.0×</span></label><input type="range" id="spScaleIn" min="0.5" max="2.2" step="0.1" value="1.0" /></div>
+                  <button id="spShuffleBtn" class="btn-outline btn-sm" style="margin-top:14px;" title="Scatter stars to new positions inside the box">🎲 Shuffle</button>
+                </div>
+              </div>
               <div id="mpesaProps" style="display:none;border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
                 <label style="margin-top:0;color:#4ade80;">💚 20-Feature Lipa na M-Pesa Generator (Live Preview)</label>
                 <!-- 1. Service, Bank Theme & Design Style -->
@@ -774,7 +812,7 @@ export function renderDesign(root) {
       w: Number(raw.w) || 320, h: Number(raw.h) || 200,
       rot: Number(raw.rot) || 0, opacity: raw.opacity ?? 1,
       flipH: Boolean(raw.flipH), flipV: Boolean(raw.flipV), cropZoom: Number(raw.cropZoom) || 1,
-      shadow: raw.shadow || "none", clipToId: raw.clipToId || "", isGlowStyle: Boolean(raw.isGlowStyle), blendMode: raw.blendMode || "source-over", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
+      shadow: raw.shadow || "none", clipToId: raw.clipToId || "", isGlowStyle: Boolean(raw.isGlowStyle), starCount: Number(raw.starCount) || 12, starStyle: raw.starStyle || "classic", starScale: Number(raw.starScale) || 1, starSeed: Number(raw.starSeed) || 77, starBorder: raw.starBorder || "none", blendMode: raw.blendMode || "source-over", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
       text: raw.text ?? "NEW HEADING", fontSize: Number(raw.fontSize) || 64,
       font: raw.font || "Montserrat", fontWeight: Number(raw.fontWeight) || 800,
       strokeWidth: Number(raw.strokeWidth) || 0, strokeColor: raw.strokeColor || "#000000",
@@ -1137,7 +1175,19 @@ export function renderDesign(root) {
     root.querySelector("#textProps").style.display = sel.type === "text" ? "block" : "none";
     root.querySelector("#shapeProps").style.display = sel.type === "shape" ? "block" : "none";
     root.querySelector("#photoProps").style.display = sel.type === "image" ? "block" : "none";
-    root.querySelector("#chartProps").style.display = sel.type === "chart" ? "block" : "none"; if (root.querySelector("#mpesaProps")) root.querySelector("#mpesaProps").style.display = sel.type === "mpesa_card" ? "block" : "none";
+    root.querySelector("#chartProps").style.display = sel.type === "chart" ? "block" : "none";     if (root.querySelector("#sparklesProps")) {
+      const isSp = sel.type === "shape" && sel.shape === "sparkles";
+      root.querySelector("#sparklesProps").style.display = isSp ? "block" : "none";
+      if (isSp) {
+        root.querySelector("#spStyleSel").value = sel.starStyle || "classic";
+        root.querySelector("#spBorderSel").value = sel.starBorder || "none";
+        root.querySelector("#spCountIn").value = sel.starCount || 12;
+        root.querySelector("#spCountVal").textContent = String(sel.starCount || 12);
+        root.querySelector("#spScaleIn").value = sel.starScale || 1;
+        root.querySelector("#spScaleVal").textContent = `${(sel.starScale || 1).toFixed(1)}×`;
+      }
+    }
+    if (root.querySelector("#mpesaProps")) root.querySelector("#mpesaProps").style.display = sel.type === "mpesa_card" ? "block" : "none";
 
     if (sel.type === "text") {
       root.querySelector("#elText").value = sel.text;
@@ -2614,6 +2664,27 @@ export function renderDesign(root) {
   root.querySelector("#mpDualExportBtn")?.addEventListener("click", runDualExport);
   root.querySelector("#expDualPdfPngBtn")?.addEventListener("click", runDualExport);
 
+  // Live Sparkles Box Controls + Ballot Tick Button
+  root.querySelector("#glowTickBtn")?.addEventListener("click", () => addSp({
+    name: "☑ Glowing Ballot Tick", shape: "glowing_ballot_tick",
+    x: Math.round(docW * 0.62), y: Math.round(docH * 0.80), w: 180, h: 180,
+    fill: "#00A651", glowColor: "#00A651", glowBlur: 22, isGlowStyle: true
+  }));
+  root.querySelector("#spStyleSel")?.addEventListener("change", onSel((s) => { s.starStyle = root.querySelector("#spStyleSel").value; }));
+  root.querySelector("#spBorderSel")?.addEventListener("change", onSel((s) => { s.starBorder = root.querySelector("#spBorderSel").value; }));
+  root.querySelector("#spCountIn")?.addEventListener("input", onSel((s) => {
+    s.starCount = Number(root.querySelector("#spCountIn").value) || 12;
+    root.querySelector("#spCountVal").textContent = String(s.starCount);
+  }));
+  root.querySelector("#spScaleIn")?.addEventListener("input", onSel((s) => {
+    s.starScale = Number(root.querySelector("#spScaleIn").value) || 1;
+    root.querySelector("#spScaleVal").textContent = `${s.starScale.toFixed(1)}×`;
+  }));
+  root.querySelector("#spShuffleBtn")?.addEventListener("click", onSel((s) => {
+    s.starSeed = Math.floor(Math.random() * 90000) + 100;
+    showToast("Shuffled golden stars inside box!");
+  }));
+
   // --- TOP 50 STAR & GLOWING STYLES + 3-STYLE COMBOS + 2-3 STYLE CLUTTER GUARD ---
   function updateGlowCounter() {
     const cnt = layers.filter((l) => !l.hidden && l.isGlowStyle).length;
@@ -3249,7 +3320,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=46", false);
+  loadCatalog("./templates/catalog.json?v=47", false);
   switchSub(activeSub);
 
   (async () => {
@@ -3287,6 +3358,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
