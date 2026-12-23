@@ -1,4 +1,4 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=45";
+﻿import { generateQrDataUrl } from "./designTemplates.js?v=46";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h || "");
 
@@ -256,6 +256,18 @@ export function evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, get
     targetId: null
   });
 
+  const glowLayers = visible.filter((l) => l.isGlowStyle);
+  if (glowLayers.length > 0) {
+    const glowOk = glowLayers.length <= 3;
+    checks.push({
+      id: "p_glow_limit", pillar: "Clarity", name: "2–3 Glow Styles Max",
+      pass: glowOk,
+      status: glowOk ? "ok" : "warn",
+      detail: glowOk ? `${glowLayers.length}/3 glow style(s) — clean & readable` : `${glowLayers.length} glow styles stacked — trim to 2–3 so digits stay sharp`,
+      targetId: glowLayers[glowLayers.length - 1]?.id || null
+    });
+  }
+
   const passed = checks.filter((c) => c.pass).length;
   const score = Math.round((passed / checks.length) * 100);
   return { score, passed, total: checks.length, whiteSpacePct: wsPct, checks, missingCta: !ctaOk };
@@ -412,6 +424,15 @@ export function autoFixSinglePosterRule({ ruleId, docW, docH, docBg, layers, img
         changes.push("Tightened main headline to a punchy 6-word hook");
       }
     }
+  } else if (ruleId === "p_glow_limit") {
+    const activeGlows = layers.filter((l) => !l.hidden && l.isGlowStyle);
+    let removed = 0;
+    while (activeGlows.length > 3) {
+      const extra = activeGlows.pop();
+      const idx = layers.indexOf(extra);
+      if (idx >= 0) { layers.splice(idx, 1); removed++; }
+    }
+    if (removed) changes.push(`Trimmed ${removed} extra glow style(s) so your digits stay razor-sharp`);
   } else if (ruleId === "p_cta") {
     if (typeof addCtaFn === "function") {
       addCtaFn();
@@ -489,4 +510,5 @@ export function buildPosterByType(type = "event", width = 1080, height = 1350) {
     ]
   };
 }
+
 

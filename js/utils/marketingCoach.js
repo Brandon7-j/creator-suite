@@ -1,5 +1,5 @@
-﻿import { pointToProblem, findNextRegexMatch } from "./problemPointer.js?v=45";
-import { showToast } from "./safe.js?v=45";
+﻿import { pointToProblem, findNextRegexMatch } from "./problemPointer.js?v=46";
+import { showToast } from "./safe.js?v=46";
 
 const MKT_TYPOS = [
   [/\bteh\b/gi, "the"], [/\brecieve\b/gi, "receive"], [/\bmanagment\b/gi, "management"],
@@ -272,4 +272,5 @@ export function mountMarketingCoach(workspace) {
   renderCoach();
   setTimeout(renderCoach, 450);
 }
+
 

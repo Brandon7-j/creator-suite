@@ -1,4 +1,4 @@
-﻿import { drawProGlowShape } from "./proGlowPack.js?v=45";
+﻿import { drawProGlowShape } from "./proGlowPack.js?v=46";
 let cachedGrain = null;
 
 export function getGrainPattern(ctx) {
@@ -374,5 +374,6 @@ export function smartPatchPhotoRect(img, relX, relY, relW, relH) {
   c.restore();
   return { dataUrl: off.toDataURL("image/png"), fillCol };
 }
+
 
 

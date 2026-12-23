@@ -1,5 +1,11 @@
-﻿import { PRO_LUT_PRESETS, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=45";
-import { safeLoad, safeSave, showToast } from "./safe.js?v=45";
+﻿import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=46";
+import { safeLoad, safeSave, showToast } from "./safe.js?v=46";
+
+function buildOptionsHtml(noneLabel) {
+  return `<option value="none">${noneLabel}</option>` + Object.values(STAR_GLOW_50).map((cat) =>
+    `<optgroup label="${cat.group}">${cat.items.filter((i) => !i.isTextPreset).map((it) => `<option value="${it.id}">${it.label}</option>`).join("")}</optgroup>`
+  ).join("");
+}
 
 export function mountCarouselGlowFx(workspace) {
   if (!workspace || workspace.querySelector("#carouselGlowFxBar")) return;
@@ -7,9 +13,8 @@ export function mountCarouselGlowFx(workspace) {
   const anchor = workspace.querySelector("#carouselCoachCard") || host.querySelector(".card");
   if (!anchor) return;
 
-  let fx = safeLoad("carouselProGlowFx", {
-    sunburst: false, bokeh: false, haze: false, kenyaWave: false,
-    vignette: false, cmykSafe: false, lut: "none", glowColor: "#FFD700"
+  let fx = safeLoad("carouselStarGlowFx_v46", {
+    style1: "none", style2: "none", lut: "none", vignette: false, cmykSafe: false
   });
 
   const bar = document.createElement("div");
@@ -17,40 +22,29 @@ export function mountCarouselGlowFx(workspace) {
   bar.id = "carouselGlowFxBar";
   bar.style.borderColor = "#f59e0b";
   bar.innerHTML = `
-    <h3>✨ Carousel Pro Glow, Depth &amp; Lighting Studio</h3>
+    <h3>✨ Carousel 50 Star &amp; Glow Styles <span class="pill pill-ok" style="font-size:0.7rem;">Max 2 Styles (Clean)</span></h3>
     <div class="row" style="margin-top:0;align-items:center;">
-      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.76rem;"><input type="checkbox" id="cfxSun" style="width:auto;" /> Sunburst Rays</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.76rem;"><input type="checkbox" id="cfxBokeh" style="width:auto;" /> Bokeh Lights</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.76rem;"><input type="checkbox" id="cfxHaze" style="width:auto;" /> Atmos Haze</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.76rem;"><input type="checkbox" id="cfxKenya" style="width:auto;" /> 🇰🇪 Flag Wave</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.76rem;"><input type="checkbox" id="cfxVig" style="width:auto;" /> Vignette</label>
-      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.76rem;"><input type="checkbox" id="cfxCmyk" style="width:auto;" /> CMYK Check</label>
-      <input type="color" id="cfxCol" value="#FFD700" style="width:36px;height:28px;" title="Glow Color" />
-      <select id="cfxLut" style="width:170px;font-size:0.75rem;">
-        ${Object.entries(PRO_LUT_PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}
-      </select>
-      <button id="cfxExportBtn" class="btn-sm" style="background:#f59e0b;color:#0f172a;">⬇ Export Slide + Glow FX</button>
+      <select id="cfxS1" style="flex:1.2;font-size:0.75rem;">${buildOptionsHtml("Primary Glow Style: None")}</select>
+      <select id="cfxS2" style="flex:1.2;font-size:0.75rem;">${buildOptionsHtml("Accent Glint Style: None")}</select>
+      <select id="cfxLut" style="flex:0.9;font-size:0.75rem;">${Object.entries(PRO_LUT_PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}</select>
+      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.75rem;"><input type="checkbox" id="cfxVig" style="width:auto;" /> Vignette</label>
+      <label style="display:flex;align-items:center;gap:4px;margin:0;cursor:pointer;font-size:0.75rem;"><input type="checkbox" id="cfxCmyk" style="width:auto;" /> CMYK</label>
+      <button id="cfxExportBtn" class="btn-sm" style="background:#f59e0b;color:#0f172a;">⬇ Export PNG</button>
     </div>
   `;
   anchor.parentNode.insertBefore(bar, anchor.nextSibling);
 
-  // Restore saved toggles
-  bar.querySelector("#cfxSun").checked = fx.sunburst;
-  bar.querySelector("#cfxBokeh").checked = fx.bokeh;
-  bar.querySelector("#cfxHaze").checked = fx.haze;
-  bar.querySelector("#cfxKenya").checked = fx.kenyaWave;
-  bar.querySelector("#cfxVig").checked = fx.vignette;
-  bar.querySelector("#cfxCmyk").checked = fx.cmykSafe;
-  bar.querySelector("#cfxCol").value = fx.glowColor || "#FFD700";
+  bar.querySelector("#cfxS1").value = fx.style1 || "none";
+  bar.querySelector("#cfxS2").value = fx.style2 || "none";
   bar.querySelector("#cfxLut").value = fx.lut || "none";
+  bar.querySelector("#cfxVig").checked = Boolean(fx.vignette);
+  bar.querySelector("#cfxCmyk").checked = Boolean(fx.cmykSafe);
 
-  // Dedicated non-destructive transparent FX overlay canvas positioned right over the live slide canvas
   function syncOverlayCanvas() {
     const base = host.querySelector("canvas:not(#carouselFxOverlay)");
     if (!base) return null;
     const parent = base.parentElement;
     if (parent && getComputedStyle(parent).position === "static") parent.style.position = "relative";
-
     let ov = parent.querySelector("#carouselFxOverlay");
     if (!ov) {
       ov = document.createElement("canvas");
@@ -58,80 +52,67 @@ export function mountCarouselGlowFx(workspace) {
       ov.style.cssText = "position:absolute;pointer-events:none;border-radius:inherit;";
       parent.appendChild(ov);
     }
-    ov.width = base.width || 1080;
-    ov.height = base.height || 1350;
-    ov.style.left = `${base.offsetLeft}px`;
-    ov.style.top = `${base.offsetTop}px`;
-    ov.style.width = `${base.clientWidth}px`;
-    ov.style.height = `${base.clientHeight}px`;
+    ov.width = base.width || 1080; ov.height = base.height || 1350;
+    ov.style.left = `${base.offsetLeft}px`; ov.style.top = `${base.offsetTop}px`;
+    ov.style.width = `${base.clientWidth}px`; ov.style.height = `${base.clientHeight}px`;
     return { base, ov };
   }
 
+  function renderStyleId(targetCtx, id, W, H) {
+    if (!id || id === "none") return;
+    const spec = findStarGlowById(id);
+    if (!spec) return;
+    const sw = Math.round(W * spec.w), sh = Math.round(H * spec.h);
+    const sx = Math.round((W - sw) / 2);
+    const sy = id === "flag_ribbon_gloss" || id === "backlit_papercut" ? H - sh
+      : id === "glitter_cascade" || id === "stadium_floodlight" || id === "aurora_borealis" ? 0
+      : Math.round((H - sh) / 2);
+    targetCtx.save();
+    targetCtx.globalAlpha = Math.min(0.65, spec.op ?? 0.6);
+    if (spec.blend && spec.blend !== "source-over") targetCtx.globalCompositeOperation = spec.blend;
+    drawProGlowShape(targetCtx, { shape: id, x: sx, y: sy, w: sw, h: sh, fill: spec.fill });
+    targetCtx.restore();
+  }
+
   function renderFxPass(targetCtx, W, H) {
-    if (fx.sunburst) {
-      targetCtx.save(); targetCtx.globalAlpha = 0.42; targetCtx.globalCompositeOperation = "screen";
-      drawProGlowShape(targetCtx, { shape: "sunburst", x: 0, y: -H * 0.1, w: W, h: H * 0.72, fill: fx.glowColor });
-      targetCtx.restore();
-    }
-    if (fx.bokeh) {
-      targetCtx.save(); targetCtx.globalAlpha = 0.52; targetCtx.globalCompositeOperation = "screen";
-      drawProGlowShape(targetCtx, { shape: "bokeh", x: 0, y: 0, w: W, h: H * 0.75, fill: fx.glowColor });
-      targetCtx.restore();
-    }
-    if (fx.haze) {
-      targetCtx.save(); targetCtx.globalAlpha = 0.36;
-      drawProGlowShape(targetCtx, { shape: "atmos_haze", x: 0, y: H * 0.58, w: W, h: H * 0.42, fill: "#FFFFFF" });
-      targetCtx.restore();
-    }
-    if (fx.kenyaWave) {
-      drawProGlowShape(targetCtx, { shape: "kenya_wave", x: 0, y: H - Math.round(H * 0.085), w: W, h: Math.round(H * 0.085), fill: "#006837" });
-    }
+    renderStyleId(targetCtx, fx.style1, W, H);
+    renderStyleId(targetCtx, fx.style2, W, H);
     applyGlobalPostFx(targetCtx, W, H, fx);
   }
 
   function repaint() {
-    safeSave("carouselProGlowFx", fx);
+    safeSave("carouselStarGlowFx_v46", fx);
     const pair = syncOverlayCanvas();
     if (!pair) return;
-    const { ov } = pair;
-    const ctx = ov.getContext("2d");
-    ctx.clearRect(0, 0, ov.width, ov.height);
-    renderFxPass(ctx, ov.width, ov.height);
+    const ctx = pair.ov.getContext("2d");
+    ctx.clearRect(0, 0, pair.ov.width, pair.ov.height);
+    renderFxPass(ctx, pair.ov.width, pair.ov.height);
   }
 
-  const readAndPaint = () => {
-    fx = {
-      sunburst: bar.querySelector("#cfxSun").checked,
-      bokeh: bar.querySelector("#cfxBokeh").checked,
-      haze: bar.querySelector("#cfxHaze").checked,
-      kenyaWave: bar.querySelector("#cfxKenya").checked,
-      vignette: bar.querySelector("#cfxVig").checked,
-      cmykSafe: bar.querySelector("#cfxCmyk").checked,
-      glowColor: bar.querySelector("#cfxCol").value,
-      lut: bar.querySelector("#cfxLut").value
-    };
-    repaint();
-  };
-
   bar.querySelectorAll("input, select").forEach((el) => {
-    el.addEventListener("change", readAndPaint);
-    el.addEventListener("input", readAndPaint);
+    el.addEventListener("change", () => {
+      fx = {
+        style1: bar.querySelector("#cfxS1").value,
+        style2: bar.querySelector("#cfxS2").value,
+        lut: bar.querySelector("#cfxLut").value,
+        vignette: bar.querySelector("#cfxVig").checked,
+        cmykSafe: bar.querySelector("#cfxCmyk").checked
+      };
+      repaint();
+    });
   });
 
   bar.querySelector("#cfxExportBtn").addEventListener("click", () => {
     const pair = syncOverlayCanvas();
     if (!pair) return;
-    const { base } = pair;
     const out = document.createElement("canvas");
-    out.width = base.width; out.height = base.height;
+    out.width = pair.base.width; out.height = pair.base.height;
     const octx = out.getContext("2d");
-    octx.drawImage(base, 0, 0);
+    octx.drawImage(pair.base, 0, 0);
     renderFxPass(octx, out.width, out.height);
     const a = document.createElement("a");
-    a.href = out.toDataURL("image/png");
-    a.download = `carousel-slide-pro-fx.png`;
-    a.click();
-    showToast("Exported slide PNG with Pro Glow & LUT effects baked in!");
+    a.href = out.toDataURL("image/png"); a.download = "carousel-slide-glow.png"; a.click();
+    showToast("Exported slide PNG with your Star & Glow styles!");
   });
 
   window.addEventListener("resize", repaint);

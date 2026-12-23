@@ -1,18 +1,18 @@
-﻿import { PRO_GLOW_CATALOG, PRO_LUT_PRESETS, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=45";
-import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=45";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=45";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=45";
-import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=45";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=45";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=45";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=45";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=45";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=45";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=45";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=45";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=45";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=45";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=45";
+﻿import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=46";
+import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=46";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=46";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=46";
+import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=46";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=46";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=46";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=46";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=46";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=46";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=46";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=46";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=46";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=46";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=46";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -232,40 +232,34 @@ export function renderDesign(root) {
               </div>
               <label style="margin:8px 0 4px;color:#fbbf24;">✨ Add Glowing & Campaign Design Stuff</label>
               <div class="row" style="margin-top:0;">
-                <button id="glowFlareBtn" class="btn-outline btn-sm">✨ Lens Flare</button>
-                <button id="glowRingBtn" class="btn-outline btn-sm">⭕ Glow Ring</button>
-                <button id="glowSparkleBtn" class="btn-outline btn-sm">🌟 Sparkles</button>
-                <button id="glowBeamBtn" class="btn-outline btn-sm">⚡ Light Beam</button>
-                <button id="glowFrameBtn" class="btn-outline btn-sm">🔲 Neon Frame</button>
-                <button id="glowSealBtn" class="btn-outline btn-sm">🏅 Glow Seal</button>
-                <button id="glowKenyaBtn" class="btn-outline btn-sm">🇰🇪 Flag Ribbon</button>
-              </div>
-              <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
-                <label style="margin:0 0 4px;color:#fbbf24;">🔥 Top 30 Glowing, Campaign &amp; M-Pesa Elements</label>
+                                                                                                                              </div>
+                            <div style="border-top:1px solid var(--border);margin-top:8px;padding-top:8px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <label style="margin:0;color:#fbbf24;">✨ Top 50 Star &amp; Glowing Design Styles</label>
+                  <span id="glowCountPill" class="pill pill-ok" style="font-size:0.68rem;">0/3 ideal</span>
+                </div>
                 <div class="row" style="margin-top:0;">
-                  <select id="proGlow30Sel" style="flex:1;font-size:0.75rem;">
-                    <option value="">Pick Any of the 30 Pro FX Elements to Insert...</option>
-                    <optgroup label="1–10. Glows, Flares &amp; Light Leaks">
-                      ${PRO_GLOW_CATALOG.glows.map((it) => `<option value="glows:${it.id}">${it.label}</option>`).join("")}
-                    </optgroup>
-                    <optgroup label="11–20. Kenyan Campaign &amp; Pro Depth FX">
-                      ${PRO_GLOW_CATALOG.campaign.map((it) => `<option value="campaign:${it.id}">${it.label}</option>`).join("")}
-                    </optgroup>
-                    <optgroup label="21–30. M-Pesa &amp; Action-Driving Visuals">
-                      ${PRO_GLOW_CATALOG.mpesa.map((it) => `<option value="mpesa:${it.id}">${it.label}</option>`).join("")}
-                    </optgroup>
+                  <select id="starGlow50Sel" style="flex:1;font-size:0.75rem;">
+                    <option value="">Pick From 50 Star &amp; Glow Styles (5 Categories)...</option>
+                    ${Object.values(STAR_GLOW_50).map((cat) => `<optgroup label="${cat.group}">${cat.items.map((it) => `<option value="${it.id}">${it.label}</option>`).join("")}</optgroup>`).join("")}
                   </select>
                 </div>
-                <label style="margin:8px 0 4px;color:#38bdf8;">🎬 15 Pro Depth, LUT Grading &amp; Print Secrets</label>
-                <div class="row" style="margin-top:0;">
+                <div class="row" style="margin-top:5px;">
+                  <select id="starCombo3Sel" style="flex:1;font-size:0.74rem;">
+                    <option value="">⚡ Apply Clean 3-Style Combo (No Clutter)...</option>
+                    ${Object.entries(BEST_3_STYLE_COMBOS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}
+                  </select>
+                  <button id="clearGlowsBtn" class="btn-outline btn-sm" title="Remove all glow layers to start fresh">Clear FX</button>
+                </div>
+                <div class="row" style="margin-top:6px;">
                   <select id="studioLutSel" style="flex:1;font-size:0.74rem;">
                     ${Object.entries(PRO_LUT_PRESETS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join("")}
                   </select>
-                  <button id="studioVigBtn" class="btn-outline btn-sm" title="Darken outer edges by 15–20% to pull eye to center">Vignette: OFF</button>
+                  <button id="studioVigBtn" class="btn-outline btn-sm">Vignette: OFF</button>
                 </div>
                 <div class="row" style="margin-top:5px;">
-                  <button id="studioCmykBtn" class="btn-outline btn-sm" title="Preview how neon RGB greens/yellows look on River Road/Ruiru CMYK printers">🖨 CMYK Check: OFF</button>
-                  <button id="studio3SizeBtn" class="btn-outline btn-sm" title="Apply 3-Size Typography Rule: Massive Headline, Medium Slogan, Small Steps">Aa 3-Size Rule</button>
+                  <button id="studioCmykBtn" class="btn-outline btn-sm">🖨 CMYK Check: OFF</button>
+                  <button id="studio3SizeBtn" class="btn-outline btn-sm">Aa 3-Size Rule</button>
                 </div>
               </div>
             </div>
@@ -780,7 +774,7 @@ export function renderDesign(root) {
       w: Number(raw.w) || 320, h: Number(raw.h) || 200,
       rot: Number(raw.rot) || 0, opacity: raw.opacity ?? 1,
       flipH: Boolean(raw.flipH), flipV: Boolean(raw.flipV), cropZoom: Number(raw.cropZoom) || 1,
-      shadow: raw.shadow || "none", clipToId: raw.clipToId || "", blendMode: raw.blendMode || "source-over", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
+      shadow: raw.shadow || "none", clipToId: raw.clipToId || "", isGlowStyle: Boolean(raw.isGlowStyle), blendMode: raw.blendMode || "source-over", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
       text: raw.text ?? "NEW HEADING", fontSize: Number(raw.fontSize) || 64,
       font: raw.font || "Montserrat", fontWeight: Number(raw.fontWeight) || 800,
       strokeWidth: Number(raw.strokeWidth) || 0, strokeColor: raw.strokeColor || "#000000",
@@ -2620,30 +2614,84 @@ export function renderDesign(root) {
   root.querySelector("#mpDualExportBtn")?.addEventListener("click", runDualExport);
   root.querySelector("#expDualPdfPngBtn")?.addEventListener("click", runDualExport);
 
-  // --- TOP 30 GLOWING/CAMPAIGN ELEMENTS & 15 PRO DEPTH/PHOTO SECRETS ---
-  root.querySelector("#proGlow30Sel")?.addEventListener("change", (e) => {
-    const val = e.target.value; if (!val) return;
-    const [cat, id] = val.split(":");
-    const spec = (PRO_GLOW_CATALOG[cat] || []).find((it) => it.id === id);
+  // --- TOP 50 STAR & GLOWING STYLES + 3-STYLE COMBOS + 2-3 STYLE CLUTTER GUARD ---
+  function updateGlowCounter() {
+    const cnt = layers.filter((l) => !l.hidden && l.isGlowStyle).length;
+    const p = root.querySelector("#glowCountPill");
+    if (p) {
+      p.textContent = `${cnt}/3 ideal`;
+      p.className = cnt <= 3 ? "pill pill-ok" : "pill pill-warn";
+    }
+    return cnt;
+  }
+
+  function insertStarGlowStyle(id, silent = false) {
+    const spec = findStarGlowById(id);
     if (!spec) return;
+    if (spec.isTextPreset) {
+      pushHistory();
+      const t = normalizeLayer({
+        type: "text", name: spec.label, text: "LIPA NA M-PESA",
+        x: Math.round(docW / 2), y: Math.round(docH * 0.24),
+        fontSize: Math.round(docW * 0.088), font: "Montserrat", fontWeight: 900,
+        color: "#FFFFFF", glowColor: spec.fill2 || "#0F172A",
+        effect: "extrude3d", align: "center", isGlowStyle: true
+      });
+      loadGoogleFontOnDemand("Montserrat", () => renderStudio());
+      layers.push(t); selectedId = t.id;
+      syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+      updateGlowCounter();
+      if (!silent) showToast("Added 3D Extruded Light-Box Text!");
+      return;
+    }
+
     const nw = Math.round(docW * spec.w), nh = Math.round(docH * spec.h);
     const nx = Math.round((docW - nw) / 2);
-    const ny = spec.shape === "crowd_silhouette" || spec.shape === "kenya_wave"
+    const ny = (id === "flag_ribbon_gloss" || id === "backlit_papercut" || id === "sunrise_dawn" || id === "laser_grid")
       ? docH - nh
-      : spec.shape === "light_leak" || spec.shape === "spotlight_beam" || spec.shape === "fabric_texture" || spec.shape === "grunge_texture"
+      : (id === "glitter_cascade" || id === "stadium_floodlight" || id === "aurora_borealis" || id === "deep_space_starfield")
         ? 0
         : Math.round((docH - nh) / 2);
+
     addSp({
-      name: spec.label,
-      shape: spec.shape,
+      name: spec.label, shape: id,
       x: nx, y: ny, w: nw, h: nh,
-      fill: spec.fill,
-      opacity: spec.op ?? 1,
+      fill: spec.fill, opacity: spec.op ?? 0.9,
       blendMode: spec.blend || "source-over",
-      glowColor: spec.fill,
-      glowBlur: cat === "glows" ? 20 : 0
+      glowColor: spec.fill, glowBlur: 18,
+      isGlowStyle: true
     });
+    const total = updateGlowCounter();
+    if (!silent && total > 3) {
+      showToast(`Tip: You have ${total} glow styles — keep 2–3 per poster so phone numbers stay crisp!`);
+    }
+  }
+
+  root.querySelector("#starGlow50Sel")?.addEventListener("change", (e) => {
+    if (!e.target.value) return;
+    insertStarGlowStyle(e.target.value, false);
     e.target.value = "";
+  });
+
+  root.querySelector("#starCombo3Sel")?.addEventListener("change", (e) => {
+    const combo = BEST_3_STYLE_COMBOS[e.target.value];
+    if (!combo) return;
+    pushHistory();
+    // Clear older glow layers first so the combo stays strictly at 3 clean styles
+    layers = layers.filter((l) => !l.isGlowStyle);
+    combo.ids.forEach((id) => insertStarGlowStyle(id, true));
+    updateGlowCounter();
+    showToast(`Applied clean 3-style combo: ${combo.label}`);
+    e.target.value = "";
+  });
+
+  root.querySelector("#clearGlowsBtn")?.addEventListener("click", () => {
+    const before = layers.length;
+    pushHistory();
+    layers = layers.filter((l) => !l.isGlowStyle);
+    updateGlowCounter();
+    syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(before !== layers.length ? "Cleared glow FX layers!" : "No glow FX layers to clear.");
   });
 
   root.querySelector("#studioLutSel")?.addEventListener("change", (e) => {
@@ -3201,7 +3249,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=45", false);
+  loadCatalog("./templates/catalog.json?v=46", false);
   switchSub(activeSub);
 
   (async () => {
@@ -3239,6 +3287,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
