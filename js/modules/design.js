@@ -1,18 +1,19 @@
-﻿import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=47";
-import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=47";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=47";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=47";
-import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=47";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=47";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=47";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=47";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=47";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=47";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=47";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=47";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=47";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=47";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=47";
+﻿import { smartPickLayer, isDecorOverlay, isCandidateDigitBox, findDigitBoxGroup, alignDigitBoxRow, addDigitBoxToRow, removeDigitBoxFromRow, fillDigitsIntoRow, createAlignedDigitRow, splitMpesaCardIntoLayers } from "../utils/boxAligner.js?v=48";
+import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=48";
+import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=48";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=48";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=48";
+import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=48";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=48";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=48";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=48";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=48";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=48";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=48";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=48";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=48";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=48";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=48";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -597,7 +598,7 @@ export function renderDesign(root) {
             <button class="canva-dot tb-swatch" data-c="#F59E0B" style="background:#F59E0B;" title="Gold"></button>
             <button class="canva-dot tb-swatch" data-c="#FFFFFF" style="background:#FFFFFF;" title="White"></button>
             <span class="canva-sep"></span>
-            <button id="tbFreeSqueezeBtn" class="btn-sm" title="Allow free squeezing in any direction (width & height independently)">🔓 Squeeze: ON</button><button id="fitBesidePhotoBtn" class="btn-outline" title="Auto-fit selected M-Pesa card or element neatly beside your photo">◫ Fit Beside Photo</button><button id="tbFlipOrientBtn" class="btn-outline" title="Flip Canvas between Portrait & Landscape">⇄ Portrait/Land</button><button id="tbCropBtn" class="btn-outline" title="Cycle Crop / Zoom Fit">⌌ Crop</button>
+            <button id="tbFreeSqueezeBtn" class="btn-sm" title="Allow free squeezing in any direction (width & height independently)">🔓 Squeeze: ON</button><button id="fitBesidePhotoBtn" class="btn-outline" title="Auto-fit selected M-Pesa card or element neatly beside your photo">◫ Fit Beside Photo</button><button id="tbFlipOrientBtn" class="btn-outline" title="Flip Canvas between Portrait & Landscape">⇄ Portrait/Land</button><button id="tbAlignBoxesBtn" class="btn-sm" style="background:#00A651;color:#fff;" title="Align Till, Paybill, Pochi or Send Money digit boxes in 1 click">⊞ Align Boxes</button><button id="tbCropBtn" class="btn-outline" title="Cycle Crop / Zoom Fit">⌌ Crop</button>
             <button id="tbFlipHBtn" class="btn-outline" title="Flip Horizontal">⇄ Flip H</button>
             <button id="tbFlipVBtn" class="btn-outline" title="Flip Vertical">⇅ Flip V</button>
             <span title="Transparency" style="display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--muted);">
@@ -640,6 +641,30 @@ export function renderDesign(root) {
             <button id="clipToPhotoBtn" class="btn-outline" title="Clip or unclip selected element strictly inside the base photo">📌 Clip Inside</button><button id="delSubPhotoBtn" class="btn-danger" title="Delete selected added photo or patch">🗑 Del Photo</button>
             <button id="bakePhotoBtn" class="btn-sm" style="background:#22c55e;color:#052e16;" title="Flatten overlays into base photo">🔗 Merge</button>
             <button id="restoreBasePhotoBtn" class="btn-outline" title="Restore original uploaded photo">↺ Restore</button>
+          </div>
+
+          <!-- ⊞ DIGIT-BOX ALIGNER & INDIVIDUAL ELEMENT ACTION BAR -->
+          <div id="boxAlignBar" class="canva-topbar" style="display:none;border-color:#00A651;background:rgba(0,166,81,0.14);margin-top:-4px;gap:5px;">
+            <span style="font-size:0.72rem;font-weight:800;color:#4ade80;">⊞ Boxes:</span>
+            <button id="baAutoAlignBtn" class="btn-sm" style="background:#00A651;color:#fff;" title="Straighten row, equalize box sizes, space evenly & center">⊞ Auto-Align Row</button>
+            <button class="btn-outline btn-sm ba-gap-btn" data-gap="8" title="Tight spacing">Tight</button>
+            <button class="btn-outline btn-sm ba-gap-btn" data-gap="14" title="Normal spacing">Normal</button>
+            <button class="btn-outline btn-sm ba-gap-btn" data-gap="22" title="Wide spacing">Wide</button>
+            <button class="btn-outline btn-sm ba-pos-btn" data-align="left" title="Align row left">⬅</button>
+            <button class="btn-outline btn-sm ba-pos-btn" data-align="center" title="Center row on poster">↔</button>
+            <button class="btn-outline btn-sm ba-pos-btn" data-align="right" title="Align row right">➡</button>
+            <button id="baAddBoxBtn" class="btn-outline btn-sm" title="Add another box to this row & re-align">+ Box</button>
+            <button id="baDelBoxBtn" class="btn-outline btn-sm" title="Remove 1 box & re-align">− Box</button>
+            <input id="baDigitsIn" placeholder="0742790442 / 418433" style="width:136px;padding:4px 7px;font-size:0.74rem;" />
+            <button id="baFillBtn" class="btn-outline btn-sm" title="Put these digits inside the aligned boxes">🔢 Fill</button>
+            <button id="baBlankBtn" class="btn-outline btn-sm" title="Clear digits to blank write-in boxes">☐ Blank</button>
+            <select id="baInsertRowSel" style="width:168px;padding:4px 6px;font-size:0.73rem;">
+              <option value="">+ Insert Aligned Boxes...</option>
+              <option value="pochi">10-Box Pochi la Biashara</option>
+              <option value="till">6-Box Buy Goods Till</option>
+              <option value="paybill">6-Box Paybill Number</option>
+              <option value="send_money">10-Box Send Money</option>
+            </select>
           </div>
 
           <!-- FLOATING ELEMENT ACTION PILL (Replace / Lock / Duplicate / Delete — like Canva screenshot) -->
@@ -812,7 +837,7 @@ export function renderDesign(root) {
       w: Number(raw.w) || 320, h: Number(raw.h) || 200,
       rot: Number(raw.rot) || 0, opacity: raw.opacity ?? 1,
       flipH: Boolean(raw.flipH), flipV: Boolean(raw.flipV), cropZoom: Number(raw.cropZoom) || 1,
-      shadow: raw.shadow || "none", clipToId: raw.clipToId || "", isGlowStyle: Boolean(raw.isGlowStyle), starCount: Number(raw.starCount) || 12, starStyle: raw.starStyle || "classic", starScale: Number(raw.starScale) || 1, starSeed: Number(raw.starSeed) || 77, starBorder: raw.starBorder || "none", blendMode: raw.blendMode || "source-over", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
+      shadow: raw.shadow || "none", clipToId: raw.clipToId || "", isGlowStyle: Boolean(raw.isGlowStyle), isDigitBox: Boolean(raw.isDigitBox), starCount: Number(raw.starCount) || 12, starStyle: raw.starStyle || "classic", starScale: Number(raw.starScale) || 1, starSeed: Number(raw.starSeed) || 77, starBorder: raw.starBorder || "none", blendMode: raw.blendMode || "source-over", glowColor: raw.glowColor || "", glowBlur: Number(raw.glowBlur) || 0, borderWidth: Number(raw.borderWidth) || 0, borderColor: raw.borderColor || "#F59E0B", locked: Boolean(raw.locked), hidden: Boolean(raw.hidden),
       text: raw.text ?? "NEW HEADING", fontSize: Number(raw.fontSize) || 64,
       font: raw.font || "Montserrat", fontWeight: Number(raw.fontWeight) || 800,
       strokeWidth: Number(raw.strokeWidth) || 0, strokeColor: raw.strokeColor || "#000000",
@@ -2664,6 +2689,198 @@ export function renderDesign(root) {
   root.querySelector("#mpDualExportBtn")?.addEventListener("click", runDualExport);
   root.querySelector("#expDualPdfPngBtn")?.addEventListener("click", runDualExport);
 
+  // --- ⊞ DIGIT-BOX ALIGNER & CONTEXTUAL FLOATING PILL ICONS ---
+  let curBoxGap = 14, curBoxAlign = "center";
+
+  // Dynamically add 1-click contextual icon buttons directly onto the floating element action pill
+  const flAnchor = root.querySelector("#flLockBtn");
+  const flBar = flAnchor?.parentElement || null;
+  let flEditTxtBtn = null, flRepTxtBtn = null, flAlignBoxBtn = null, flSplitCardBtn = null, flSendBehindBtn = null;
+  if (flBar && !flBar.querySelector("#flEditTxtBtn")) {
+    const mkPillBtn = (id, label, title, bgStyle = "") => {
+      const b = document.createElement("button");
+      b.id = id; b.type = "button"; b.textContent = label; b.title = title;
+      b.className = bgStyle ? "btn-sm" : "btn-outline btn-sm";
+      if (bgStyle) b.style.cssText = bgStyle;
+      b.style.display = "none";
+      flBar.insertBefore(b, flAnchor);
+      return b;
+    };
+    flEditTxtBtn    = mkPillBtn("flEditTxtBtn", "✏ Edit", "Edit this text inline immediately", "background:#0ea5e9;color:#082f49;padding:3px 8px;font-size:0.74rem;");
+    flRepTxtBtn     = mkPillBtn("flRepTxtBtn", "⇄ Replace", "Replace this text quickly");
+    flAlignBoxBtn   = mkPillBtn("flAlignBoxBtn", "⊞ Align", "Auto-align all Till / Paybill / Pochi digit boxes in this row", "background:#00A651;color:#fff;padding:3px 8px;font-size:0.74rem;");
+    flSplitCardBtn  = mkPillBtn("flSplitCardBtn", "✂ Parts", "Break M-Pesa card into individually clickable text & boxes", "background:#f59e0b;color:#0f172a;padding:3px 8px;font-size:0.74rem;");
+    flSendBehindBtn = mkPillBtn("flSendBehindBtn", "⬇ Behind Text", "Send glow/sparkles behind text & boxes");
+
+    flEditTxtBtn.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (sel && sel.type === "text") openInlineTextEditor(sel);
+    });
+    flRepTxtBtn.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel || sel.type !== "text") return;
+      const next = prompt("Replace text:", sel.text || "");
+      if (next !== null && next.trim() !== "") {
+        pushHistory(); sel.text = next; sel._enText = null;
+        syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+        showToast("Replaced text!");
+      }
+    });
+    flAlignBoxBtn.addEventListener("click", () => {
+      const bar = root.querySelector("#boxAlignBar"); if (bar) bar.style.display = "flex";
+      const sel = layers.find((l) => l.id === selectedId);
+      pushHistory();
+      const res = alignDigitBoxRow(layers, docW, sel, { gap: curBoxGap, align: curBoxAlign, fitFullWidth: true });
+      if (res) {
+        syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+        showToast(`Aligned ${res.count} digit boxes evenly (${res.targetW}×${res.targetH}px, gap ${res.gap}px)!`);
+      } else {
+        showToast("No row of 2+ digit boxes found — pick a row from '+ Insert Aligned Boxes...' above!");
+      }
+    });
+    flSplitCardBtn.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel || sel.type !== "mpesa_card") return;
+      pushHistory();
+      const idx = layers.indexOf(sel);
+      const parts = splitMpesaCardIntoLayers(sel, normalizeLayer);
+      layers.splice(idx, 1, ...parts);
+      selectedId = parts[3]?.id || parts[0]?.id || null;
+      parts.forEach((p) => { if (p.type === "text") loadGoogleFontOnDemand(p.font, () => renderStudio()); });
+      syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+      showToast("Split M-Pesa card! Click 'POCHI LA BIASHARA' or any digit box individually to edit or delete.");
+    });
+    flSendBehindBtn.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel) return;
+      pushHistory();
+      const curIdx = layers.indexOf(sel);
+      if (curIdx >= 0) {
+        layers.splice(curIdx, 1);
+        const firstTextIdx = layers.findIndex((l) => l.type === "text" || isCandidateDigitBox(l, docW));
+        layers.splice(firstTextIdx >= 0 ? firstTextIdx : 0, 0, sel);
+        renderLayersPanel(); renderStudio(); flushAutoSave();
+        showToast(`Moved "${sel.name}" behind text & boxes!`);
+      }
+    });
+  }
+
+  function syncFloatingQuickIcons(sel) {
+    if (!sel) return;
+    const isTxt = sel.type === "text";
+    const isCard = sel.type === "mpesa_card";
+    const isBox = isCandidateDigitBox(sel, docW) || Boolean(findDigitBoxGroup(layers, sel, docW));
+    const isFx = isDecorOverlay(sel);
+    if (flEditTxtBtn) flEditTxtBtn.style.display = isTxt ? "inline-block" : "none";
+    if (flRepTxtBtn) flRepTxtBtn.style.display = isTxt ? "inline-block" : "none";
+    if (flAlignBoxBtn) flAlignBoxBtn.style.display = (isBox && !isFx) ? "inline-block" : "none";
+    if (flSplitCardBtn) flSplitCardBtn.style.display = isCard ? "inline-block" : "none";
+    if (flSendBehindBtn) flSendBehindBtn.style.display = isFx ? "inline-block" : "none";
+    // Auto-reveal the Box Aligner bar when a digit box is clicked
+    const bar = root.querySelector("#boxAlignBar");
+    if (bar && isCandidateDigitBox(sel, docW)) bar.style.display = "flex";
+  }
+
+  root.querySelector("#tbAlignBoxesBtn")?.addEventListener("click", () => {
+    const bar = root.querySelector("#boxAlignBar");
+    if (!bar) return;
+    const opening = bar.style.display === "none";
+    bar.style.display = opening ? "flex" : "none";
+    if (opening) {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (findDigitBoxGroup(layers, sel, docW)) {
+        pushHistory();
+        const res = alignDigitBoxRow(layers, docW, sel, { gap: curBoxGap, align: curBoxAlign, fitFullWidth: true });
+        if (res) {
+          syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+          showToast(`Auto-aligned ${res.count} boxes! Use the green bar to adjust spacing, add/remove boxes, or fill digits.`);
+        }
+      } else {
+        showToast("Box Aligner open — insert a 6-box Till/Paybill or 10-box Pochi/Send Money row!");
+      }
+    }
+  });
+
+  root.querySelector("#baAutoAlignBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    pushHistory();
+    const res = alignDigitBoxRow(layers, docW, sel, { gap: curBoxGap, align: curBoxAlign, fitFullWidth: true });
+    if (!res) { showToast("No row of 2+ boxes found yet — pick a row from '+ Insert Aligned Boxes...'."); return; }
+    syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(`Aligned ${res.count} boxes cleanly!`);
+  });
+
+  root.querySelectorAll(".ba-gap-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      curBoxGap = Number(btn.dataset.gap) || 14;
+      const sel = layers.find((l) => l.id === selectedId);
+      pushHistory();
+      const res = alignDigitBoxRow(layers, docW, sel, { gap: curBoxGap, align: curBoxAlign, fitFullWidth: true });
+      if (res) { renderStudio(); flushAutoSave(); showToast(`Box gap set to ${curBoxGap}px`); }
+    });
+  });
+
+  root.querySelectorAll(".ba-pos-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      curBoxAlign = btn.dataset.align || "center";
+      const sel = layers.find((l) => l.id === selectedId);
+      pushHistory();
+      const res = alignDigitBoxRow(layers, docW, sel, { gap: curBoxGap, align: curBoxAlign, fitFullWidth: false });
+      if (res) { renderStudio(); flushAutoSave(); showToast(`Aligned box row: ${curBoxAlign}`); }
+    });
+  });
+
+  root.querySelector("#baAddBoxBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    pushHistory();
+    const added = addDigitBoxToRow(layers, docW, sel, normalizeLayer);
+    if (!added) { showToast("Select or insert a digit-box row first (max 14 boxes)."); return; }
+    selectedId = added.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+    showToast("Added box & re-aligned row!");
+  });
+
+  root.querySelector("#baDelBoxBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    pushHistory();
+    const keep = removeDigitBoxFromRow(layers, docW, sel);
+    if (!keep) { showToast("Need at least 2 boxes in the row."); return; }
+    selectedId = keep.id; syncInspector(); renderLayersPanel(); renderStudio(); flushAutoSave();
+    showToast("Removed box & re-aligned row!");
+  });
+
+  root.querySelector("#baFillBtn")?.addEventListener("click", () => {
+    const val = (root.querySelector("#baDigitsIn")?.value || "").trim();
+    const sel = layers.find((l) => l.id === selectedId);
+    pushHistory();
+    const res = fillDigitsIntoRow(layers, docW, sel, val, normalizeLayer);
+    if (!res) { showToast("No digit-box row found — insert one first!"); return; }
+    loadGoogleFontOnDemand("Anton", () => renderStudio());
+    renderLayersPanel(); renderStudio(); flushAutoSave();
+    showToast(val ? `Filled ${res.filled}/${res.count} digit boxes!` : "Cleared digits!");
+  });
+
+  root.querySelector("#baBlankBtn")?.addEventListener("click", () => {
+    const sel = layers.find((l) => l.id === selectedId);
+    pushHistory();
+    const res = fillDigitsIntoRow(layers, docW, sel, "", normalizeLayer);
+    if (!res) { showToast("No digit-box row found."); return; }
+    if (root.querySelector("#baDigitsIn")) root.querySelector("#baDigitsIn").value = "";
+    renderLayersPanel(); renderStudio(); flushAutoSave();
+    showToast(`Cleared all ${res.count} boxes for write-in!`);
+  });
+
+  root.querySelector("#baInsertRowSel")?.addEventListener("change", (e) => {
+    if (!e.target.value) return;
+    pushHistory();
+    const created = createAlignedDigitRow(e.target.value, docW, docH, normalizeLayer);
+    layers.push(...created);
+    selectedId = created[0].id;
+    loadGoogleFontOnDemand("Montserrat", () => renderStudio());
+    syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(`Inserted aligned ${created[0].text} row — click title or any box to edit!`);
+    e.target.value = "";
+  });
+
   // Live Sparkles Box Controls + Ballot Tick Button
   root.querySelector("#glowTickBtn")?.addEventListener("click", () => addSp({
     name: "☑ Glowing Ballot Tick", shape: "glowing_ballot_tick",
@@ -3320,7 +3537,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=47", false);
+  loadCatalog("./templates/catalog.json?v=48", false);
   switchSub(activeSub);
 
   (async () => {
@@ -3358,6 +3575,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
