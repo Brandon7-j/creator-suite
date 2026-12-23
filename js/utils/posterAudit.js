@@ -1,6 +1,25 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=43";
+﻿import { generateQrDataUrl } from "./designTemplates.js?v=44";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h || "");
+
+const POSTER_TYPOS = [
+  [/\bteh\b/gi, "the"], [/\brecieve\b/gi, "receive"], [/\bmanagment\b/gi, "management"],
+  [/\bexperiance\b/gi, "experience"], [/\bproffesional\b/gi, "professional"],
+  [/\bsucessful\b/gi, "successful"], [/\bbussiness\b/gi, "business"],
+  [/\bservies\b/gi, "services"], [/\bavailabe\b/gi, "available"],
+  [/\bdiscoun\b/gi, "discount"], [/\bcontac\b/gi, "contact"],
+  [/\bdelievery\b/gi, "delivery"], [/\boppening\b/gi, "opening"],
+  [/\bregistraton\b/gi, "registration"], [/\binvitaton\b/gi, "invitation"],
+  [/\b(\w+)\s+\1\b/gi, "$1"], [/\s+,/g, ","], [/\s+\./g, "."], [/[ \t]{2,}/g, " "]
+];
+
+const POSTER_FILLERS = [
+  [/\bin order to\b/gi, "to"],
+  [/\bdue to the fact that\b/gi, "because"],
+  [/\bat this point in time\b/gi, "now"],
+  [/\bfor more information please\b/gi, "Info:"],
+  [/\bwe are pleased to announce that\b/gi, ""]
+];
 
 function hexToRgb(hex) {
   if (!isHex(hex)) return { r: 15, g: 23, b: 42 };
@@ -51,21 +70,16 @@ function estimateWhiteSpacePct(docW, docH, layers, getBounds) {
     if (el.hidden) return;
     if (el.type === "shape" && ["spotlight", "sparkles", "lens_flare", "light_beam", "neon_frame", "floor_shadow", "scrim"].includes(el.shape)) return;
     const b = getBounds(el);
-    // Ignore full-bleed background panels
     if (el.type === "shape" && b.w >= docW * 0.88 && b.h >= docH * 0.88) return;
     boxes.push(b);
   });
-
   for (let r = 0; r < rows; r++) {
     const py = ((r + 0.5) / rows) * docH;
     for (let c = 0; c < cols; c++) {
       const px = ((c + 0.5) / cols) * docW;
       for (let i = 0; i < boxes.length; i++) {
         const b = boxes[i];
-        if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) {
-          filled++;
-          break;
-        }
+        if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) { filled++; break; }
       }
     }
   }
@@ -78,94 +92,111 @@ export function evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, get
   const images = visible.filter((l) => l.type === "image");
   const checks = [];
 
+  const sortedTexts = [...texts].sort((a, b) => (Number(b.fontSize) || 24) - (Number(a.fontSize) || 24));
+  const topHeadline = sortedTexts[0] || null;
+  const smallestText = sortedTexts[sortedTexts.length - 1] || null;
+  const maxF = topHeadline ? (Number(topHeadline.fontSize) || 24) : 0;
+  const minF = smallestText ? (Number(smallestText.fontSize) || 24) : 0;
+
   // --- 1. VISUAL STRUCTURE & LAYOUT ---
-  const sizes = texts.map((t) => Number(t.fontSize) || 24).sort((a, b) => b - a);
-  const maxF = sizes[0] || 0;
-  const minF = sizes[sizes.length - 1] || 0;
   const hierRatio = minF > 0 ? maxF / minF : 0;
   checks.push({
-    pillar: "Layout",
-    name: "Visual Hierarchy",
+    id: "p_hierarchy", pillar: "Layout", name: "Visual Hierarchy",
     pass: texts.length >= 2 && hierRatio >= 1.45,
     status: texts.length < 2 ? "warn" : hierRatio >= 1.45 ? "ok" : "miss",
-    detail: texts.length < 2 ? "Add a headline + supporting details" : `Ratio ${hierRatio.toFixed(1)}× (Headline ${maxF}px vs Body ${minF}px)`
+    detail: texts.length < 2 ? "Add a headline + supporting details" : `Ratio ${hierRatio.toFixed(1)}× (Headline ${maxF}px vs Body ${minF}px)`,
+    targetId: topHeadline?.id || null
   });
 
   const wsPct = estimateWhiteSpacePct(docW, docH, visible, getBounds);
   const wsGood = wsPct >= 26 && wsPct <= 62;
   checks.push({
-    pillar: "Layout",
-    name: "White Space (30–40%)",
+    id: "p_whitespace", pillar: "Layout", name: "White Space (30–40%)",
     pass: wsGood,
     status: wsGood ? "ok" : "warn",
-    detail: `${wsPct}% open space ${wsPct < 26 ? "(Too cluttered)" : wsPct > 62 ? "(Add visual focus)" : "(Balanced)"}`
+    detail: `${wsPct}% open space ${wsPct < 26 ? "(Too cluttered)" : wsPct > 62 ? "(Add visual focus)" : "(Balanced)"}`,
+    targetId: null
   });
 
-  const marginX = docW * 0.03, marginY = docH * 0.03;
   const clipped = visible.filter((el) => {
     if (el.type === "shape" && (el.w >= docW * 0.9 || ["kenya_ribbon", "scrim", "paper_tear", "light_beam", "blob"].includes(el.shape))) return false;
     const b = getBounds(el);
     return b.x < -8 || b.y < -8 || b.x + b.w > docW + 8 || b.y + b.h > docH + 8;
   });
-  const topHeadline = texts.find((t) => t.fontSize === maxF);
   const topFlowOk = topHeadline ? getBounds(topHeadline).y < docH * 0.55 : false;
   checks.push({
-    pillar: "Layout",
-    name: "Logical Flow & Margins",
+    id: "p_flow", pillar: "Layout", name: "Logical Flow & Margins",
     pass: clipped.length === 0 && topFlowOk,
     status: clipped.length === 0 && topFlowOk ? "ok" : "warn",
-    detail: clipped.length ? `${clipped.length} element(s) extend past edges` : topFlowOk ? "Top-to-bottom flow aligned" : "Move main headline into upper half"
+    detail: clipped.length ? `${clipped.length} element(s) extend past edges` : topFlowOk ? "Top-to-bottom flow aligned" : "Move main headline into upper half",
+    targetId: clipped[0]?.id || topHeadline?.id || null
   });
 
   // --- 2. TYPOGRAPHY & READABILITY ---
   const minHeadTarget = Math.round(docW * 0.048);
   const minBodyTarget = Math.round(docW * 0.017);
-  const distOk = maxF >= minHeadTarget && minF >= minBodyTarget;
+  const tinyText = texts.find((t) => (Number(t.fontSize) || 24) < minBodyTarget);
+  const distOk = maxF >= minHeadTarget && !tinyText;
   checks.push({
-    pillar: "Typography",
-    name: "Distance Legibility",
+    id: "p_legibility", pillar: "Typography", name: "Distance Legibility",
     pass: distOk,
     status: distOk ? "ok" : "miss",
-    detail: distOk ? `Readable from afar (${maxF}px / ${minF}px)` : `Headline ≥${minHeadTarget}px & body ≥${minBodyTarget}px recommended`
+    detail: distOk ? `Readable from afar (${maxF}px / ${minF}px)` : `Headline ≥${minHeadTarget}px & body ≥${minBodyTarget}px recommended`,
+    targetId: maxF < minHeadTarget ? topHeadline?.id : tinyText?.id || null
   });
 
   const fontFamilies = [...new Set(texts.map((t) => (t.font || "Montserrat").split(",")[0].replace(/["']/g, "").trim()))];
   const fontOk = fontFamilies.length >= 1 && fontFamilies.length <= 2;
   checks.push({
-    pillar: "Typography",
-    name: "Simple Font Pairing (1–2)",
+    id: "p_fonts", pillar: "Typography", name: "Simple Font Pairing (1–2)",
     pass: fontOk,
     status: fontOk ? "ok" : "warn",
-    detail: `${fontFamilies.length} font(s): ${fontFamilies.slice(0, 3).join(", ") || "None"}`
+    detail: `${fontFamilies.length} font(s): ${fontFamilies.slice(0, 3).join(", ") || "None"}`,
+    targetId: texts.find((t) => t.font !== topHeadline?.font)?.id || topHeadline?.id || null
   });
 
-  const allWords = texts.map((t) => t.text.trim().split(/\s+/).filter(Boolean).length);
-  const totalWords = allWords.reduce((a, b) => a + b, 0);
-  const maxBlockWords = Math.max(0, ...allWords);
-  const conciseOk = totalWords <= 75 && maxBlockWords <= 24;
+  const wordyLayer = texts.find((t) => t.text.trim().split(/\s+/).filter(Boolean).length > 24);
+  const totalWords = texts.reduce((sum, t) => sum + t.text.trim().split(/\s+/).filter(Boolean).length, 0);
+  const maxBlockWords = Math.max(0, ...texts.map((t) => t.text.trim().split(/\s+/).filter(Boolean).length));
+  const conciseOk = totalWords <= 75 && !wordyLayer;
   checks.push({
-    pillar: "Typography",
-    name: "Concise Copy",
+    id: "p_concise", pillar: "Typography", name: "Concise Copy",
     pass: conciseOk,
     status: conciseOk ? "ok" : "warn",
-    detail: `${totalWords} total words (max block: ${maxBlockWords}w)`
+    detail: `${totalWords} total words (max block: ${maxBlockWords}w)`,
+    targetId: wordyLayer?.id || topHeadline?.id || null
+  });
+
+  let typoLayer = null, typoSample = "";
+  for (const t of texts) {
+    for (const [rx] of POSTER_TYPOS) {
+      const m = t.text.match(rx);
+      if (m) { typoLayer = t; typoSample = m[0].trim() || "double space"; break; }
+    }
+    if (typoLayer) break;
+  }
+  checks.push({
+    id: "p_typos", pillar: "Typography", name: "Zero Typos & Spacing",
+    pass: !typoLayer,
+    status: typoLayer ? "miss" : "ok",
+    detail: typoLayer ? `Found "${typoSample}" in "${typoLayer.name}"` : "Clean spelling & punctuation",
+    targetId: typoLayer?.id || null
   });
 
   // --- 3. COLOR & GRAPHICS ---
-  let lowContrastCount = 0;
-  let worstRatio = 21;
+  let lowContrastCount = 0, worstRatio = 21, lowContrastLayer = null;
   texts.forEach((t) => {
     const bgBehind = getEffectiveBgBehind(t, layers, docBg, getBounds);
     const cr = contrast(t.color || "#0F172A", bgBehind);
     if (cr < worstRatio) worstRatio = cr;
-    if (cr < 4.2) lowContrastCount++;
+    if (cr < 4.2) { lowContrastCount++; if (!lowContrastLayer) lowContrastLayer = t; }
   });
   checks.push({
-    pillar: "Color",
-    name: "High Contrast Text",
+    id: "p_contrast", pillar: "Color", name: "High Contrast Text",
     pass: lowContrastCount === 0 && texts.length > 0,
     status: lowContrastCount === 0 ? "ok" : "miss",
-    detail: lowContrastCount === 0 ? `Crisp readability (min ${worstRatio.toFixed(1)}:1)` : `${lowContrastCount} text block(s) below 4.2:1 contrast`
+    detail: lowContrastCount === 0 ? `Crisp readability (min ${worstRatio.toFixed(1)}:1)` : `${lowContrastCount} text block(s) below 4.2:1 contrast`,
+    targetId: lowContrastLayer?.id || null
   });
 
   const brandColors = new Set();
@@ -176,49 +207,53 @@ export function evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, get
   });
   const palOk = brandColors.size >= 1 && brandColors.size <= 3;
   checks.push({
-    pillar: "Color",
-    name: "2–3 Color Palette",
+    id: "p_palette", pillar: "Color", name: "2–3 Color Palette",
     pass: palOk,
     status: palOk ? "ok" : "warn",
-    detail: `${brandColors.size} brand color(s) ${brandColors.size > 3 ? "(Simplify to 2–3)" : "(Cohesive)"}`
+    detail: `${brandColors.size} brand color(s) ${brandColors.size > 3 ? "(Simplify to 2–3)" : "(Cohesive)"}`,
+    targetId: null
   });
 
-  let lowResImgs = 0;
+  let lowResImgs = 0, lowResLayer = null;
   images.forEach((imLayer) => {
     if (imLayer.iconifyName || (imLayer.src || "").startsWith("data:image/svg")) return;
     const im = imgCache?.get(imLayer.src);
-    if (im && (im.naturalWidth < imLayer.w * 0.7 || im.naturalHeight < imLayer.h * 0.7)) lowResImgs++;
+    if (im && (im.naturalWidth < imLayer.w * 0.7 || im.naturalHeight < imLayer.h * 0.7)) {
+      lowResImgs++;
+      if (!lowResLayer) lowResLayer = imLayer;
+    }
   });
   checks.push({
-    pillar: "Graphics",
-    name: "Sharp Visuals (Print Ready)",
+    id: "p_sharp", pillar: "Graphics", name: "Sharp Visuals (Print Ready)",
     pass: lowResImgs === 0,
     status: lowResImgs === 0 ? "ok" : "warn",
-    detail: images.length === 0 ? "Vector crisp (300 DPI ready)" : lowResImgs === 0 ? `${images.length} sharp graphic(s)` : `${lowResImgs} photo(s) may blur when printed`
+    detail: images.length === 0 ? "Vector crisp (300 DPI ready)" : lowResImgs === 0 ? `${images.length} sharp graphic(s)` : `${lowResImgs} photo(s) may blur when printed`,
+    targetId: lowResLayer?.id || null
   });
 
   // --- 4. PURPOSE & MESSAGING ---
   const headWords = topHeadline ? topHeadline.text.trim().split(/\s+/).filter(Boolean).length : 0;
   const focusOk = Boolean(topHeadline) && headWords >= 1 && headWords <= 9;
   checks.push({
-    pillar: "Message",
-    name: "Focused Main Headline",
+    id: "p_headline", pillar: "Message", name: "Focused Main Headline",
     pass: focusOk,
     status: focusOk ? "ok" : "warn",
-    detail: focusOk ? `Punchy ${headWords}-word main hook` : "Keep main headline under 9 words"
+    detail: focusOk ? `Punchy ${headWords}-word main hook` : "Keep main headline under 9 words",
+    targetId: topHeadline?.id || null
   });
 
   const combinedText = texts.map((t) => t.text).join(" ");
   const hasAction = /(call|whatsapp|book|visit|register|order|join|scan|pay|buy|apply|rsvp|enroll|vote|learn|attend|piga|agiza|jiunge|weka|lipa|nunua)/i.test(combinedText);
   const hasContactOrDetail = /(\b07\d{2}|\b01\d{2}|\+254|\d{3}\s*\d{3}|https?:\/\/|@|am\b|pm\b|sat|sun|mon|tue|wed|thu|fri|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|ruiru|nairobi|hall|ground|till|paybill)/i.test(combinedText);
   const hasQr = images.some((i) => /qr/i.test(i.name || ""));
-  const hasMpesaWidget = visible.some((l) => l.type === "mpesa_card"); const ctaOk = hasMpesaWidget || (hasAction && (hasContactOrDetail || hasQr));
+  const hasMpesaWidget = visible.some((l) => l.type === "mpesa_card");
+  const ctaOk = hasMpesaWidget || (hasAction && (hasContactOrDetail || hasQr));
   checks.push({
-    pillar: "Message",
-    name: "Clear Call to Action (CTA)",
+    id: "p_cta", pillar: "Message", name: "Clear Call to Action (CTA)",
     pass: ctaOk,
     status: ctaOk ? "ok" : "miss",
-    detail: ctaOk ? `Action + ${hasQr ? "QR / " : ""}contact/date ready` : "Add CTA verb + phone, date, venue, or QR"
+    detail: ctaOk ? `Action + ${hasQr ? "QR / " : ""}contact/date ready` : "Add CTA verb + phone, date, venue, or QR",
+    targetId: null
   });
 
   const passed = checks.filter((c) => c.pass).length;
@@ -226,82 +261,183 @@ export function evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, get
   return { score, passed, total: checks.length, whiteSpacePct: wsPct, checks, missingCta: !ctaOk };
 }
 
-export function autoFixPosterLayers({ docW, docH, docBg, layers, getBounds }) {
+// Click-to-Fix a SINGLE poster rule directly on the canvas
+export function autoFixSinglePosterRule({ ruleId, docW, docH, docBg, layers, imgCache, getBounds, addCtaFn, upscaleLayerFn }) {
   const texts = layers.filter((l) => !l.hidden && !l.locked && l.type === "text" && (l.text || "").trim());
+  const sortedTexts = [...texts].sort((a, b) => (Number(b.fontSize) || 24) - (Number(a.fontSize) || 24));
+  const topHead = sortedTexts[0] || null;
   const changes = [];
 
-  if (texts.length) {
-    // 1. Enforce 2-Font Limit (Heading font + Clean Sans body font)
-    const sortedBySize = [...texts].sort((a, b) => (b.fontSize || 0) - (a.fontSize || 0));
-    const headFont = (sortedBySize[0].font || "Montserrat").split(",")[0].replace(/["']/g, "").trim();
-    const bodyFont = headFont === "Inter" ? "Montserrat" : "Inter";
-    const maxF = sortedBySize[0].fontSize || 50;
-
-    texts.forEach((t, idx) => {
-      const isHead = t.fontSize >= maxF * 0.72 || idx === 0;
-      t.font = isHead ? headFont : bodyFont;
-    });
-    changes.push(`Locked fonts to ${headFont} + ${bodyFont}`);
-
-    // 2. Enforce Distance Legibility & Visual Hierarchy
-    const targetHead = Math.round(docW * 0.062);
-    const targetMinBody = Math.round(docW * 0.022);
-    if (sortedBySize[0].fontSize < targetHead) {
-      sortedBySize[0].fontSize = targetHead;
-      changes.push(`Boosted headline to ${targetHead}px`);
+  if (ruleId === "p_hierarchy") {
+    if (topHead) {
+      const targetHead = Math.max(Math.round(docW * 0.068), Number(topHead.fontSize) || 56);
+      topHead.fontSize = Math.min(180, targetHead);
+      topHead.fontWeight = 900;
+      sortedTexts.slice(1).forEach((t) => {
+        if (t.fontSize > topHead.fontSize * 0.62) t.fontSize = Math.max(Math.round(docW * 0.024), Math.round(topHead.fontSize * 0.50));
+      });
+      changes.push(`Enforced hierarchy (Headline ${topHead.fontSize}px > supporting text)`);
     }
-    texts.forEach((t) => {
-      if (t !== sortedBySize[0] && t.fontSize < targetMinBody) t.fontSize = targetMinBody;
+  } else if (ruleId === "p_whitespace") {
+    const ws = estimateWhiteSpacePct(docW, docH, layers.filter((l) => !l.hidden), getBounds);
+    const factor = ws < 26 ? 0.88 : ws > 62 ? 1.12 : 1;
+    if (factor !== 1) {
+      layers.forEach((el) => {
+        if (el.hidden || el.locked) return;
+        if (el.type === "shape" && el.w >= docW * 0.88) return;
+        if (el.type === "text") {
+          el.fontSize = Math.max(18, Math.min(200, Math.round(el.fontSize * factor)));
+        } else {
+          const cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+          el.w = Math.max(36, Math.round(el.w * factor));
+          el.h = Math.max(24, Math.round(el.h * factor));
+          el.x = Math.round(cx - el.w / 2);
+          el.y = Math.round(cy - el.h / 2);
+        }
+      });
+      changes.push(ws < 26 ? "Scaled elements gently to open 30–40% breathing space" : "Enlarged focal elements to balance empty space");
+    }
+  } else if (ruleId === "p_flow") {
+    const padX = Math.round(docW * 0.05), padY = Math.round(docH * 0.045);
+    let moved = 0;
+    layers.forEach((el) => {
+      if (el.hidden || el.locked) return;
+      if (el.type === "shape" && (el.w >= docW * 0.88 || ["kenya_ribbon", "scrim", "paper_tear", "light_beam", "blob"].includes(el.shape))) return;
+      const b = getBounds(el);
+      let dx = 0, dy = 0;
+      if (b.x < padX) dx = padX - b.x;
+      else if (b.x + b.w > docW - padX) dx = (docW - padX) - (b.x + b.w);
+      if (b.y < padY) dy = padY - b.y;
+      else if (b.y + b.h > docH - padY) dy = (docH - padY) - (b.y + b.h);
+      if (dx || dy) { el.x = Math.round(el.x + dx); el.y = Math.round(el.y + dy); moved++; }
     });
-
-    // 3. Enforce WCAG High Contrast against actual shape/background behind each text
-    let contrastFixed = 0;
+    if (topHead && getBounds(topHead).y >= docH * 0.55) {
+      topHead.y = Math.round(docH * 0.18);
+      moved++;
+    }
+    if (moved) changes.push(`Aligned ${moved} element(s) inside safe margins & top-to-bottom flow`);
+  } else if (ruleId === "p_legibility") {
+    const minH = Math.round(docW * 0.062);
+    const minB = Math.round(docW * 0.022);
+    if (topHead && topHead.fontSize < minH) { topHead.fontSize = minH; changes.push(`Boosted headline to ${minH}px`); }
+    let bumped = 0;
+    texts.forEach((t) => {
+      if (t !== topHead && t.fontSize < minB) { t.fontSize = minB; bumped++; }
+    });
+    if (bumped) changes.push(`Boosted ${bumped} small text block(s) to ≥${minB}px`);
+  } else if (ruleId === "p_fonts") {
+    if (topHead) {
+      const headFont = (topHead.font || "Montserrat").split(",")[0].replace(/["']/g, "").trim();
+      const bodyFont = headFont === "Inter" ? "Montserrat" : "Inter";
+      texts.forEach((t, i) => {
+        t.font = (t.fontSize >= topHead.fontSize * 0.72 || i === 0) ? headFont : bodyFont;
+      });
+      changes.push(`Locked typography to 2 fonts (${headFont} + ${bodyFont})`);
+    }
+  } else if (ruleId === "p_concise") {
+    let trimmed = 0;
+    texts.forEach((t) => {
+      let s = String(t.text || "");
+      const orig = s;
+      POSTER_FILLERS.forEach(([rx, rep]) => { s = s.replace(rx, rep); });
+      s = s.replace(/[ \t]{2,}/g, " ").trim();
+      // Wrap long single-line copy cleanly into short readable lines
+      const words = s.split(/\s+/);
+      if (words.length > 24) {
+        s = words.slice(0, 22).join(" ") + "...";
+      } else if (!s.includes("\n") && words.length >= 10) {
+        const mid = Math.ceil(words.length / 2);
+        s = words.slice(0, mid).join(" ") + "\n" + words.slice(mid).join(" ");
+      }
+      if (s !== orig) { t.text = s; trimmed++; }
+    });
+    if (trimmed) changes.push(`Tightened & formatted ${trimmed} wordy text block(s)`);
+  } else if (ruleId === "p_typos") {
+    let fixed = 0;
+    texts.forEach((t) => {
+      let s = String(t.text || "");
+      const orig = s;
+      POSTER_TYPOS.forEach(([rx, rep]) => { s = s.replace(rx, rep); });
+      if (s !== orig) { t.text = s.trim(); fixed++; }
+    });
+    if (fixed) changes.push(`Fixed typos & spacing on ${fixed} text layer(s)`);
+  } else if (ruleId === "p_contrast") {
+    let fixed = 0;
     texts.forEach((t) => {
       const bgBehind = getEffectiveBgBehind(t, layers, docBg, getBounds);
       if (contrast(t.color || "#0F172A", bgBehind) < 4.5) {
         t.color = luminance(bgBehind) > 0.45 ? "#0F172A" : "#FFFFFF";
-        contrastFixed++;
+        fixed++;
       }
     });
-    if (contrastFixed) changes.push(`Fixed contrast on ${contrastFixed} text layer(s)`);
-  }
-
-  // 4. Keep elements neatly inside safe margins (clean flow)
-  const padX = Math.round(docW * 0.05), padY = Math.round(docH * 0.04);
-  let marginFixed = 0;
-  layers.forEach((el) => {
-    if (el.hidden || el.locked) return;
-    if (el.type === "shape" && (el.w >= docW * 0.88 || ["kenya_ribbon", "scrim", "paper_tear", "light_beam", "blob"].includes(el.shape))) return;
-    const b = getBounds(el);
-    let dx = 0, dy = 0;
-    if (b.x < padX) dx = padX - b.x;
-    else if (b.x + b.w > docW - padX) dx = (docW - padX) - (b.x + b.w);
-    if (b.y < padY) dy = padY - b.y;
-    else if (b.y + b.h > docH - padY) dy = (docH - padY) - (b.y + b.h);
-    if (dx || dy) {
-      el.x = Math.round(el.x + dx);
-      el.y = Math.round(el.y + dy);
-      marginFixed++;
+    if (fixed) changes.push(`Fixed WCAG contrast on ${fixed} text layer(s)`);
+  } else if (ruleId === "p_palette") {
+    // Keep top 2 dominant brand colors and unify stray colors to them
+    const counts = new Map();
+    if (!isNeutralColor(docBg)) counts.set(docBg.toUpperCase(), 3);
+    layers.filter((l) => !l.hidden).forEach((el) => {
+      const c = el.type === "text" ? el.color : el.type === "shape" ? el.fill : null;
+      if (c && !isNeutralColor(c)) counts.set(c.toUpperCase(), (counts.get(c.toUpperCase()) || 0) + 1);
+    });
+    const top2 = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c);
+    if (top2.length) {
+      let unified = 0;
+      layers.forEach((el) => {
+        if (el.hidden || el.locked) return;
+        if (el.type === "shape" && el.fill && !isNeutralColor(el.fill) && !top2.includes(el.fill.toUpperCase())) {
+          el.fill = top2[0]; unified++;
+        } else if (el.type === "text" && el.color && !isNeutralColor(el.color) && !top2.includes(el.color.toUpperCase())) {
+          const bgBehind = getEffectiveBgBehind(el, layers, docBg, getBounds);
+          el.color = contrast(top2[1] || top2[0], bgBehind) >= 4.2 ? (top2[1] || top2[0]) : (luminance(bgBehind) > 0.45 ? "#0F172A" : "#FFFFFF");
+          unified++;
+        }
+      });
+      if (unified) changes.push(`Unified ${unified} layer(s) into a cohesive ${top2.length}-color palette`);
     }
-  });
-  if (marginFixed) changes.push(`Aligned ${marginFixed} element(s) inside margins`);
+  } else if (ruleId === "p_sharp") {
+    const blurry = layers.find((l) => {
+      if (l.hidden || l.type !== "image" || l.iconifyName || (l.src || "").startsWith("data:image/svg")) return false;
+      const im = imgCache?.get(l.src);
+      return im && (im.naturalWidth < l.w * 0.7 || im.naturalHeight < l.h * 0.7);
+    });
+    if (blurry && typeof upscaleLayerFn === "function") {
+      upscaleLayerFn(blurry);
+      changes.push(`Upscaled & sharpened "${blurry.name}" (2×)`);
+    }
+  } else if (ruleId === "p_headline") {
+    if (topHead) {
+      const words = topHead.text.trim().split(/\s+/);
+      if (words.length > 9) {
+        topHead.text = words.slice(0, 6).join(" ");
+        changes.push("Tightened main headline to a punchy 6-word hook");
+      }
+    }
+  } else if (ruleId === "p_cta") {
+    if (typeof addCtaFn === "function") {
+      addCtaFn();
+      changes.push("Added high-contrast CTA pill & scannable QR code");
+    }
+  }
 
   return changes;
 }
 
-// 3 Score-100/100 Poster-Type Starters (Event, Business Promotion, School Project)
+export function autoFixPosterLayers(opts) {
+  const allChanges = [];
+  ["p_typos", "p_fonts", "p_hierarchy", "p_legibility", "p_contrast", "p_flow", "p_concise"].forEach((ruleId) => {
+    allChanges.push(...autoFixSinglePosterRule({ ...opts, ruleId }));
+  });
+  return allChanges;
+}
+
 export function buildPosterByType(type = "event", width = 1080, height = 1350) {
   const cx = Math.round(width / 2), pad = 84;
   const qr = generateQrDataUrl("https://brandon7-j.github.io/creator-suite/", "#0F172A", "#FFFFFF");
 
   if (type === "business") {
     return {
-      id: "poster_biz_" + Date.now(),
-      name: "Business Promotion Poster (10/10 Spec)",
-      category: "promo",
-      width, height,
-      bg: "#FFFFFF",
-      bgStyle: "corporate_wave",
+      id: "poster_biz_" + Date.now(), name: "Business Promotion Poster (10/10 Spec)", category: "promo",
+      width, height, bg: "#FFFFFF", bgStyle: "corporate_wave",
       layers: [
         { type: "shape", name: "Top Navy Accent Bar", shape: "rect", x: 0, y: 0, w: width, h: 18, fill: "#1B365D" },
         { type: "text", name: "Category Kicker", text: "LIMITED WEEKEND PROMOTION", x: pad, y: 120, fontSize: 26, font: "Inter", fontWeight: 800, color: "#2563EB", align: "left", letterSpacing: 4 },
@@ -318,12 +454,8 @@ export function buildPosterByType(type = "event", width = 1080, height = 1350) {
 
   if (type === "school") {
     return {
-      id: "poster_school_" + Date.now(),
-      name: "School / Research Project Poster (10/10 Spec)",
-      category: "education",
-      width, height,
-      bg: "#FFFFFF",
-      bgStyle: "subtle_paper",
+      id: "poster_school_" + Date.now(), name: "School / Research Project Poster (10/10 Spec)", category: "education",
+      width, height, bg: "#FFFFFF", bgStyle: "subtle_paper",
       layers: [
         { type: "shape", name: "Title Header Band", shape: "rect", x: pad, y: 64, w: width - pad * 2, h: 190, fill: "#0F5257", radius: 22 },
         { type: "text", name: "Project Title", text: "CLEAN SOLAR WATER PURIFICATION", x: cx, y: 152, fontSize: 56, font: "Montserrat", fontWeight: 900, color: "#FFFFFF", align: "center" },
@@ -341,14 +473,9 @@ export function buildPosterByType(type = "event", width = 1080, height = 1350) {
     };
   }
 
-  // Default: High-Impact Event Poster (100/100)
   return {
-    id: "poster_event_" + Date.now(),
-    name: "Event Poster (10/10 Spec)",
-    category: "event",
-    width, height,
-    bg: "#0F172A",
-    bgStyle: "dark_tech_grid",
+    id: "poster_event_" + Date.now(), name: "Event Poster (10/10 Spec)", category: "event",
+    width, height, bg: "#0F172A", bgStyle: "dark_tech_grid",
     layers: [
       { type: "text", name: "Event Kicker", text: "LIVE WORKSHOP  •  NAIROBI TECH & DESIGN", x: cx, y: 120, fontSize: 26, font: "Inter", fontWeight: 800, color: "#38BDF8", align: "center", letterSpacing: 4 },
       { type: "text", name: "Main Event Title", text: "CREATOR GROWTH\nSUMMIT 2026", x: cx, y: 245, fontSize: 84, font: "Montserrat", fontWeight: 900, color: "#FFFFFF", align: "center", effect: "lift" },
@@ -362,14 +489,3 @@ export function buildPosterByType(type = "event", width = 1080, height = 1350) {
     ]
   };
 }
-
-
-
-
-
-
-
-
-
-
-

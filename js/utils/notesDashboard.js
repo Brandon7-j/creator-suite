@@ -1,6 +1,6 @@
-﻿import { pointToProblem, findNextRegexMatch } from "./problemPointer.js?v=43";
-import { applySmartNotesFix, applyAllSmartNotesFixes } from "./docSmartFix.js?v=43";
-import { showToast } from "./safe.js?v=43";
+﻿import { pointToProblem, findNextRegexMatch } from "./problemPointer.js?v=44";
+import { applySmartNotesFix, applyAllSmartNotesFixes } from "./docSmartFix.js?v=44";
+import { showToast } from "./safe.js?v=44";
 
 const AI_CLICHE_RX = /\b(delve|tapestry|in today's fast-paced world|in conclusion|it is important to note|moreover|furthermore|game-changer|unlock the power|leverage the power|testament to|realm of|pivotal role|navigate the complexities|ever-evolving)\b/i;
 const RAW_MD_CLUTTER_RX = /(\*\*[^*\n]+\*\*|__[^_\n]+__|###+|```|^\s*\*\s+)/m;
@@ -300,4 +300,5 @@ export function mountNotesDashboard(root) {
   renderNotesDash();
   setTimeout(renderNotesDash, 450);
 }
+
 

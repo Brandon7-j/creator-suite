@@ -1,17 +1,17 @@
-﻿import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=43";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=43";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=43";
-import { evaluatePosterQuality, autoFixPosterLayers, buildPosterByType } from "../utils/posterAudit.js?v=43";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=43";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=43";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=43";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=43";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=43";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=43";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=43";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=43";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=43";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=43";
+﻿import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=44";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=44";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=44";
+import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=44";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=44";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=44";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=44";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=44";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=44";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=44";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=44";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=44";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=44";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=44";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -155,12 +155,12 @@ export function renderDesign(root) {
               <button class="btn-outline btn-sm poster-type-btn" data-ptype="school">🎓 School Project</button>
             </div>
             <div class="row" style="margin-top:8px;">
-              <button id="posterAutoFixBtn" class="btn-sm" style="flex:1;">✨ 1-Click Auto-Fix Poster</button>
+              <button id="posterNextProbBtn" class="btn-sm" style="background:#ef4444;color:#fff;" title="Jump to next poster problem">👉 Next</button><button id="posterAutoFixBtn" class="btn-sm" style="flex:1;background:#22c55e;color:#052e16;">✨ Auto-Fix All</button>
               <button id="posterAddCtaBtn" class="btn-outline btn-sm">+ Add CTA & QR</button>
             </div>
             <div id="posterAuditSummary" style="font-size:0.75rem;color:var(--muted);margin:8px 0 6px;">Analyzing layout, typography, contrast & CTA...</div>
             <details open>
-              <summary style="cursor:pointer;font-size:0.76rem;color:var(--accent);font-weight:700;margin-bottom:6px;">4-Pillar Quality Checklist (11 Rules) ▾</summary>
+              <summary style="cursor:pointer;font-size:0.76rem;color:var(--accent);font-weight:700;margin-bottom:6px;">4-Pillar Quality Checklist (12 Click-to-Fix Rules) ▾</summary>
               <div id="posterChecksList"></div>
             </details>
           </div>
@@ -2822,28 +2822,105 @@ export function renderDesign(root) {
   });
 
   // --- 10/10 POSTER QUALITY COACH, AUTO-FIX, 6FT DISTANCE VIEW & POSTER-TYPE STARTERS ---
+  let latestPosterChecks = [], posterNextIdx = 0;
+
+  function runSinglePosterRuleFix(chk) {
+    if (!chk) return;
+    if (chk.id === "p_cta") {
+      root.querySelector("#posterAddCtaBtn")?.click();
+      return;
+    }
+    pushHistory();
+    const changes = autoFixSinglePosterRule({
+      ruleId: chk.id,
+      docW, docH, docBg, layers, imgCache,
+      getBounds: getLayerBounds,
+      addCtaFn: () => root.querySelector("#posterAddCtaBtn")?.click(),
+      upscaleLayerFn: (imgLayer) => {
+        const im = imgCache.get(imgLayer.src);
+        if (!im) return;
+        const up = upscaleAndSharpenImage(im, 2);
+        const ni = new Image();
+        ni.onload = () => { imgCache.set(up.dataUrl, ni); imgLayer.src = up.dataUrl; imgLayer.origSrc = up.dataUrl; renderStudio(); runPosterAudit(); flushAutoSave(); };
+        ni.src = up.dataUrl;
+      }
+    });
+    layers.forEach((l) => { if (l.type === "text") loadGoogleFontOnDemand(l.font, () => renderStudio()); });
+    if (chk.targetId && layers.some((l) => l.id === chk.targetId)) selectedId = chk.targetId;
+    syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(changes.length ? `Fixed (${chk.name}): ${changes.join(" • ")}` : `Checked "${chk.name}" — already clean!`);
+  }
+
+  function locatePosterProblem(chk) {
+    if (!chk) return;
+    if (chk.targetId && layers.some((l) => l.id === chk.targetId)) {
+      selectedId = chk.targetId;
+      syncInspector(); renderLayersPanel(); renderStudio();
+      canvas.scrollIntoView({ behavior: "smooth", block: "center" });
+      showToast(`Selected "${layers.find((l) => l.id === chk.targetId)?.name}" — click ✨ Fix on "${chk.name}" to correct automatically!`);
+    } else if (!chk.pass) {
+      runSinglePosterRuleFix(chk);
+    } else {
+      showToast(`✅ ${chk.name}: ${chk.detail}`);
+    }
+  }
+
   function runPosterAudit() {
     const res = evaluatePosterQuality({ docW, docH, docBg, layers, imgCache, getBounds: getLayerBounds });
+    latestPosterChecks = res.checks;
     const cls = res.score >= 85 ? "pill pill-ok" : res.score >= 60 ? "pill pill-warn" : "pill pill-miss";
     const badge = root.querySelector("#posterScoreBadge");
     const pill = root.querySelector("#posterScorePill");
     if (badge) { badge.className = cls; badge.textContent = `🎯 ${res.score}/100`; }
     if (pill) { pill.className = cls; pill.textContent = `${res.score}/100 (${res.passed}/${res.total})`; }
+
+    const issues = res.checks.filter((c) => !c.pass);
+    const nBtn = root.querySelector("#posterNextProbBtn");
+    if (nBtn) {
+      nBtn.textContent = issues.length ? `👉 Next (${issues.length})` : "✅ Clean";
+      nBtn.style.background = issues.length ? "#ef4444" : "#16a34a";
+    }
+
     const sum = root.querySelector("#posterAuditSummary");
-    if (sum) sum.innerHTML = `White space: <strong>${res.whiteSpacePct}%</strong> (ideal 30–40%) • Passed <strong>${res.passed}/${res.total}</strong> poster rules`;
+    if (sum) sum.innerHTML = `White space: <strong>${res.whiteSpacePct}%</strong> (ideal 30–40%) • Click any rule to select or <strong>✨ Fix</strong> automatically (Ctrl+Z undoes).`;
+
     const list = root.querySelector("#posterChecksList");
     if (list) {
-      list.innerHTML = res.checks.map((c) => {
+      list.innerHTML = res.checks.map((c, idx) => {
         const ico = c.status === "ok" ? "✅" : c.status === "warn" ? "⚠️" : "❌";
-        return `<div class="poster-check-row"><div><strong>${ico} ${c.name}</strong><div class="poster-check-note">${c.detail}</div></div><span class="pill pill-${c.status === "ok" ? "ok" : c.status === "warn" ? "warn" : "miss"}">${c.pillar}</span></div>`;
+        const rightCtrl = c.pass
+          ? `<span class="pill pill-ok">${c.pillar}</span>`
+          : `<button type="button" class="dash-fix-btn" data-pfix="${idx}" title="Automatically fix ${c.name}">✨ Fix</button>`;
+        return `<div class="poster-check-row clickable-issue" data-pidx="${idx}" title="Click to select element on canvas • Click ✨ Fix to auto-correct"><div><strong>${ico} ${c.name}</strong><div class="poster-check-note">${c.detail}</div></div>${rightCtrl}</div>`;
       }).join("");
+
+      list.querySelectorAll("[data-pidx]").forEach((row) => {
+        row.addEventListener("click", () => {
+          const chk = latestPosterChecks[Number(row.dataset.pidx)];
+          if (chk) locatePosterProblem(chk);
+        });
+      });
+      list.querySelectorAll("[data-pfix]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const chk = latestPosterChecks[Number(btn.dataset.pfix)];
+          if (chk) runSinglePosterRuleFix(chk);
+        });
+      });
     }
   }
-
   function schedulePosterAudit() {
     clearTimeout(posterAuditTimer);
     posterAuditTimer = setTimeout(runPosterAudit, 240);
   }
+
+  root.querySelector("#posterNextProbBtn")?.addEventListener("click", () => {
+    const issues = latestPosterChecks.filter((c) => !c.pass);
+    if (!issues.length) { showToast("Your poster passes all 12 quality rules!"); return; }
+    const target = issues[posterNextIdx % issues.length];
+    posterNextIdx++;
+    locatePosterProblem(target);
+  });
 
   root.querySelector("#posterScoreBadge")?.addEventListener("click", () => {
     runPosterAudit();
@@ -3017,7 +3094,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=43", false);
+  loadCatalog("./templates/catalog.json?v=44", false);
   switchSub(activeSub);
 
   (async () => {
@@ -3055,6 +3132,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

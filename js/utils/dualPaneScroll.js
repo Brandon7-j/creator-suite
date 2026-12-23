@@ -70,3 +70,4 @@ export function initDualPaneScroll() {
   schedule();
   setTimeout(schedule, 300);
 }
+

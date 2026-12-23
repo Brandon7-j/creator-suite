@@ -1,12 +1,12 @@
-﻿import { initDualPaneScroll, applyDualPaneScroll } from "./utils/dualPaneScroll.js?v=43";
-import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=43";
+﻿import { initDualPaneScroll, applyDualPaneScroll } from "./utils/dualPaneScroll.js?v=44";
+import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=44";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=43")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=43")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=43")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=43")).renderMarketing,
-  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=43")).renderOchiengsNotes,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=44")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=44")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=44")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=44")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=44")).renderOchiengsNotes,
 };
 
 const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc", custom: false };
@@ -91,7 +91,9 @@ async function loadTab(tabName) {
     workspace.innerHTML = "";
     renderFn(workspace);
     applyDualPaneScroll(workspace);
-    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=43"); mountMarketingMpesaQr(workspace); }
+    if (target === "carousel") { const { mountCarouselCoach } = await import("./utils/carouselCoach.js?v=44"); mountCarouselCoach(workspace); }
+    if (target === "marketing") { const { mountMarketingCoach } = await import("./utils/marketingCoach.js?v=44"); mountMarketingCoach(workspace); }
+    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=44"); mountMarketingMpesaQr(workspace); }
     safeSave("activeTab", target);
   } catch (err) {
     console.error("Module load failed:", target, err);
@@ -129,4 +131,5 @@ impFile?.addEventListener("change", async (e) => {
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
 initDualPaneScroll();
+
 

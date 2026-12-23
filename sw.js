@@ -1,18 +1,18 @@
-﻿const CACHE_NAME = "ochiengs-tools-offline-v43";
+﻿const CACHE_NAME = "ochiengs-tools-offline-v44";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./css/styles.css?v=43",
-  "./js/app.js?v=43",
-  "./js/modules/design.js?v=43",
-  "./js/modules/carousel.js?v=43",
-  "./js/modules/resumeLinkedin.js?v=43",
-  "./js/modules/marketing.js?v=43",
-  "./js/modules/ochiengsNotes.js?v=43",
-  "./js/utils/proStudioSuite.js?v=43",
-  "./js/utils/designProTricks.js?v=43",
-  "./js/utils/posterAudit.js?v=43",
-  "./js/utils/studioStore.js?v=43"
+  "./css/styles.css?v=44",
+  "./js/app.js?v=44",
+  "./js/modules/design.js?v=44",
+  "./js/modules/carousel.js?v=44",
+  "./js/modules/resumeLinkedin.js?v=44",
+  "./js/modules/marketing.js?v=44",
+  "./js/modules/ochiengsNotes.js?v=44",
+  "./js/utils/proStudioSuite.js?v=44",
+  "./js/utils/designProTricks.js?v=44",
+  "./js/utils/posterAudit.js?v=44",
+  "./js/utils/studioStore.js?v=44"
 ];
 
 self.addEventListener("install", (e) => {
@@ -43,6 +43,7 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(e.request).then((m) => m || caches.match("./index.html")))
   );
 });
+
 
 
 
