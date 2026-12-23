@@ -1,6 +1,7 @@
-﻿import { MPESA_THEMES, drawMpesaCardLayer, normalizeKePhone } from "./mpesaCardWidget.js?v=50";
-import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=50";
-import { showToast, sanitizeFilename, copyText } from "./safe.js?v=50";
+﻿import { bakeUniversalCanvasText } from "./universalCanvasText.js?v=51";
+import { MPESA_THEMES, drawMpesaCardLayer, normalizeKePhone } from "./mpesaCardWidget.js?v=51";
+import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=51";
+import { showToast, sanitizeFilename, copyText } from "./safe.js?v=51";
 
 function buildGlowOpts(noneLbl) {
   return `<option value="none">${noneLbl}</option>` + Object.values(STAR_GLOW_50).map((cat) =>
@@ -121,6 +122,7 @@ export function mountMarketingMpesaQr(workspace) {
 
   card.querySelector("#mqDualBtn").addEventListener("click", () => {
     draw();
+    bakeUniversalCanvasText("marketing_card_utx_v51", cx, 1200, 1200, "card_main");
     const base = sanitizeFilename(card.querySelector("#mqMerch").value || "lipa-na-mpesa", "lipa-na-mpesa");
     const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = `${base}-1200x1200-pro.png`; a.click();
     if (window.jspdf) {
@@ -129,7 +131,8 @@ export function mountMarketingMpesaQr(workspace) {
       pdf.addImage(cv.toDataURL("image/jpeg", 0.96), "JPEG", 0, 0, 1200, 1200);
       pdf.save(`${base}-print.pdf`);
     }
-    showToast("Downloaded 1200×1200 Glowing PNG + Print PDF!");
+    draw();
+    showToast("Downloaded 1200×1200 Glowing PNG + Print PDF (including all custom words)!");
   });
 
   card.querySelector("#mqCopyWaBtn").addEventListener("click", () => {
@@ -146,6 +149,7 @@ export function mountMarketingMpesaQr(workspace) {
 
   draw();
 }
+
 
 
 

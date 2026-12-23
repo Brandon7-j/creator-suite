@@ -1,5 +1,6 @@
-﻿import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=50";
-import { safeLoad, safeSave, showToast } from "./safe.js?v=50";
+﻿import { bakeUniversalCanvasText } from "./universalCanvasText.js?v=51";
+import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=51";
+import { safeLoad, safeSave, showToast } from "./safe.js?v=51";
 
 function buildOptionsHtml(noneLabel) {
   return `<option value="none">${noneLabel}</option>` + Object.values(STAR_GLOW_50).map((cat) =>
@@ -110,6 +111,9 @@ export function mountCarouselGlowFx(workspace) {
     const octx = out.getContext("2d");
     octx.drawImage(pair.base, 0, 0);
     renderFxPass(octx, out.width, out.height);
+    const activeThumb = host.querySelector(".slide-thumb.active, [data-slide-idx].active");
+    const sKey = activeThumb ? `slide_${activeThumb.dataset.slideIdx || activeThumb.textContent.trim()}` : "slide_1";
+    bakeUniversalCanvasText("carousel_utx_v51", octx, out.width, out.height, sKey);
     const a = document.createElement("a");
     a.href = out.toDataURL("image/png"); a.download = "carousel-slide-glow.png"; a.click();
     showToast("Exported slide PNG with your Star & Glow styles!");
@@ -119,6 +123,7 @@ export function mountCarouselGlowFx(workspace) {
   host.addEventListener("click", (e) => { if (!e.target.closest("#carouselGlowFxBar")) setTimeout(repaint, 120); });
   setTimeout(repaint, 250);
 }
+
 
 
 
