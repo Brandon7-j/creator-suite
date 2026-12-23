@@ -1,6 +1,6 @@
-﻿import { pointToProblem, findNextRegexMatch } from "../utils/problemPointer.js?v=51";
-import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=51";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=51";
+﻿import { pointToProblem, findNextRegexMatch } from "../utils/problemPointer.js?v=52";
+import { copyText, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=52";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=52";
 
 const MASTER_10_CV = {
   level: "mid",
@@ -1080,6 +1080,7 @@ export function renderResumeLinkedin(root) {
     switchSub(activeSub);
   })();
 }
+
 
 
 

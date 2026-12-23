@@ -1,4 +1,4 @@
-﻿import { showToast } from "./safe.js?v=51";
+﻿import { showToast } from "./safe.js?v=52";
 
 function getTextVisualRect(el, getLayerBounds) {
   const b = getLayerBounds(el);
@@ -376,3 +376,4 @@ export function mountDirectTextControl(api) {
   refreshBar();
   return { refreshBar };
 }
+

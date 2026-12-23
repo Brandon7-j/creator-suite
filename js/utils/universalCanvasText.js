@@ -1,4 +1,4 @@
-﻿import { safeLoad, safeSave, showToast } from "./safe.js?v=51";
+﻿import { safeLoad, safeSave, showToast } from "./safe.js?v=52";
 
 const activeRenderHooks = new Map();
 
@@ -666,3 +666,4 @@ export function mountMarketingDirectText(workspace) {
     }
   }
 }
+
