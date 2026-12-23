@@ -1,5 +1,5 @@
-﻿import { buildPochiClassicSafaricomTemplate } from "./safaricomAssets.js?v=53";
-import { generateQrDataUrl } from "./designTemplates.js?v=53";
+﻿import { buildPochiClassicSafaricomTemplate } from "./safaricomAssets.js?v=54";
+import { generateQrDataUrl } from "./designTemplates.js?v=54";
 
 export const MPESA_CHROME_CHIPS = [
   { label: "🟢 Pochi Classic (Safaricom)", q: "Pochi la Biashara Safaricom classic" },
@@ -278,6 +278,7 @@ export async function searchWwwAssetsExpanded(query) {
   await Promise.allSettled([openverseFetch, wikiFetch, archiveFetch]);
   return results.slice(0, 18);
 }
+
 
 
 

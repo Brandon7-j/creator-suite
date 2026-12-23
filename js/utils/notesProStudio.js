@@ -2,8 +2,8 @@
   generateStructuredNotes, detectActionItems, importMultiFormatFile,
   runImageOcr, buildFlashcardsFromNotes, buildQuizFromNotes,
   buildKahootCsv, buildMindMapSvg, answerQuestionFromNotes
-} from "./notesProEngine.js?v=53";
-import { safeLoad, safeSave, sanitizeFilename, copyText, showToast } from "./safe.js?v=53";
+} from "./notesProEngine.js?v=54";
+import { safeLoad, safeSave, sanitizeFilename, copyText, showToast } from "./safe.js?v=54";
 
 const EXEC_THEMES = {
   clean:       { label: "Theme: Official Clean", cls: "" },
@@ -961,3 +961,4 @@ export function mountNotesProStudio(root) {
   updateReadStats();
   setTimeout(() => { lastCheckpoint = captureState("Initial"); applyTheme(); updateReadStats(); }, 300);
 }
+

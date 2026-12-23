@@ -1,12 +1,12 @@
-﻿import { initDualPaneScroll, applyDualPaneScroll } from "./utils/dualPaneScroll.js?v=53";
-import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=53";
+﻿import { initDualPaneScroll, applyDualPaneScroll } from "./utils/dualPaneScroll.js?v=54";
+import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=54";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=53")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=53")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=53")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=53")).renderMarketing,
-  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=53")).renderOchiengsNotes,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=54")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=54")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=54")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=54")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=54")).renderOchiengsNotes,
 };
 
 const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc", custom: false };
@@ -91,10 +91,10 @@ async function loadTab(tabName) {
     workspace.innerHTML = "";
     renderFn(workspace);
     applyDualPaneScroll(workspace);
-    if (target === "carousel") { const { mountCarouselCoach } = await import("./utils/carouselCoach.js?v=53"); mountCarouselCoach(workspace); const { mountCarouselGlowFx } = await import("./utils/carouselGlowFx.js?v=53"); mountCarouselGlowFx(workspace); const { mountCarouselDirectText } = await import("./utils/universalCanvasText.js?v=53"); mountCarouselDirectText(workspace); }
-    if (target === "ochiengsNotes") { const { mountNotesProStudio } = await import("./utils/notesProStudio.js?v=53"); mountNotesProStudio(workspace); } = await import("./utils/notesDesignFx.js?v=53"); mountNotesDesignFx(workspace); }
-    if (target === "marketing") { const { mountMarketingCoach } = await import("./utils/marketingCoach.js?v=53"); mountMarketingCoach(workspace); const { mountMarketingDirectText } = await import("./utils/universalCanvasText.js?v=53"); setTimeout(() => mountMarketingDirectText(workspace), 160); }
-    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=53"); mountMarketingMpesaQr(workspace); }
+    if (target === "carousel") { const { mountCarouselCoach } = await import("./utils/carouselCoach.js?v=54"); mountCarouselCoach(workspace); const { mountCarouselGlowFx } = await import("./utils/carouselGlowFx.js?v=54"); mountCarouselGlowFx(workspace); const { mountCarouselDirectText } = await import("./utils/universalCanvasText.js?v=54"); mountCarouselDirectText(workspace); }
+    if (target === "ochiengsNotes") { const { mountNotesProStudio } = await import("./utils/notesProStudio.js?v=54"); mountNotesProStudio(workspace); }
+    if (target === "marketing") { const { mountMarketingCoach } = await import("./utils/marketingCoach.js?v=54"); mountMarketingCoach(workspace); const { mountMarketingDirectText } = await import("./utils/universalCanvasText.js?v=54"); setTimeout(() => mountMarketingDirectText(workspace), 160); }
+    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=54"); mountMarketingMpesaQr(workspace); }
     safeSave("activeTab", target);
   } catch (err) {
     console.error("Module load failed:", target, err);
@@ -133,13 +133,9 @@ impFile?.addEventListener("change", async (e) => {
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
 initDualPaneScroll();
 
-
-
-
-
-
-
-
-
-
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js?v=54").catch(() => {});
+  });
+}
 
