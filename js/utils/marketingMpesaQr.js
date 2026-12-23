@@ -1,6 +1,6 @@
-﻿import { MPESA_THEMES, drawMpesaCardLayer, normalizeKePhone } from "./mpesaCardWidget.js?v=49";
-import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=49";
-import { showToast, sanitizeFilename, copyText } from "./safe.js?v=49";
+﻿import { MPESA_THEMES, drawMpesaCardLayer, normalizeKePhone } from "./mpesaCardWidget.js?v=50";
+import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=50";
+import { showToast, sanitizeFilename, copyText } from "./safe.js?v=50";
 
 function buildGlowOpts(noneLbl) {
   return `<option value="none">${noneLbl}</option>` + Object.values(STAR_GLOW_50).map((cat) =>
@@ -146,6 +146,7 @@ export function mountMarketingMpesaQr(workspace) {
 
   draw();
 }
+
 
 
 

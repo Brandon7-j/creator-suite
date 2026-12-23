@@ -1,4 +1,4 @@
-﻿import { safeLoad, safeSave, showToast } from "./safe.js?v=49";
+﻿import { safeLoad, safeSave, showToast } from "./safe.js?v=50";
 
 const NOTE_THEMES = {
   clean:      { label: "Official Clean (Classic Print)", cls: "" },
@@ -63,6 +63,7 @@ export function mountNotesDesignFx(root) {
   setTimeout(applyNotesFx, 200);
   setTimeout(applyNotesFx, 600);
 }
+
 
 
 

@@ -1,5 +1,5 @@
-﻿import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=49";
-import { safeLoad, safeSave, showToast } from "./safe.js?v=49";
+﻿import { STAR_GLOW_50, PRO_LUT_PRESETS, findStarGlowById, drawProGlowShape, applyGlobalPostFx } from "./proGlowPack.js?v=50";
+import { safeLoad, safeSave, showToast } from "./safe.js?v=50";
 
 function buildOptionsHtml(noneLabel) {
   return `<option value="none">${noneLabel}</option>` + Object.values(STAR_GLOW_50).map((cat) =>
@@ -119,6 +119,7 @@ export function mountCarouselGlowFx(workspace) {
   host.addEventListener("click", (e) => { if (!e.target.closest("#carouselGlowFxBar")) setTimeout(repaint, 120); });
   setTimeout(repaint, 250);
 }
+
 
 
 

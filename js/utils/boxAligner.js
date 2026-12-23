@@ -1,4 +1,4 @@
-﻿import { MPESA_THEMES, MPESA_TYPES } from "./mpesaCardWidget.js?v=49";
+﻿import { MPESA_THEMES, MPESA_TYPES } from "./mpesaCardWidget.js?v=50";
 
 const HOLLOW_FRAME_SHAPES = new Set([
   "neon_frame", "white_hot_core", "classic_glass_neon",
@@ -412,4 +412,5 @@ export function splitMpesaCardIntoLayers(card, normalizeLayer) {
 
   return out;
 }
+
 

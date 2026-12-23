@@ -1,20 +1,21 @@
-﻿import { getSafaricomLogoSvgDataUrl, getLipaNaMpesaHeaderSvgDataUrl } from "../utils/safaricomAssets.js?v=49";
-import { smartPickLayer, isDecorOverlay, isCandidateDigitBox, findDigitBoxGroup, alignDigitBoxRow, addDigitBoxToRow, removeDigitBoxFromRow, fillDigitsIntoRow, createAlignedDigitRow, splitMpesaCardIntoLayers } from "../utils/boxAligner.js?v=49";
-import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=49";
-import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=49";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=49";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=49";
-import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=49";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=49";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=49";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=49";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=49";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=49";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=49";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=49";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=49";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=49";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=49";
+﻿import { mountDirectTextControl } from "../utils/directTextControl.js?v=50";
+import { getSafaricomLogoSvgDataUrl, getLipaNaMpesaHeaderSvgDataUrl } from "../utils/safaricomAssets.js?v=50";
+import { smartPickLayer, isDecorOverlay, isCandidateDigitBox, findDigitBoxGroup, alignDigitBoxRow, addDigitBoxToRow, removeDigitBoxFromRow, fillDigitsIntoRow, createAlignedDigitRow, splitMpesaCardIntoLayers } from "../utils/boxAligner.js?v=50";
+import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=50";
+import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=50";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=50";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=50";
+import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=50";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=50";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=50";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=50";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=50";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=50";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=50";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=50";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=50";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=50";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=50";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -850,7 +851,7 @@ export function renderDesign(root) {
       src: raw.src || "", origSrc: raw.origSrc || raw.src || "",
       frame: raw.frame || "rect", duo: raw.duo || "none",
       bri: raw.bri ?? 100, shadows: Number(raw.shadows) || 0, feather: Number(raw.feather) || 0, con: raw.con ?? 100, sat: raw.sat ?? 100, warm: raw.warm ?? 0, tint: raw.tint ?? 0, vig: raw.vig ?? 0, blur: raw.blur ?? 0,
-      chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130", fitMode: raw.fitMode || "cover", mpesaType: raw.mpesaType || "till", mpesaTheme: raw.mpesaTheme || "safaricom", mpesaTitle: raw.mpesaTitle || "", mpesaNumber: raw.mpesaNumber || "123 456", mpesaAccount: raw.mpesaAccount || "YOUR SHOP", mpesaMerchant: raw.mpesaMerchant || "OCHIENG'S SHOP", mpesaFooter: raw.mpesaFooter || "FAST • CASHLESS • INSTANT", mpesaShowQr: raw.mpesaShowQr !== false, mpesaDividedBoxes: raw.mpesaDividedBoxes !== false, mpesaBlankAccBoxes: Boolean(raw.mpesaBlankAccBoxes), mpesaBlankAccCount: Number(raw.mpesaBlankAccCount) || 7, mpesaStyle: raw.mpesaStyle || "classic", mpesaUseCustomColor: Boolean(raw.mpesaUseCustomColor), mpesaCustomColor: raw.mpesaCustomColor || "#00A651", mpesaUpperCase: raw.mpesaUpperCase !== false, mpesaConfirmName: raw.mpesaConfirmName || "", mpesaWaPhone: raw.mpesaWaPhone || "", mpesaShowWaQr: Boolean(raw.mpesaShowWaQr), mpesaCustomQr: raw.mpesaCustomQr || "", mpesaShowSteps: raw.mpesaShowSteps !== false, mpesaCrossNet: raw.mpesaCrossNet !== false, mpesaLogo1: raw.mpesaLogo1 || "", mpesaLogo2: raw.mpesaLogo2 || "", mpesaLogoSize: Number(raw.mpesaLogoSize) || 58,
+      chartType: raw.chartType || "bar", chartData: raw.chartData || "Q1:40,Q2:68,Q3:95,Q4:130", fitMode: raw.fitMode || "cover", mpesaType: raw.mpesaType || "till", mpesaTheme: raw.mpesaTheme || "safaricom", mpesaTitle: raw.mpesaTitle || "", mpesaNumber: raw.mpesaNumber || "123 456", mpesaAccount: raw.mpesaAccount || "YOUR SHOP", mpesaMerchant: raw.mpesaMerchant || "OCHIENG'S SHOP", mpesaFooter: raw.mpesaFooter || "FAST • CASHLESS • INSTANT", mpesaShowQr: raw.mpesaShowQr !== false, mpesaSub: raw.mpesaSub ?? "", mpesaSubScale: Number(raw.mpesaSubScale) || 1, mpesaHideSub: Boolean(raw.mpesaHideSub), mpesaDividedBoxes: raw.mpesaDividedBoxes !== false, mpesaBlankAccBoxes: Boolean(raw.mpesaBlankAccBoxes), mpesaBlankAccCount: Number(raw.mpesaBlankAccCount) || 7, mpesaStyle: raw.mpesaStyle || "classic", mpesaUseCustomColor: Boolean(raw.mpesaUseCustomColor), mpesaCustomColor: raw.mpesaCustomColor || "#00A651", mpesaUpperCase: raw.mpesaUpperCase !== false, mpesaConfirmName: raw.mpesaConfirmName || "", mpesaWaPhone: raw.mpesaWaPhone || "", mpesaShowWaQr: Boolean(raw.mpesaShowWaQr), mpesaCustomQr: raw.mpesaCustomQr || "", mpesaShowSteps: raw.mpesaShowSteps !== false, mpesaCrossNet: raw.mpesaCrossNet !== false, mpesaLogo1: raw.mpesaLogo1 || "", mpesaLogo2: raw.mpesaLogo2 || "", mpesaLogoSize: Number(raw.mpesaLogoSize) || 58,
       points: Array.isArray(raw.points) ? raw.points : [], brush: raw.brush || "pen", iconifyName: raw.iconifyName || "", iconColor: raw.iconColor || "", _enText: raw._enText ?? null
     };
   }
@@ -2711,6 +2712,20 @@ export function renderDesign(root) {
     };
     flEditTxtBtn    = mkPillBtn("flEditTxtBtn", "✏ Edit", "Edit this text inline immediately", "background:#0ea5e9;color:#082f49;padding:3px 8px;font-size:0.74rem;");
     flRepTxtBtn     = mkPillBtn("flRepTxtBtn", "⇄ Replace", "Replace this text quickly");
+    const flGrowTxtBtn = mkPillBtn("flGrowTxtBtn", "A+", "Enlarge text", "background:#22c55e;color:#052e16;padding:3px 7px;font-size:0.74rem;font-weight:900;");
+    const flShrinkTxtBtn = mkPillBtn("flShrinkTxtBtn", "A−", "Shrink text");
+    flGrowTxtBtn.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel || sel.type !== "text") return;
+      pushHistory(); sel.fontSize = Math.min(280, (Number(sel.fontSize) || 36) + 8);
+      syncInspector(); renderStudio(); flushAutoSave(); directTextCtl?.refreshBar();
+    });
+    flShrinkTxtBtn.addEventListener("click", () => {
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel || sel.type !== "text") return;
+      pushHistory(); sel.fontSize = Math.max(12, (Number(sel.fontSize) || 36) - 6);
+      syncInspector(); renderStudio(); flushAutoSave(); directTextCtl?.refreshBar();
+    });
     flAlignBoxBtn   = mkPillBtn("flAlignBoxBtn", "⊞ Align", "Auto-align all Till / Paybill / Pochi digit boxes in this row", "background:#00A651;color:#fff;padding:3px 8px;font-size:0.74rem;");
     flSplitCardBtn  = mkPillBtn("flSplitCardBtn", "✂ Parts", "Break M-Pesa card into individually clickable text & boxes", "background:#f59e0b;color:#0f172a;padding:3px 8px;font-size:0.74rem;");
     flSendBehindBtn = mkPillBtn("flSendBehindBtn", "⬇ Behind Text", "Send glow/sparkles behind text & boxes");
@@ -2775,7 +2790,7 @@ export function renderDesign(root) {
     const isBox = isCandidateDigitBox(sel, docW) || Boolean(findDigitBoxGroup(layers, sel, docW));
     const isFx = isDecorOverlay(sel);
     if (flEditTxtBtn) flEditTxtBtn.style.display = isTxt ? "inline-block" : "none";
-    if (flRepTxtBtn) flRepTxtBtn.style.display = isTxt ? "inline-block" : "none";
+    if (flRepTxtBtn) flRepTxtBtn.style.display = isTxt ? "inline-block" : "none"; const gB = root.querySelector("#flGrowTxtBtn"); const sB = root.querySelector("#flShrinkTxtBtn"); if (gB) gB.style.display = isTxt ? "inline-block" : "none"; if (sB) sB.style.display = isTxt ? "inline-block" : "none";
     if (flAlignBoxBtn) flAlignBoxBtn.style.display = (isBox && !isFx) ? "inline-block" : "none";
     if (flSplitCardBtn) flSplitCardBtn.style.display = isCard ? "inline-block" : "none";
     if (flSendBehindBtn) flSendBehindBtn.style.display = isFx ? "inline-block" : "none";
@@ -2908,6 +2923,28 @@ export function renderDesign(root) {
   });
   root.querySelector("#glowMpesaWordmarkBtn")?.addEventListener("click", () => {
     addVectorLogoLayer("Lipa na M-Pesa Logo", getLipaNaMpesaHeaderSvgDataUrl(), 0.56, 96 / 580, 0.06);
+  });
+
+  // --- DIRECT CLICK-THROUGH TEXT CONTROL (EDIT, ENLARGE/CORNER-RESIZE, MOVE & DELETE ABOVE ANY STYLE) ---
+  const directTextCtl = mountDirectTextControl({
+    root,
+    canvas,
+    getLayers: () => layers,
+    setLayers: (next) => { layers = next; },
+    getSelectedId: () => selectedId,
+    setSelectedId: (id) => { selectedId = id; },
+    getDocSize: () => ({ w: docW, h: docH }),
+    getCanvasCoords,
+    getLayerBounds,
+    isToolBusy: () => (drawMode || eraserMode || photoToolMode !== "none"),
+    normalizeLayer,
+    openInlineTextEditor,
+    loadFont: loadGoogleFontOnDemand,
+    pushHistory,
+    syncAll: () => { syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); },
+    renderStudio,
+    flushAutoSave,
+    splitCard: splitMpesaCardIntoLayers
   });
 
   // Live Sparkles Box Controls + Ballot Tick Button
@@ -3566,7 +3603,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=49", false);
+  loadCatalog("./templates/catalog.json?v=50", false);
   switchSub(activeSub);
 
   (async () => {
@@ -3604,6 +3641,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 

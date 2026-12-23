@@ -1,12 +1,12 @@
-﻿import { initDualPaneScroll, applyDualPaneScroll } from "./utils/dualPaneScroll.js?v=49";
-import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=49";
+﻿import { initDualPaneScroll, applyDualPaneScroll } from "./utils/dualPaneScroll.js?v=50";
+import { exportNamespacedBackup, importNamespacedBackup, safeLoad, safeSave, showToast } from "./utils/safe.js?v=50";
 
 const loaders = {
-  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=49")).renderResumeLinkedin,
-  carousel: async () => (await import("./modules/carousel.js?v=49")).renderCarousel,
-  design: async () => (await import("./modules/design.js?v=49")).renderDesign,
-  marketing: async () => (await import("./modules/marketing.js?v=49")).renderMarketing,
-  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=49")).renderOchiengsNotes,
+  resumeLinkedin: async () => (await import("./modules/resumeLinkedin.js?v=50")).renderResumeLinkedin,
+  carousel: async () => (await import("./modules/carousel.js?v=50")).renderCarousel,
+  design: async () => (await import("./modules/design.js?v=50")).renderDesign,
+  marketing: async () => (await import("./modules/marketing.js?v=50")).renderMarketing,
+  ochiengsNotes: async () => (await import("./modules/ochiengsNotes.js?v=50")).renderOchiengsNotes,
 };
 
 const DEFAULT_THEME = { bg: "#0b1120", text: "#f8fafc", custom: false };
@@ -91,10 +91,10 @@ async function loadTab(tabName) {
     workspace.innerHTML = "";
     renderFn(workspace);
     applyDualPaneScroll(workspace);
-    if (target === "carousel") { const { mountCarouselCoach } = await import("./utils/carouselCoach.js?v=49"); mountCarouselCoach(workspace); const { mountCarouselGlowFx } = await import("./utils/carouselGlowFx.js?v=49"); mountCarouselGlowFx(workspace); }
-    if (target === "ochiengsNotes") { const { mountNotesDesignFx } = await import("./utils/notesDesignFx.js?v=49"); mountNotesDesignFx(workspace); }
-    if (target === "marketing") { const { mountMarketingCoach } = await import("./utils/marketingCoach.js?v=49"); mountMarketingCoach(workspace); }
-    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=49"); mountMarketingMpesaQr(workspace); }
+    if (target === "carousel") { const { mountCarouselCoach } = await import("./utils/carouselCoach.js?v=50"); mountCarouselCoach(workspace); const { mountCarouselGlowFx } = await import("./utils/carouselGlowFx.js?v=50"); mountCarouselGlowFx(workspace); }
+    if (target === "ochiengsNotes") { const { mountNotesDesignFx } = await import("./utils/notesDesignFx.js?v=50"); mountNotesDesignFx(workspace); }
+    if (target === "marketing") { const { mountMarketingCoach } = await import("./utils/marketingCoach.js?v=50"); mountMarketingCoach(workspace); }
+    if (target === "marketing") { const { mountMarketingMpesaQr } = await import("./utils/marketingMpesaQr.js?v=50"); mountMarketingMpesaQr(workspace); }
     safeSave("activeTab", target);
   } catch (err) {
     console.error("Module load failed:", target, err);
@@ -132,6 +132,7 @@ impFile?.addEventListener("change", async (e) => {
 
 loadTab(safeLoad("activeTab", "resumeLinkedin"));
 initDualPaneScroll();
+
 
 
 

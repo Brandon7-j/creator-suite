@@ -1,4 +1,4 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=49";
+﻿import { generateQrDataUrl } from "./designTemplates.js?v=50";
 
 export const MPESA_THEMES = {
   safaricom: { name: "Safaricom Green", primary: "#00A651", dark: "#006837", accent: "#E31E24", tint: "#F0FDF4" },
@@ -231,6 +231,8 @@ export function drawMpesaCardLayer(ctx, el, onReady) {
   const showWaQr = Boolean(el.mpesaShowWaQr && waDigits);
 
   const title = formatCase(el.mpesaTitle || tSpec.title, upper);
+  const subText = el.mpesaHideSub ? "" : formatCase(el.mpesaSub !== undefined && el.mpesaSub !== "" ? el.mpesaSub : tSpec.sub, upper);
+  const subScale = Math.max(0.6, Math.min(1.8, Number(el.mpesaSubScale) || 1));
   const numVal = el.mpesaNumber || tSpec.defNum;
   const accVal = el.mpesaAccount || tSpec.defAcc;
   const merchant = formatCase(el.mpesaMerchant || "Ochieng's Shop", upper);
@@ -567,6 +569,7 @@ export function drawMpesaCardLayer(ctx, el, onReady) {
 
   ctx.restore();
 }
+
 
 
 
