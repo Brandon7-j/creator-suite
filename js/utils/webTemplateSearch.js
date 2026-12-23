@@ -1,6 +1,8 @@
-﻿import { generateQrDataUrl } from "./designTemplates.js?v=48";
+﻿import { buildPochiClassicSafaricomTemplate } from "./safaricomAssets.js?v=49";
+import { generateQrDataUrl } from "./designTemplates.js?v=49";
 
 export const MPESA_CHROME_CHIPS = [
+  { label: "🟢 Pochi Classic (Safaricom)", q: "Pochi la Biashara Safaricom classic" },
   { label: "Till number sticker", q: "Lipa na M-Pesa Till number sticker" },
   { label: "Buy goods", q: "Lipa na M-Pesa Buy goods till" },
   { label: "Paybill poster", q: "Lipa na M-Pesa Paybill poster" },
@@ -176,13 +178,14 @@ export function buildMpesaStyleGallery(rawQuery = "Lipa na M-Pesa", width = 1080
     ]
   };
 
+  const pochiClassic = buildPochiClassicSafaricomTemplate(rawQuery, width, height);
   // Order the gallery so the user's exact searched variant loads FIRST!
   const low = (rawQuery || "").toLowerCase();
   if (/send\s*money/.test(low)) return [sendMoney, pochiBoxed, tillBoxed, paybillBoxed, bankPaybill, whiteHeaderTill];
-  if (/pochi|biashara/.test(low)) return [pochiBoxed, tillBoxed, sendMoney, paybillBoxed, bankPaybill, whiteHeaderTill];
+  if (/pochi|biashara|safaricom|classic/.test(low)) return [pochiClassic, pochiBoxed, tillBoxed, sendMoney, paybillBoxed, bankPaybill, whiteHeaderTill];
   if (/bank\s*paybill|kcb|equity|co-?op|ncba|absa/.test(low)) return [bankPaybill, paybillBoxed, tillBoxed, pochiBoxed, sendMoney, whiteHeaderTill];
   if (/paybill/.test(low)) return [paybillBoxed, bankPaybill, tillBoxed, pochiBoxed, sendMoney, whiteHeaderTill];
-  return [tillBoxed, whiteHeaderTill, paybillBoxed, pochiBoxed, sendMoney, bankPaybill];
+  return [pochiClassic, tillBoxed, whiteHeaderTill, paybillBoxed, pochiBoxed, sendMoney, bankPaybill];
 }
 
 // Live Chrome / WWW Template Search Launcher for ANY query (M-Pesa, Matatu, Crusade, Salon, etc.)
@@ -275,6 +278,7 @@ export async function searchWwwAssetsExpanded(query) {
   await Promise.allSettled([openverseFetch, wikiFetch, archiveFetch]);
   return results.slice(0, 18);
 }
+
 
 
 

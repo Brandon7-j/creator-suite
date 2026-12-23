@@ -1,5 +1,5 @@
-﻿import { pointToProblem, findNextRegexMatch } from "./problemPointer.js?v=48";
-import { showToast } from "./safe.js?v=48";
+﻿import { pointToProblem, findNextRegexMatch } from "./problemPointer.js?v=49";
+import { showToast } from "./safe.js?v=49";
 
 const TYPO_RULES = [
   [/\bteh\b/gi, "the"], [/\brecieve\b/gi, "receive"], [/\bmanagment\b/gi, "management"],
@@ -300,6 +300,7 @@ export function mountCarouselCoach(workspace) {
   renderCoach();
   setTimeout(renderCoach, 450);
 }
+
 
 
 

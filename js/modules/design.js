@@ -1,19 +1,20 @@
-﻿import { smartPickLayer, isDecorOverlay, isCandidateDigitBox, findDigitBoxGroup, alignDigitBoxRow, addDigitBoxToRow, removeDigitBoxFromRow, fillDigitsIntoRow, createAlignedDigitRow, splitMpesaCardIntoLayers } from "../utils/boxAligner.js?v=48";
-import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=48";
-import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=48";
-import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=48";
-import { loadEditableImageSrc } from "../utils/photoBridge.js?v=48";
-import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=48";
-import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=48";
-import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=48";
-import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=48";
-import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=48";
-import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=48";
-import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=48";
-import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=48";
-import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=48";
-import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=48";
-import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=48";
+﻿import { getSafaricomLogoSvgDataUrl, getLipaNaMpesaHeaderSvgDataUrl } from "../utils/safaricomAssets.js?v=49";
+import { smartPickLayer, isDecorOverlay, isCandidateDigitBox, findDigitBoxGroup, alignDigitBoxRow, addDigitBoxToRow, removeDigitBoxFromRow, fillDigitsIntoRow, createAlignedDigitRow, splitMpesaCardIntoLayers } from "../utils/boxAligner.js?v=49";
+import { STAR_GLOW_50, BEST_3_STYLE_COMBOS, PRO_LUT_PRESETS, findStarGlowById, applyGlobalPostFx, applyHighPassSharpen, applyChromaticAberration, applySkinGlareSmooth, applyThreeSizeHierarchy } from "../utils/proGlowPack.js?v=49";
+import { MPESA_THEMES, MPESA_TYPES, MPESA_STYLES, drawMpesaCardLayer, normalizeKePhone } from "../utils/mpesaCardWidget.js?v=49";
+import { MAGIC_RESIZE_FORMATS, magicResizeLayers, upscaleAndSharpenImage, smartExpandPhotoCanvas, extractSmartPaletteFromImage, buildAiImageUrl, computeMagneticSnap, exportPrintReadyPdfWithMarks } from "../utils/proStudioSuite.js?v=49";
+import { loadEditableImageSrc } from "../utils/photoBridge.js?v=49";
+import { evaluatePosterQuality, autoFixPosterLayers, autoFixSinglePosterRule, buildPosterByType } from "../utils/posterAudit.js?v=49";
+import { TOP_LANGUAGES, getLangMeta, translateTextOnline } from "../utils/multiLang.js?v=49";
+import { toggleShortcutsModal } from "../utils/shortcutsModal.js?v=49";
+import { saveWorkspace, loadWorkspace, clearWorkspace } from "../utils/studioStore.js?v=49";
+import { ICON_QUICK_CHIPS, searchIconifyIcons, getIconifyPreviewUrl, fetchIconSvgDataUrl } from "../utils/iconifySearch.js?v=49";
+import { translateTextBetweenEnSw } from "../utils/kiswahiliHelper.js?v=49";
+import { CANVAS_BG_STYLES, MASTER_STYLE_PRESETS, drawCanvasBackground } from "../utils/pageThemes.js?v=49";
+import { getGrainPattern, drawSpecialShape, createRimGlowDataUrl, knockOutSolidBg, eraseTransparentAtPoint, magicPatchAtPoint, sampleRegionEdgeColor, smartPatchPhotoRect } from "../utils/designProTricks.js?v=49";
+import { TOP_20_FONTS, STICKER_LIBRARY, STYLE_PALETTES, loadGoogleFontOnDemand, buildPromptTemplate, generateQrDataUrl, drawChartLayer } from "../utils/designTemplates.js?v=49";
+import { LOCAL_BUSINESS_PRESETS, MPESA_CHROME_CHIPS, getWwwSearchLinks, generateAiTemplatesForQuery, searchOnlineAssets } from "../utils/aiTemplateSearch.js?v=49";
+import { copyText, isValidHttpUrl, safeLoad, safeSave, sanitizeFilename, showToast } from "../utils/safe.js?v=49";
 
 const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
 function hexToRgb(hex) {
@@ -248,6 +249,8 @@ export function renderDesign(root) {
                   <button id="glowBeamBtn" class="btn-outline btn-sm">⚡ Beam</button>
                   <button id="glowSealBtn" class="btn-outline btn-sm">🏅 Seal</button>
                   <button id="glowKenyaBtn" class="btn-outline btn-sm">🇰🇪 Ribbon</button>
+                  <button id="glowSafaricomBtn" class="btn-sm" style="background:#00A651;color:#fff;font-weight:800;" title="Insert crisp vector Safaricom icon onto any poster">🟢 Safaricom Icon</button>
+                  <button id="glowMpesaWordmarkBtn" class="btn-outline btn-sm" title="Insert crisp Lipa na M-Pesa phone wordmark">📱 M-Pesa Logo</button>
                 </div>
                 <div class="row" style="margin-top:0;">
                   <select id="starGlow50Sel" style="flex:1;font-size:0.75rem;">
@@ -2881,6 +2884,32 @@ export function renderDesign(root) {
     e.target.value = "";
   });
 
+  // 1-Click Vector Safaricom Icon & Lipa na M-Pesa Phone Wordmark
+  const addVectorLogoLayer = (name, src, wRatio, aspect, posYRatio) => {
+    pushHistory();
+    const lw = Math.round(docW * wRatio);
+    const lh = Math.round(lw * aspect);
+    const layer = normalizeLayer({
+      type: "image", name, src, origSrc: src,
+      x: Math.round(posYRatio > 0.7 ? docW - lw - docW * 0.06 : (docW - lw) / 2),
+      y: Math.round(docH * posYRatio),
+      w: lw, h: lh
+    });
+    const im = new Image();
+    im.onload = () => { imgCache.set(src, im); renderStudio(); };
+    im.src = src;
+    layers.push(layer);
+    selectedId = layer.id;
+    syncInspector(); renderLayersPanel(); renderStudio(); runPosterAudit(); flushAutoSave();
+    showToast(`Added crisp vector ${name}! Drag corners to resize.`);
+  };
+  root.querySelector("#glowSafaricomBtn")?.addEventListener("click", () => {
+    addVectorLogoLayer("Safaricom Icon", getSafaricomLogoSvgDataUrl(), 0.24, 68 / 268, 0.88);
+  });
+  root.querySelector("#glowMpesaWordmarkBtn")?.addEventListener("click", () => {
+    addVectorLogoLayer("Lipa na M-Pesa Logo", getLipaNaMpesaHeaderSvgDataUrl(), 0.56, 96 / 580, 0.06);
+  });
+
   // Live Sparkles Box Controls + Ballot Tick Button
   root.querySelector("#glowTickBtn")?.addEventListener("click", () => addSp({
     name: "☑ Glowing Ballot Tick", shape: "glowing_ballot_tick",
@@ -3537,7 +3566,7 @@ export function renderDesign(root) {
 
   // Initialize: restore auto-saved workspace first so reloading NEVER erases changes!
   updateBrand(); renderSpec(); calcDpi();
-  loadCatalog("./templates/catalog.json?v=48", false);
+  loadCatalog("./templates/catalog.json?v=49", false);
   switchSub(activeSub);
 
   (async () => {
@@ -3575,6 +3604,7 @@ export function renderDesign(root) {
     }
   })();
 }
+
 
 
 
